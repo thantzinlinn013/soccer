@@ -1,7 +1,7 @@
 # Release Guide — Soccer Field Ledger
 
-> **Status:** Draft v0.2
-> **Last updated:** 2026-12-16
+> **Status:** Draft v0.3 (Phase 10 SaaS — owner accounts, admin panel, per-owner public links)
+> **Last updated:** 2026-12-20
 
 Phase 8 (Testing & Release) အတွက် build / signing / deploy / monitoring လမ်းညွှန်။
 Real device QA နဲ့ Atlas cluster ဖန်တီးခြင်းကို ဤစာရွက်နဲ့အတူ လုပ်ရမည်။
@@ -103,13 +103,13 @@ device စမ်းချိန် crash/refusal ဖြစ်လျှင် ထ
 | `NODE_ENV` | `production` |
 | `MONGODB_URI` | Atlas connection string |
 | `JWT_SECRET` | ≥ ၃၂ လုံး random (မရှိလျှင် server က မတက်) |
-| `SETUP_TOKEN` | ပထမ setup ကို ကာကွယ်ရန် (optional, ကောင်းသည်) |
-| `TOKEN_TTL_DAYS` | `180` |
+| `ADMIN_USERNAME` | Admin panel username (default `admin`) |
+| `ADMIN_PASSWORD` | Admin panel password — **production တွင် ≥ ၈ လုံး မဖြစ်မနေ** (မထားရင် admin login မရ) |
+| `TOKEN_TTL_DAYS` | `180` (၆ လ) |
 | `BCRYPT_ROUNDS` | `10` |
 | `AUTH_RATE_LIMIT` | `30` (တစ်မိနစ်) |
 
-`JWT_SECRET` နှင့် `SETUP_TOKEN` ကို git/.env ထဲ မထည့်ပါ။ ပြောင်းလျှင်
-လက်ရှိ token အားလုံး သက်တမ်းကုန်မည်။
+`JWT_SECRET`, `ADMIN_PASSWORD` နှင့် Atlas URI ကို git/.env.example ထဲ မထည့်ပါ (`.env` git-ignored, 0600)။ `JWT_SECRET` ပြောင်းလျှင် လက်ရှိ owner/admin token အားလုံး သက်တမ်းကုန်မည်။ Dev/test တွင် `ADMIN_PASSWORD` မထားရင် `admin-dev-password` fallback ရသည် — production မသုံးရ။
 
 ### 4.3 Docker
 
@@ -127,24 +127,37 @@ production တွင် ဖွင့်ထားပြီး)။
 
 ```bash
 curl -s https://<host>/api/v1/health
-# {"status":"ok", ...}
+# {"ok":true,"db":"connected", ...}
+curl -sI https://<host>/admin | head -n 1
+# HTTP/2 200 — platform admin panel
+curl -s https://<host>/api/v1/public/platform
 ```
 
-ပြီးလျှင် app ထဲမှာ PIN setup → sync → ဒုတိယ device/unlock စမ်းပါ။
+ပြီးလျှင် app ထဲမှာ Create account (၇ ရက် trial) → PIN setup → booking sync → Billing notice စမ်းပါ။
+Admin panel (`/admin`) မှာ owner ကို ရှာ၍ payment approve လုပ်ပြီး expiry တိုးကြောင်း စစ်ပါ။
 
-### 4.5 Public schedule page
+### 4.5 Public schedule page (per-owner)
 
 ```bash
-curl -s https://<host>/api/v1/public/schedule | head -c 400
-curl -sI https://<host>/schedule | head -n 1
+# publicId ကို owner profile (/account/me) သို့ admin owners list ကနေ ရနိုင်သည်
+curl -s "https://<host>/api/v1/public/schedule/<publicId>" | head -c 400
+curl -sI "https://<host>/schedule/<publicId>" | head -n 1
 # HTTP/2 200 — login မလို customer page
 ```
 
-- `https://<host>/schedule` ကို customer တွေဆီ share လုပ်နိုင်သည် (HTTPS ဖြစ်ရမည်)။
-- App settings ရဲ့ **Public page** မှာ owner phone ထည့်ပြီး Save → sync ဖြစ်ကြောင်း စစ်ပါ။
+- `https://<host>/schedule/<publicId>` ကို သက်ဆိုင်ရာ owner က customer တွေဆီ share လုပ်နိုင်သည် (HTTPS ဖြစ်ရမည်)။ Owner တစ်ဦးစီရဲ့ link သီးသန့်ဖြစ်ပြီး app **Settings → Public page** မှာ copy လုပ်နိုင်သည်။
+- App settings ရဲ့ **Public page** မှာ owner phone ထည့်ပြီး Save → sync ဖြစ်ကြောင်း စစ်ပါ (expired/suspended ဆို save disable)။
 - ဖုန်းနံပါတ် မထည့်ထားရင် page မှာ "ဖုန်းနံပါတ် မထည့်ရသေးပါ" ပြမည်။
 - App build မှာ `--dart-define=API_BASE_URL=https://<host>/api/v1` သုံးပါ။ Link ကို သီးခြား domain နဲ့ ပြချင်ရင် `--dart-define=PUBLIC_BASE_URL=https://<public-host>` ထည့်ပါ။
-- Docker image ထဲမှာ `public/` folder ပါဖို့ Dockerfile က copy လုပ်ထားသည် — deploy ပြီး `/schedule` 200 ပြန်မလား စစ်ပါ။
+- Docker image ထဲမှာ `public/` နဲ့ `admin/` folder နှစ်ခုလုံး ပါဖို့ Dockerfile က copy လုပ်ထားသည် — deploy ပြီး `/schedule/<publicId>` နဲ့ `/admin` 200 ပြန်မလား စစ်ပါ။
+
+### 4.6 Admin panel & billing setup
+
+1. `https://<host>/admin` → login (`ADMIN_USERNAME`/`ADMIN_PASSWORD`)။ Token ကို `sessionStorage` မှာသာ သိမ်းသည်။
+2. **Pricing & payment info** → monthlyPrice, yearlyPrice, KBZPay/WavePay/bank အချက်အလက်, instructions ထည့် → Save။ မထည့်သေးရင် owner app က `PRICING_NOT_SET` ပြပြီး submit ပိတ်ထားမည်။
+3. **Owners** → register လုပ်ထားတဲ့ owner ကို ရှာ → suspend/activate စမ်း; extend 30d/365d စမ်း။
+4. **Payments** → owner app ကနေ လွှဲပြီး notice တင် → Approve (expiry တိုး) / Reject (reviewNote) စမ်း။ Approved/rejected ကို ထပ်လုပ်ရင် 409 error ပြ။
+5. Expired/suspended owner အကောင့်နဲ့ app ဝင်ကြည့် → read-only banner၊ writes disable၊ server 403 စစ်။ Renew → admin approve → app refresh → ပြန်သုံးနိုင်ကြောင်း စစ်။
 
 ---
 
@@ -156,7 +169,8 @@ curl -sI https://<host>/schedule | head -n 1
 - **app** — `flutter pub get` → analyze → test → `flutter build apk --release`
 
 CI တွင် keystore မရှိသောကြောင့် AAB သည် debug-signed ဖြစ်သည် (config စစ်ရုံ)။
-GitHub remote push မရှိသေးသဖြင့် CI သည် လက်ရှိ မ run ရသေးပါ။
+GitHub remote (`thantzinlinn013/soccer`) သို့ push ပြီး CI run များကို စစ်နိုင်သည် (Phase 0–9 commit `de83382` CI passed)။
+Phase 10 တွင် server tests 54 / app tests 122 ဖြစ်သည်။
 
 ---
 
@@ -209,8 +223,12 @@ report, settings (my + en).
 
 ### အသစ်
 - ဘွတ်ကင်၊ ဝင်ငွေ/ထွက်ငွေ၊ နေ့/လ/နှစ် report
-- PIN + recovery code + biometric
+- Owner account (phone + password)၊ ၇ ရက် free trial
+- Subscription & billing — manual transfer notice + admin approve/reject
+- PIN + recovery code + biometric (device lock)
 - Offline-first + auto sync
+- Per-owner public schedule link (`/schedule/:publicId`)
+- Read-only mode for expired/suspended accounts
 
 ### ပြင်ဆင်မှု
 -
@@ -218,6 +236,8 @@ report, settings (my + en).
 ### သိထားရမည်
 - တစ်ကွင်း၊ တစ်ပွဲ = ၁ နာရီ
 - Report export မရှိ (app ထဲကြည့်ရန်)
+- သက်တမ်းတိုးခြင်းက manual payment — admin approve ပြီးမှ active
+- PIN/recovery code က device မှာပဲ — server မပို့
 ```
 
 ---
@@ -231,7 +251,7 @@ report, settings (my + en).
 | iOS bundle id | ✅ |
 | CI: test + release build + Docker | ✅ config (push မရှိသေး) |
 | Server deploy files | ✅ `Dockerfile`, `.dockerignore`, `.env.example` |
-| Full test suite | ✅ app 110 / server 42 |
+| Full test suite | ✅ app 122 / server 54 |
 | Local release build | ✅ APK 64.1MB / AAB 63.2MB (debug-signed, id `com.soccerfieldledger.app` စစ်ပြီး) |
 | Android emulator QA (booking/expense/soft-delete/report/i18n) | ✅ headless Pixel_8a + local server + Atlas (2026-12-15) |
 | Offline → online sync | ✅ emulator (airplane mode → reconnect auto push) |
@@ -240,3 +260,6 @@ report, settings (my + en).
 | Atlas cluster + connection | ✅ `npm run db:check` → `soccer` DB connected |
 | Atlas backup/monitoring | ⏳ ဖွင့်ရန် |
 | Store upload / release notes | ⏳ signing key + store account လိုအပ် |
+| Phase 10: multi-tenant SaaS (owner accounts, billing, admin panel, read-only, per-owner schedule) | ✅ code + tests (server 54 / app 122) |
+| Phase 10: production deploy + admin pricing + public HTTPS per-owner link | ⏳ |
+| Phase 10: real device QA (register/login, billing, read-only, sign-out, PIN local) | ⏳ |

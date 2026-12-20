@@ -1,13 +1,13 @@
 # ⚽ Soccer — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** Draft v1.4 (docs + Phase 0–9: release config, emulator sync QA, public customer schedule page; real device QA / store upload / public deploy ကျန်)
-> **Last updated:** 2026-12-16
+> **Status:** Draft v2.0 (Phase 0–10: multi-tenant SaaS, owner accounts, manual subscription billing, web admin panel, per-owner public schedule; real device QA / store upload / public HTTPS deploy ကျန်)
+> **Last updated:** 2026-12-20
 
 ---
 
 ## 1. Project အကြောင်း (Overview)
 
-ဘောလုံးကွင်း **တစ်ကွင်းတည်း** ပိုင်ဆိုင်တဲ့ ပိုင်ရှင်တစ်ဦးအတွက် ဘွတ်ကင် စာရင်း၊ ပွဲအရေအတွက် နဲ့ ဝင်ငွေ/ထွက်ငွေ ကို **နေ့စဉ် / လစဉ် / နှစ်စဉ်** မှတ်တမ်းတင်ကြည့်ရှုနိုင်တဲ့ mobile application ဖြစ်ပါတယ်။
+ဘောလုံးကွင်း ပိုင်ရှင် **တစ်ဦးချင်းစီ** (တစ်ဦး = ကွင်း ၁ ကွင်း) အတွက် ဘွတ်ကင် စာရင်း၊ ပွဲအရေအတွက် နဲ့ ဝင်ငွေ/ထွက်ငွေကို **နေ့စဉ် / လစဉ် / နှစ်စဉ်** မှတ်တမ်းတင်ကြည့်ရှုနိုင်တဲ့ mobile application ဖြစ်ပါတယ်။ ယခု Phase 10 မှာ **multi-tenant SaaS** အဖြစ် ကွင်းပိုင်ရှင် အများအပြား အကောင့်ဖွင့်ပြီး သီးသန့် data နဲ့ သီးသန့် public schedule link သုံးနိုင်ပြီး၊ platform admin က web panel ကနေ အကောင့်/ငွေပေးချေမှု/ဈေးနှုန်း စီမံနိုင်ပါတယ်။
 
 လက်ရှိ လုပ်နေတဲ့ နည်းလမ်းက ဘောလုံးလာကန်မယ့်သူတွေ အချိန်လာမေးတဲ့အခါ စာရင်းမှတ်ထားပြီး နေ့စဉ် ဘယ်နှပွဲကန်လဲ ရေတွက်နေရတာဖြစ်ပါတယ်။ ဒီ app က အဲဒီလုပ်ငန်းစဉ်ကို အစားထိုးပေးမှာပါ။
 
@@ -17,7 +17,7 @@
 
 ## 2. ရည်ရွယ်ချက် (Goals)
 
-- [ ] အချိန်မေးလာသူတွေရဲ့ **ဘွတ်ကင်** ကို စနစ်တကျ မှတ်တမ်းတင်နိုင်ရန်
+- [x] အချိန်မေးလာသူတွေရဲ့ **ဘွတ်ကင်** ကို စနစ်တကျ မှတ်တမ်းတင်နိုင်ရန်
 - [ ] **နေ့စဉ် ကန်တဲ့ပွဲအရေအတွက်** ကို ချက်ချင်း သိရှိနိုင်ရန်
 - [ ] **လစဉ် / နှစ်စဉ်** ပွဲအရေအတွက်၊ ဝင်ငွေ၊ ထွက်ငွေ (အမျိုးအစားအလိုက်) နဲ့ အသားတင် (net) ကို ကြည့်နိုင်ရန်
 - [ ] လက်ရေးစာရင်း / notebook အစား တစ်နေရာတည်းမှာ သိမ်းဆည်းထားနိုင်ရန်
@@ -29,9 +29,11 @@
 
 | User Type | ဘာအတွက် အသုံးပြုမလဲ |
 | --------- | --------------------- |
-| ကွင်းပိုင်ရှင် (Owner) — ကိုယ်တိုင်တစ်ဦးတည်း | ဘွတ်ကင်၊ ပွဲအရေအတွက်၊ ဝင်ငွေ/ထွက်ငွေ စာရင်း ထည့်သွင်း/ကြည့်ရှု |
+| ကွင်းပိုင်ရှင် (Owner) — တစ်ဦးချင်းစီ | အကောင့်ဖွင့် (၇ ရက် trial) → ဘွတ်ကင်၊ ပွဲအရေအတွက်၊ ဝင်ငွေ/ထွက်ငွေ စာရင်း ထည့်သွင်း/ကြည့်ရှု၊ သီးသန့် public link |
+| Platform Admin | Web admin panel မှ owner အကောင့်များ စီမံ၊ ငွေပေးချေမှု အတည်ပြု/ပယ်ချ၊ ဈေးနှုန်းနှင့် လွှဲငွေအချက်အလက် ပြင်ဆင် |
+| Customer | Login မလို public schedule link (`/schedule/:publicId`) မှ အား/မအား + owner phone ကြည့်ရုံ |
 
-> Customer သီးသန့် account မရှိပါ။ **Single-user app** ဖြစ်ပြီး PIN နဲ့ ကာကွယ်ထားမည်။
+> Owner တစ်ဦးစီမှာ account/data သီးသန့်ဖြစ်ပြီး app တစ်ခုတည်းကို သုံးသည်။ Device lock အတွက် ၆ လုံး PIN + recovery code + biometric ကို local မှာပဲ ထားသည်။
 
 ---
 
@@ -50,13 +52,18 @@
 | 9   | PIN + recovery + biometric | PIN ဝင်ရန်၊ recovery code နဲ့ ပြန်ထုတ်နိုင်၊ biometric unlock | Must |
 | 10  | Offline + auto sync | Offline မှာ သုံးနိုင်၊ online ရလာတာနဲ့ အလိုအလျောက် sync | Must |
 | 11  | မြန်မာ / English UI | ဘာသာစကား ၂ မျိုး ရွေးနိုင်ခြင်း | Must |
-| 12  | Public schedule page | Customer တွေ login မလိုဘဲ `/schedule` မှာ အား/မအား + owner phone ကြည့်ရုံ | Must |
+| 12  | Public schedule page | Customer တွေ login မလိုဘဲ `/schedule/:publicId` မှာ အား/မအား + owner phone ကြည့်ရုံ (owner တစ်ဦးစီ သီးသန့် link) | Must |
+| 13  | Owner account | ဖုန်းနံပါတ် + စကားဝှက်နဲ့ register/login၊ ၇ ရက် free trial | Must |
+| 14  | Subscription & billing | Manual transfer (KBZPay/WavePay/bank) → admin approve/reject → activate/extend (monthly 30d / yearly 365d) | Must |
+| 15  | Read-only mode | Expired/suspended အကောင့်က data ကြည့်ရုံသာ၊ add/edit/sync push ပိတ် | Must |
+| 16  | Web admin panel | `/admin` — owners list/search/activate/suspend/extend၊ payments approve/reject၊ pricing & payment info edit | Must |
 
 ### MVP မှာ မပါဝင်သေးတာ (Non-goals)
 
 - Customer တွေ ကိုယ်တိုင် online ဘွတ်ကင် ဖန်တီး/ပြင်/cancel လုပ်ခြင်း (public page က view-only)
 - Online payment လုပ်ခြင်း
-- အသုံးပြုသူ အများအပြား (multi-user / roles)
+- Customer account / customer online booking
+- Automatic online payment gateway (manual transfer + admin approval သာ)
 - ကွင်းအများအပြား (multi-field)
 - Report PDF/Excel export (app ထဲမှာ ကြည့်ရုံပဲ)
 - Email/SMS OTP (နောက်ပိုင်း ထည့်နိုင်)
@@ -82,10 +89,15 @@
 | BR-12 | ထွက်ငွေ အမျိုးအစား: မီးဖိုး၊ ရေဖိုး၊ ပြုပြင်ထိန်းသိမ်း၊ ဝန်ထမ်း၊ ဘောလုံးဖိုး။ |
 | BR-13 | အသားတင် (net) = စုစုပေါင်းဝင်ငွေ − စုစုပေါင်းထွက်ငွေ။ |
 | BR-14 | Booking ဖျက်တာ = status ကို cancelled ပြောင်း (မှတ်တမ်း မဖျက်)။ |
-| BR-15 | PIN ကို hash လုပ်ပြီး device နဲ့ server နှစ်ခုလုံးမှာ သိမ်း။ |
-| BR-16 | Recovery code နဲ့ PIN ပြန်ထုတ်နိုင်၊ biometric (fingerprint/face) unlock ပံ့ပိုး။ |
+| BR-15 | PIN နဲ့ recovery code ကို bcrypt hash လုပ်ပြီး **device မှာပဲ** သိမ်း (server မပို့)။ အကောင့် login က ဖုန်းနံပါတ် + စကားဝှက် (bcrypt) ဖြစ်သည်။ |
+| BR-16 | Recovery code နဲ့ PIN ပြန်ထုတ်နိုင်၊ biometric (fingerprint/face) unlock ပံ့ပိုး။ Lockout ၅ ကြိမ် → 30s (device local)။ |
 | BR-17 | Online ရလာတာနဲ့ auto sync လုပ်။ |
 | BR-18 | UI ကို မြန်မာ/English ၂ ဘာသာ ရွေးနိုင်။ |
+| BR-19 | Owner တစ်ဦး = data သီးသန့် (`ownerId`)။ တစ်ဦးရဲ့ booking/expense/settings/payment ကို အခြားသူ မမြင်ရ၊ မပြင်ရ။ |
+| BR-20 | Register ပြီး ၇ ရက် free trial။ Plan = `trial` / `monthly` (30d) / `yearly` (365d)။ Admin approve/extend လုပ်ရင် လက်ရှိသက်တမ်းထက် ပိုသေးရင် ယနေ့ကနေ၊ မကုန်သေးရင် ကုန်မည့်ရက်ကနေ ဆက်တိုး။ |
+| BR-21 | Expired/suspended = read-only (GET/read/sync pull ရ၊ POST/PATCH/DELETE/sync push ပိတ် → 403 `SUBSCRIPTION_EXPIRED`/`ACCOUNT_SUSPENDED`)။ |
+| BR-22 | Payment amount ကို `PlatformSettings` ကနေ derive လုပ်၊ client ပို့တဲ့ amount ကို လက်မခံ။ Pricing မသတ်မှတ်သေးရင် `PRICING_NOT_SET`။ |
+| BR-23 | Admin က payment approve/reject တစ်ခါပဲ လုပ်နိုင် (ထပ်လုပ်ရင် `PAYMENT_ALREADY_REVIEWED`)။ Reject က သက်တမ်း မပြောင်း။ |
 
 ---
 
@@ -106,21 +118,27 @@
 ## 7. Architecture (အကြမ်း)
 
 ```
-Flutter App (Mobile)
- ├── SQLite (local)  ← offline မှာ ဒီမှာ ထည့်/ကြည့်
+Flutter App (Mobile, owner တစ်ဦးချင်း)
+ ├── SQLite (local)  ← offline မှာ ဒီမှာ ထည့်/ကြည့် (account profile + subscription cache ပါ)
  ├── Connectivity watcher → online ရလျှင် auto sync
- ├── PIN Lock (local + server) + Biometric
+ ├── Account (phone + password) → JWT ၆ လ + refresh
+ ├── Device lock: PIN ၆ လုံး + recovery code + Biometric (local only)
  └── i18n (my / en)
+        │  Authorization: Bearer <owner token>
+        ▼
+Node.js REST API (/api/v1)
+ ├── /auth, /account, /settings, /bookings, /expenses, /reports, /sync  (owner-scoped)
+ ├── /admin  (web panel + admin API, separate admin JWT role)
+ └── /public (pricing info + per-owner schedule, no auth)
         │
         ▼
-Node.js REST API
-        │
-        ▼
-MongoDB Atlas (Cloud)
+MongoDB Atlas (Cloud) — owners, settings, bookings, expenses, payments, platformSettings, revokedtokens
 ```
 
 - **Offline-first:** အားလုံး local SQLite မှာ အရင်သိမ်း၊ နောက်မှ cloud ကို auto sync။
-- **Single user / single device** ဖြစ်တာမို့ conflict နည်းမယ် (last-write-wins)။
+- **Multi-tenant:** Query/mutation အားလုံးကို JWT ထဲက `ownerId` နဲ့ ကန့်သတ်ထားသည်။ Cross-tenant id ခေါ်ရင် 404 / sync မှာ `FORBIDDEN`။
+- **Subscription gate:** Sync push မလုပ်မီ `/account/me` ကနေ subscription state စစ်။ Expired/suspended ဆို read-only။
+- **Admin panel:** `server/admin/` static assets (`/admin`), token ကို `sessionStorage` မှာ သိမ်း၊ CDN မသုံး (CSP-safe)။
 
 ---
 
@@ -145,6 +163,8 @@ soccer/
 │   └── test/
 └── server/                  # Node.js + TypeScript API
     ├── src/                 # config, db, models, routes, services, middleware
+    ├── public/              # public schedule page assets (/schedule/:publicId)
+    ├── admin/               # platform admin web panel assets (/admin)
     └── test/                # Jest + Supertest + in-memory Mongo
 ```
 
@@ -154,10 +174,10 @@ soccer/
 
 | Doc | အကြောင်းအရာ | Status |
 | --- | ------------ | ------ |
-| `README.md` | Project overview | ✅ ပြီး (v1.3) |
-| `docs/requirements.md` | Feature & user stories | ✅ မူကြမ်း |
+| `README.md` | Project overview | ✅ ပြီး (v2.0) |
+| `docs/requirements.md` | Feature & user stories (SaaS ပါ) | ✅ မူကြမ်း |
 | `docs/data-model.md` | Database schema | ✅ မူကြမ်း |
-| `docs/security.md` | PIN & recovery | ✅ အတည်ပြုပြီး |
+| `docs/security.md` | Account auth, tenant isolation, device PIN/recovery, admin & public security | ✅ အတည်ပြုပြီး |
 | `docs/api.md` | API endpoints | ✅ မူကြမ်း |
 | `docs/ui-flow.md` | Screen & flow | ✅ မူကြမ်း |
 | `docs/implementation-plan.md` | Build phases & estimates | ✅ မူကြမ်း |
@@ -178,6 +198,8 @@ soccer/
 | Phase 6 | Sync engine (outbox, push/pull, credential mirror, status UI) | ✅ code + tests |
 | Phase 7 | Polish & QA (error/empty states, slot picker, i18n, edge cases) | ✅ code + tests (device QA ကျန်) |
 | Phase 8 | Release prep (package id, signing, Docker, CI build, runbook) | 🟡 config + emulator QA ပြီး (real device/store/backup ကျန်) |
+| Phase 9 | Public customer schedule (view-only, owner phone) | ✅ code + tests (public HTTPS deploy ကျန်) |
+| Phase 10 | Multi-tenant SaaS: owner accounts, trial/subscription, manual payment + admin panel, read-only mode, per-owner schedule | ✅ code + tests (server 54 / app 122) |
 | MVP   | Booking + completed/income + နေ့/လ/နှစ် report + ထွက်ငွေ + PIN recovery + biometric + offline auto sync + i18n | TBD |
 
 ---
@@ -199,6 +221,12 @@ soccer/
 | Income | ကွင်းငှားရမ်းခ ဝင်ငွေ |
 | Expense | ကွင်း လည်ပတ်စရိတ် / ထွက်ငွေ |
 | Net | အသားတင် (Income − Expense) |
+| Owner | ကွင်းပိုင်ရှင် account (ဖုန်း + စကားဝှက်) — တစ်ဦး = ကွင်း ၁ ကွင်း |
+| PublicId | Owner တစ်ဦးစီရဲ့ ၁၀ လုံး hex slug — `/schedule/:publicId` |
+| Subscription | Trial (၇ ရက်) / Monthly (၃၀ ရက်) / Yearly (၃၆၅ ရက်) |
+| Manual payment | Owner ငွေလွှဲပြီး notice တင် → admin approve/reject |
+| Read-only | Expired/suspended အကောင့် — data ကြည့်ရုံသာ၊ writes ပိတ် |
+| Platform admin | `/admin` web panel ကိုင်တွယ်သူ |
 
 ---
 
@@ -209,6 +237,7 @@ soccer/
 - [x] Deposit — အပြည့်အမ်း/မအမ်း (တစ်စိတ်တစ်ပိုင်း မပံ့ပိုး)
 - [x] Local DB — SQLite (encryption မသုံး)
 - [x] API token — ၆ လ + auto refresh
+- [x] Multi-tenant SaaS — owner account, ၇ ရက် trial, manual payment + admin approval, read-only expired/suspended, web admin panel, per-owner public link
 - [x] Expense delete — soft delete (`deletedAt`)
 - [x] Report export — မလို (app ထဲကြည့်ရုံ)
 - [x] Cancel reason / chart / reminder — မလို
@@ -238,10 +267,12 @@ Shell profile မှာ အမြဲထည့်ချင်ရင် `~/.zshrc`
 ```bash
 cd server
 cp .env.example .env
-# .env ထဲမှာ MONGODB_URI / JWT_SECRET ဖြည့်ပါ
+# .env ထဲမှာ MONGODB_URI / JWT_SECRET / ADMIN_USERNAME / ADMIN_PASSWORD ဖြည့်ပါ
 npm install
 npm run dev
 ```
+
+Web admin panel: `http://localhost:3000/admin` (dev default `admin` / `admin-dev-password`; production တွင် `ADMIN_PASSWORD` ≥ ၈ လုံး မဖြစ်မနေ)။
 
 Health check:
 
@@ -263,7 +294,7 @@ API base URL ပြောင်းရန်:
 flutter run --dart-define=API_BASE_URL=http://localhost:3000/api/v1
 ```
 
-Public schedule link (`AppConfig.publicScheduleUrl`) က `API_BASE_URL` ရဲ့ origin ကို default သုံးသည်။ ကွဲချင်ရင်:
+Public schedule link (`AppConfig.publicScheduleUrlFor(publicId)`) က `API_BASE_URL` ရဲ့ origin ကို default သုံးပြီး owner ရဲ့ `publicId` ကို `/schedule/:publicId` အဖြစ် ထည့်သည်။ ကွဲချင်ရင်:
 
 ```bash
 flutter run --dart-define=API_BASE_URL=https://api.example.com/api/v1 \
@@ -272,10 +303,19 @@ flutter run --dart-define=API_BASE_URL=https://api.example.com/api/v1 \
 
 ### Public customer schedule
 
-- Browser: `http://localhost:3000/schedule` (login/PIN မလို)
-- JSON: `GET /api/v1/public/schedule?date=YYYY-MM-DD` — free/busy slots + `ownerPhone`
-- Owner ဖုန်းနံပါတ်ကို app → Settings → **Public page** မှာ ထည့်ပြီး Save လုပ်ပါ (online ရင် server ကို auto sync)
+- Browser: `http://localhost:3000/schedule/<publicId>` (login/PIN မလို) — owner တစ်ဦးစီအတွက် သီးသန့် link; app Settings → Public page မှာ copy လုပ်နိုင်သည်
+- JSON: `GET /api/v1/public/schedule/<publicId>?date=YYYY-MM-DD` — free/busy slots + `ownerPhone` + `fieldName`
+- Platform pricing/payment info: `GET /api/v1/public/platform`
+- Owner ဖုန်းနံပါတ်ကို app → Settings → **Public page** မှာ ထည့်ပြီး Save လုပ်ပါ (online ရင် server ကို auto sync; expired/suspended ဖြစ်ရင် read-only)
 - Customer တွေ ရောက်နိုင်ဖို့ server ကို public HTTPS URL ပေါ် deploy လုပ်ရမည် (`docs/release.md`)
+
+### SaaS account & billing flow (အနှစ်ချုပ်)
+
+1. App ဖွင့်ရင် Welcome screen — **Create account** (သင့်နာမည်၊ ကွင်းအမည်၊ ဖုန်း၊ စကားဝှက် ≥ ၆ လုံး) သို့မဟုတ် **Sign in** လုပ်ပါ။ Register ပြီး ၇ ရက် free trial။
+2. အကောင့်ချိတ်ပြီးရင် device PIN ၆ လုံး + recovery code (local only) သတ်မှတ်ပါ (ရှိပြီးသား device ဆို PIN unlock)။
+3. Settings → **Subscription & billing** မှာ ဈေးနှုန်း၊ KBZPay/WavePay/ဘဏ် အချက်အလက် ကြည့်ပြီး လွှဲပြီးနောက် payment notice ပို့ပါ။
+4. Admin က `/admin` → Payments မှာ စစ်ဆေးပြီး approve/reject လုပ်ပါ (approve = သက်တမ်းတိုး)။
+5. သက်တမ်းကုန်/ပိတ်ထားရင် app က read-only — data ကြည့်ရုံသာ; renew/activate ရင် ပြန်သုံးနိုင်သည်။
 
 ### Checks
 

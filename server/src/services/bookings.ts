@@ -2,13 +2,19 @@ import { BookingModel, type Booking, type BookingStatus } from '../models/bookin
 import { myanmarNow } from '../utils/time';
 
 /** Marks past `booked` matches as completed (Myanmar wall clock). */
-export async function autoCompleteExpiredBookings(now = new Date()): Promise<number> {
+export async function autoCompleteExpiredBookings(
+  now = new Date(),
+  ownerId?: string,
+): Promise<number> {
   const { date, time } = myanmarNow(now);
 
-  const candidates = await BookingModel.find({
+  const filter: Record<string, unknown> = {
     status: 'booked',
     date: { $lte: date },
-  }).select('_id date endTime');
+  };
+  if (ownerId) filter.ownerId = ownerId;
+
+  const candidates = await BookingModel.find(filter).select('_id date endTime');
 
   const expiredIds = candidates
     .filter((booking) => booking.date < date || (booking.date === date && booking.endTime <= time))
@@ -42,11 +48,13 @@ export interface Slot {
  * `HH:mm` strings compare correctly because they are zero-padded.
  */
 export async function findConflictingBooking(
+  ownerId: string,
   slot: Slot,
   excludeId?: string,
 ): Promise<Booking | null> {
   const live: BookingStatus[] = ['booked', 'completed'];
   const filter: Record<string, unknown> = {
+    ownerId,
     date: slot.date,
     status: { $in: live },
   };

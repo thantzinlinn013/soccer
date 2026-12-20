@@ -2,17 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Express } from 'express';
 import request from 'supertest';
 import { createApp } from '../src/app';
-import { hashSecret } from '../src/security/secrets';
-import {
-  TEST_DEVICE_ID,
-  TEST_PIN,
-  TEST_RECOVERY_CODE,
-  closeTestDb,
-  connectTestDb,
-  login,
-  provision,
-  resetTestDb,
-} from './helpers/db';
+import { TEST_DEVICE_ID, closeTestDb, connectTestDb, provision, resetTestDb } from './helpers/db';
 
 const T1 = '2026-12-14T01:00:00.000Z';
 const T2 = '2026-12-14T02:00:00.000Z';
@@ -21,7 +11,7 @@ function bookingData(overrides: Record<string, unknown> = {}) {
   return {
     teamName: 'Yangon United',
     phone: '09 123 456 789',
-    date: '2026-12-20',
+    date: '2030-06-15',
     startTime: '19:00',
     durationMinutes: 60,
     price: 30000,
@@ -38,7 +28,7 @@ function bookingData(overrides: Record<string, unknown> = {}) {
 
 function expenseData(overrides: Record<string, unknown> = {}) {
   return {
-    date: '2026-12-20',
+    date: '2030-06-15',
     category: 'electricity',
     amount: 50000,
     note: 'မီးဖိုး',
@@ -106,7 +96,7 @@ describe('sync', () => {
     expect(retry.body.results[0].ok).toBe(true);
 
     const list = await request(app)
-      .get('/api/v1/bookings?date=2026-12-20')
+      .get('/api/v1/bookings?date=2030-06-15')
       .set('Authorization', `Bearer ${token}`);
     expect(list.body.total).toBe(1);
     expect(new Date(list.body.items[0].updatedAt).toISOString()).toBe(T1);
@@ -241,48 +231,6 @@ describe('sync', () => {
     expect(autoCompleted.data.status).toBe('completed');
   });
 
-  it('applies client-side credential hashes with last-write-wins', async () => {
-    const newPin = '654321';
-    const pin = await hashSecret(newPin);
-    const recovery = await hashSecret('ZZZZZZZZZZZZ');
-    const timestamp = new Date(Date.now() + 60_000).toISOString();
-
-    const applied = await request(app)
-      .post('/api/v1/auth/credentials')
-      .set('Authorization', `Bearer ${token}`)
-      .send({
-        pinHash: pin.hash,
-        pinSalt: pin.salt,
-        recoveryCodeHash: recovery.hash,
-        recoveryCodeSalt: recovery.salt,
-        pinUpdatedAt: timestamp,
-        recoveryCodeCreatedAt: timestamp,
-      });
-
-    expect(applied.status).toBe(200);
-    expect(applied.body.applied).toBe(true);
-
-    // The session token deliberately survives a credential mirror update.
-    const settings = await request(app)
-      .get('/api/v1/settings')
-      .set('Authorization', `Bearer ${token}`);
-    expect(settings.status).toBe(200);
-
-    await login(app, newPin);
-
-    const stale = await request(app)
-      .post('/api/v1/auth/credentials')
-      .set('Authorization', `Bearer ${token}`)
-      .send({
-        pinHash: pin.hash,
-        pinSalt: pin.salt,
-        recoveryCodeHash: recovery.hash,
-        recoveryCodeSalt: recovery.salt,
-        pinUpdatedAt: new Date(Date.now() - 60_000).toISOString(),
-      });
-    expect(stale.body.applied).toBe(false);
-  });
-
   it('rejects malformed sync envelopes', async () => {
     const response = await request(app)
       .post('/api/v1/sync/push')
@@ -302,13 +250,4 @@ describe('sync', () => {
     expect(response.body.error.code).toBe('VALIDATION_ERROR');
   });
 
-  it('ignores a provisioned server setup on sync auth', async () => {
-    const setup = await request(app).post('/api/v1/auth/setup').send({
-      pin: TEST_PIN,
-      recoveryCode: TEST_RECOVERY_CODE,
-      deviceId: TEST_DEVICE_ID,
-    });
-    expect(setup.status).toBe(409);
-    expect(setup.body.error.code).toBe('ALREADY_INITIALIZED');
-  });
 });

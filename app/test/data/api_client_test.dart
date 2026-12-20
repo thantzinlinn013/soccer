@@ -12,11 +12,27 @@ void main() {
     expiresAt: DateTime.now().toUtc().add(const Duration(days: 30)),
   );
 
-  test('setup sends hashed credentials and stores the session', () async {
+  Map<String, dynamic> ownerJson() => {
+    'id': 'owner-1',
+    'phone': '09111111111',
+    'ownerName': 'Owner',
+    'fieldName': 'Field',
+    'publicId': 'abc123def0',
+    'status': 'active',
+    'plan': 'trial',
+    'planExpiresAt': DateTime.now()
+        .toUtc()
+        .add(const Duration(days: 7))
+        .toIso8601String(),
+    'access': 'active',
+    'trial': true,
+  };
+
+  test('register sends the account fields and stores the session', () async {
     late Map<String, dynamic> body;
     final client = MockClient((request) async {
       body = jsonDecode(request.body) as Map<String, dynamic>;
-      expect(request.url.path, '/api/v1/auth/setup');
+      expect(request.url.path, '/api/v1/auth/register');
       return http.Response(
         jsonEncode({
           'token': 'issued',
@@ -24,6 +40,7 @@ void main() {
               .toUtc()
               .add(const Duration(days: 180))
               .toIso8601String(),
+          'owner': ownerJson(),
         }),
         201,
         headers: {'content-type': 'application/json'},
@@ -32,19 +49,121 @@ void main() {
     final store = InMemoryTokenStore();
     final api = ApiClient(store, client: client, baseUrl: 'http://test/api/v1');
 
-    await api.setup(
-      pinHash: r'$2a$04$hash',
-      pinSalt: r'$2a$04$salt',
-      recoveryCodeHash: r'$2a$04$recovery',
-      recoveryCodeSalt: r'$2a$04$salt',
-      pinUpdatedAt: '2026-12-14T01:00:00.000Z',
-      recoveryCodeCreatedAt: '2026-12-14T01:00:00.000Z',
-      deviceId: 'device-1',
+    final profile = await api.register(
+      ownerName: 'Owner',
+      fieldName: 'Field',
+      phone: '09111111111',
+      password: 'secret1',
     );
 
-    expect(body['pinHash'], r'$2a$04$hash');
-    expect(body['deviceId'], 'device-1');
-    expect(await store.read(), isNotNull);
+    expect(body['phone'], '09111111111');
+    expect(body['password'], 'secret1');
+    expect(body['ownerName'], 'Owner');
+    expect(body['fieldName'], 'Field');
+    expect(profile.publicId, 'abc123def0');
+    expect((await store.read())!.token, 'issued');
+  });
+
+  test('login stores the session and logout clears it', () async {
+    var logoutCalled = false;
+    final client = MockClient((request) async {
+      if (request.url.path == '/api/v1/auth/login') {
+        return http.Response(
+          jsonEncode({
+            'token': 'issued',
+            'expiresAt': DateTime.now()
+                .toUtc()
+                .add(const Duration(days: 180))
+                .toIso8601String(),
+            'owner': ownerJson(),
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      expect(request.url.path, '/api/v1/auth/logout');
+      expect(request.headers['Authorization'], 'Bearer issued');
+      logoutCalled = true;
+      return http.Response(
+        jsonEncode({'ok': true}),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    final store = InMemoryTokenStore();
+    final api = ApiClient(store, client: client, baseUrl: 'http://test/api/v1');
+
+    final profile = await api.login(
+      phone: '09111111111',
+      password: 'secret1',
+    );
+    expect(profile.ownerName, 'Owner');
+    expect((await store.read())!.token, 'issued');
+
+    await api.logout();
+    expect(logoutCalled, isTrue);
+    expect(await store.read(), isNull);
+  });
+
+  test('submits a payment notice and reads platform info', () async {
+    final client = MockClient((request) async {
+      if (request.url.path == '/api/v1/public/platform') {
+        return http.Response(
+          jsonEncode({
+            'monthlyPrice': 30000,
+            'yearlyPrice': 300000,
+            'kbzpayName': 'KBZ',
+            'kbzpayPhone': '0999',
+            'wavepayName': '',
+            'wavepayPhone': '',
+            'bankName': '',
+            'bankAccountName': '',
+            'bankAccountNumber': '',
+            'instructions': 'Pay first',
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      expect(request.url.path, '/api/v1/account/payments');
+      expect(request.headers['Authorization'], 'Bearer token-1');
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      expect(body['plan'], 'monthly');
+      expect(body['method'], 'kbzpay');
+      return http.Response(
+        jsonEncode({
+          'payment': {
+            'id': 'payment-1',
+            'ownerId': 'owner-1',
+            'plan': 'monthly',
+            'amount': 30000,
+            'method': 'kbzpay',
+            'senderPhone': '09111111111',
+            'status': 'pending',
+            'createdAt': DateTime.now().toUtc().toIso8601String(),
+          },
+        }),
+        201,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    final api = ApiClient(
+      InMemoryTokenStore(token),
+      client: client,
+      baseUrl: 'http://test/api/v1',
+    );
+
+    final info = await api.fetchPlatformInfo();
+    expect(info.monthlyPrice, 30000);
+    expect(info.pricingConfigured, isTrue);
+
+    final payment = await api.submitPayment(
+      plan: 'monthly',
+      method: 'kbzpay',
+      senderPhone: '09111111111',
+    );
+    expect(payment.id, 'payment-1');
+    expect(payment.status, 'pending');
   });
 
   test('push parses per-item results', () async {

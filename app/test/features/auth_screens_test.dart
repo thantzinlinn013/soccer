@@ -11,10 +11,12 @@ import 'package:soccer/core/security/token_store.dart';
 import 'package:soccer/data/local/app_database.dart';
 import 'package:soccer/data/repositories/auth_repository.dart';
 import 'package:soccer/domain/models/app_settings.dart';
+import 'package:soccer/features/auth/account_screen.dart';
 import 'package:soccer/features/auth/recovery_code_screen.dart';
 import 'package:soccer/features/auth/setup_screen.dart';
 import 'package:soccer/features/auth/unlock_screen.dart';
 import 'package:soccer/features/settings/settings_screen.dart';
+import '../helpers/fake_sync_api.dart';
 import 'package:soccer/providers.dart';
 
 final _my = lookupAppLocalizations(const Locale('my'));
@@ -44,6 +46,7 @@ void main() {
           FixedConnectivityService(false),
         ),
         tokenStoreProvider.overrideWithValue(InMemoryTokenStore()),
+        syncApiProvider.overrideWithValue(FakeSyncApi()),
         settingsProvider.overrideWith(
           (ref) => Stream.value(AppSettings.defaults()),
         ),
@@ -56,6 +59,35 @@ void main() {
       ),
     );
   }
+
+  testWidgets('account screen validates login and register fields', (
+    tester,
+  ) async {
+    await tester.pumpWidget(wrap(const AccountScreen()));
+    await tester.pump();
+
+    expect(find.text(_my.accountTitle), findsOneWidget);
+    expect(find.text(_my.loginTitle), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('accountPhoneField')),
+      '09111111111',
+    );
+    await tester.enterText(
+      find.byKey(const Key('accountPasswordField')),
+      '123',
+    );
+    await tester.tap(find.byKey(const Key('accountSubmitButton')));
+    await tester.pump();
+
+    expect(find.text(_my.passwordTooShort), findsOneWidget);
+
+    await tester.tap(find.text(_my.registerTab));
+    await tester.pump();
+    expect(find.text(_my.registerTitle), findsOneWidget);
+    expect(find.byKey(const Key('accountOwnerNameField')), findsOneWidget);
+    expect(find.byKey(const Key('accountFieldNameField')), findsOneWidget);
+  });
 
   testWidgets('setup screen validates PIN confirmation', (tester) async {
     await tester.pumpWidget(wrap(const SetupScreen()));
@@ -124,9 +156,13 @@ void main() {
     expect(find.text(_my.publicPage), findsOneWidget);
     expect(find.text(_my.ownerPhone), findsOneWidget);
     expect(find.text(_my.publicLink), findsOneWidget);
+    expect(find.text(_my.account), findsOneWidget);
+    expect(find.text(_my.subscription), findsOneWidget);
+    expect(find.text(_my.manageSubscription), findsOneWidget);
     expect(find.text(_my.security), findsOneWidget);
     expect(find.text(_my.changePin), findsOneWidget);
     expect(find.text(_my.biometricUnavailable), findsOneWidget);
+    expect(find.byKey(const Key('signOutButton')), findsOneWidget);
   });
 
   testWidgets('settings saves the owner phone', (tester) async {

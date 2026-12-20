@@ -3,12 +3,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../providers.dart';
+import 'account_screen.dart';
 import 'auth_controller.dart';
 import 'recovery_code_screen.dart';
 import 'setup_screen.dart';
 import 'unlock_screen.dart';
 
-/// Routes the app to setup / unlock / recovery before showing [child].
+/// Routes the app to account / setup / unlock / recovery before showing
+/// [child].
 class AuthGate extends ConsumerWidget {
   const AuthGate({super.key, required this.child});
 
@@ -27,6 +29,7 @@ class AuthGate extends ConsumerWidget {
 
     return switch (auth.status) {
       AuthStatus.loading => scoped(const _SplashScreen()),
+      AuthStatus.needsAccount => scoped(const AccountScreen()),
       AuthStatus.needsSetup => scoped(const SetupScreen()),
       AuthStatus.awaitingRecoveryAck => scoped(
         RecoveryCodeScreen(code: auth.recoveryCode ?? ''),

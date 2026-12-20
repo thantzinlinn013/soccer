@@ -11,6 +11,7 @@ import '../../domain/models/booking_status.dart';
 import '../../domain/models/day_stats.dart';
 import '../../providers.dart';
 import '../bookings/widgets/booking_tile.dart';
+import '../sync/widgets/read_only_banner.dart';
 import '../sync/widgets/sync_status.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -60,6 +61,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         .where((booking) => booking.status == BookingStatus.booked)
         .toList();
     final theme = Theme.of(context);
+    final readOnly = ref.watch(readOnlyProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -86,11 +88,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/bookings/new?date=$_today'),
-        icon: const Icon(Icons.add),
-        label: Text(context.l10n.newBooking),
-      ),
+      floatingActionButton: readOnly
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => context.push('/bookings/new?date=$_today'),
+              icon: const Icon(Icons.add),
+              label: Text(context.l10n.newBooking),
+            ),
       body: RefreshIndicator(
         onRefresh: _refresh,
         child: ListView(
@@ -99,6 +103,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           children: [
             _IncomeCard(stats: stats),
             const SizedBox(height: 12),
+            const ReadOnlyBanner(),
             const SyncStatusBanner(),
             OutlinedButton.icon(
               onPressed: () => context.push('/day/$_today'),

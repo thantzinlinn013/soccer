@@ -13,10 +13,15 @@ class AppConfig {
   );
 
   /// Login-free schedule page customers open to see free/busy slots.
-  static String get publicScheduleUrl {
+  /// Each owner has a unique [publicId] slug.
+  static String publicScheduleUrlFor(String? publicId) {
     final base = publicBaseUrl.isNotEmpty
         ? publicBaseUrl
         : apiBaseUrl.replaceFirst(RegExp(r'/api/v1/?$'), '');
-    return '${base.replaceFirst(RegExp(r'/+$'), '')}/schedule';
+    final root = '${base.replaceFirst(RegExp(r'/+$'), '')}/schedule';
+    if (publicId == null || publicId.isEmpty) return root;
+    return '$root/${Uri.encodeComponent(publicId)}';
   }
+
+  static String get publicScheduleUrl => publicScheduleUrlFor(null);
 }

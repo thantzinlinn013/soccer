@@ -66,6 +66,13 @@ class Settings extends Table {
   IntColumn get defaultPrice => integer().nullable()();
   TextColumn get language => text().withDefault(const Constant('my'))();
   TextColumn get ownerPhone => text().nullable()();
+  TextColumn get accountPhone => text().nullable()();
+  TextColumn get ownerName => text().nullable()();
+  TextColumn get fieldName => text().nullable()();
+  TextColumn get publicId => text().nullable()();
+  TextColumn get subscriptionPlan => text().nullable()();
+  DateTimeColumn get subscriptionExpiresAt => dateTime().nullable()();
+  TextColumn get accessMode => text().nullable()();
   IntColumn get schemaVersion => integer().withDefault(const Constant(1))();
   DateTimeColumn get updatedAt => dateTime()();
 

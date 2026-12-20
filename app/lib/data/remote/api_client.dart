@@ -5,6 +5,8 @@ import 'package:http/http.dart' as http;
 
 import '../../core/config/app_config.dart';
 import '../../core/security/token_store.dart';
+import '../../domain/models/billing.dart';
+import '../../domain/models/owner_profile.dart';
 
 class ApiException implements Exception {
   ApiException(
@@ -137,23 +139,38 @@ class PullResult {
   final String? serverTime;
 }
 
-/// Remote contract used by [SyncEngine]. A fake implements this in tests.
+/// Remote contract used by [SyncEngine] and the auth/billing screens.
+/// A fake implements this in tests.
 abstract class SyncApi {
-  Future<AuthToken> setup({
-    required String pinHash,
-    required String pinSalt,
-    required String recoveryCodeHash,
-    required String recoveryCodeSalt,
-    required String pinUpdatedAt,
-    required String recoveryCodeCreatedAt,
-    required String deviceId,
+  Future<OwnerProfile> register({
+    required String ownerName,
+    required String fieldName,
+    required String phone,
+    required String password,
   });
 
-  Future<AuthToken> login({required String pin, required String deviceId});
+  Future<OwnerProfile> login({
+    required String phone,
+    required String password,
+  });
 
   Future<AuthToken> refresh();
 
-  Future<void> applyCredentials(Map<String, dynamic> credentials);
+  Future<void> logout();
+
+  Future<OwnerProfile> fetchProfile();
+
+  Future<PlatformInfo> fetchPlatformInfo();
+
+  Future<PaymentRecord> submitPayment({
+    required String plan,
+    required String method,
+    required String senderPhone,
+    String? reference,
+    String? note,
+  });
+
+  Future<List<PaymentRecord>> fetchPayments();
 
   Future<void> applySettings(Map<String, dynamic> settings);
 
@@ -184,46 +201,38 @@ class ApiClient implements SyncApi {
   }
 
   @override
-  Future<AuthToken> setup({
-    required String pinHash,
-    required String pinSalt,
-    required String recoveryCodeHash,
-    required String recoveryCodeSalt,
-    required String pinUpdatedAt,
-    required String recoveryCodeCreatedAt,
-    required String deviceId,
+  Future<OwnerProfile> register({
+    required String ownerName,
+    required String fieldName,
+    required String phone,
+    required String password,
   }) async {
     final json = await _send(
       'POST',
-      '/auth/setup',
+      '/auth/register',
       body: {
-        'pinHash': pinHash,
-        'pinSalt': pinSalt,
-        'recoveryCodeHash': recoveryCodeHash,
-        'recoveryCodeSalt': recoveryCodeSalt,
-        'pinUpdatedAt': pinUpdatedAt,
-        'recoveryCodeCreatedAt': recoveryCodeCreatedAt,
-        'deviceId': deviceId,
+        'ownerName': ownerName,
+        'fieldName': fieldName,
+        'phone': phone,
+        'password': password,
       },
     );
-    final session = _session(json);
-    await _tokens.write(session);
-    return session;
+    await _tokens.write(_session(json));
+    return _owner(json);
   }
 
   @override
-  Future<AuthToken> login({
-    required String pin,
-    required String deviceId,
+  Future<OwnerProfile> login({
+    required String phone,
+    required String password,
   }) async {
     final json = await _send(
       'POST',
       '/auth/login',
-      body: {'pin': pin, 'deviceId': deviceId},
+      body: {'phone': phone, 'password': password},
     );
-    final session = _session(json);
-    await _tokens.write(session);
-    return session;
+    await _tokens.write(_session(json));
+    return _owner(json);
   }
 
   @override
@@ -249,12 +258,60 @@ class ApiClient implements SyncApi {
   }
 
   @override
-  Future<void> applyCredentials(Map<String, dynamic> credentials) async {
-    await _authorized(
+  Future<void> logout() async {
+    await _authorized('POST', '/auth/logout');
+    await _tokens.clear();
+  }
+
+  @override
+  Future<OwnerProfile> fetchProfile() async {
+    final json = await _authorized('GET', '/account/me');
+    return _owner(json);
+  }
+
+  @override
+  Future<PlatformInfo> fetchPlatformInfo() async {
+    final json = await _send('GET', '/public/platform');
+    return PlatformInfo.fromJson(json);
+  }
+
+  @override
+  Future<PaymentRecord> submitPayment({
+    required String plan,
+    required String method,
+    required String senderPhone,
+    String? reference,
+    String? note,
+  }) async {
+    final json = await _authorized(
       'POST',
-      '/auth/credentials',
-      body: credentials,
+      '/account/payments',
+      body: {
+        'plan': plan,
+        'method': method,
+        'senderPhone': senderPhone,
+        'reference': reference,
+        'note': note,
+      },
     );
+    final payment = json['payment'];
+    if (payment is! Map<String, dynamic>) {
+      throw ApiException(
+        500,
+        'INVALID_RESPONSE',
+        'Server did not return the payment',
+      );
+    }
+    return PaymentRecord.fromJson(payment);
+  }
+
+  @override
+  Future<List<PaymentRecord>> fetchPayments() async {
+    final json = await _authorized('GET', '/account/payments');
+    return (json['items'] as List<dynamic>? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(PaymentRecord.fromJson)
+        .toList();
   }
 
   @override
@@ -288,6 +345,18 @@ class ApiClient implements SyncApi {
     return PullResult.fromJson(json);
   }
 
+  OwnerProfile _owner(Map<String, dynamic> json) {
+    final owner = json['owner'];
+    if (owner is! Map<String, dynamic>) {
+      throw ApiException(
+        500,
+        'INVALID_RESPONSE',
+        'Server did not return the account profile',
+      );
+    }
+    return OwnerProfile.fromJson(owner);
+  }
+
   AuthToken _session(Map<String, dynamic> json) {
     final token = json['token'] as String?;
     final expiresAt = DateTime.tryParse(json['expiresAt'] as String? ?? '');
@@ -309,7 +378,7 @@ class ApiClient implements SyncApi {
   }) async {
     final stored = await _tokens.read();
     if (stored == null) {
-      throw ApiException(401, 'UNAUTHORIZED', 'Please unlock with your PIN');
+      throw ApiException(401, 'UNAUTHORIZED', 'Please sign in to continue');
     }
 
     var token = stored;

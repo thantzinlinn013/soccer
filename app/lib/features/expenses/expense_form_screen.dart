@@ -14,6 +14,7 @@ import '../../domain/models/expense_input.dart';
 import '../../providers.dart';
 import 'widgets/category_icon.dart';
 import 'widgets/delete_expense_dialog.dart';
+import '../sync/widgets/read_only_banner.dart';
 
 class ExpenseFormScreen extends ConsumerStatefulWidget {
   const ExpenseFormScreen({super.key, this.expenseId, this.initialDate});
@@ -187,6 +188,7 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
     final isEdit = _existing != null;
     final theme = Theme.of(context);
     final l10n = context.l10n;
+    final readOnly = ref.watch(readOnlyProvider);
 
     return Scaffold(
       appBar: AppBar(title: Text(isEdit ? l10n.editExpense : l10n.newExpense)),
@@ -197,8 +199,10 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
                 children: [
+                  const ReadOnlyBanner(),
                   DropdownButtonFormField<ExpenseCategory>(
                     initialValue: _category,
+                    disabledHint: Text(_category.label(context)),
                     decoration: InputDecoration(labelText: l10n.category),
                     items: ExpenseCategory.values
                         .map(
@@ -214,14 +218,17 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
                           ),
                         )
                         .toList(),
-                    onChanged: (value) {
-                      if (value == null) return;
-                      setState(() => _category = value);
-                    },
+                    onChanged: readOnly
+                        ? null
+                        : (value) {
+                            if (value == null) return;
+                            setState(() => _category = value);
+                          },
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _amountController,
+                    enabled: !readOnly,
                     keyboardType: TextInputType.number,
                     textInputAction: TextInputAction.next,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -237,7 +244,8 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
                   TextFormField(
                     controller: _dateController,
                     readOnly: true,
-                    onTap: _pickDate,
+                    enabled: !readOnly,
+                    onTap: readOnly ? null : _pickDate,
                     decoration: InputDecoration(
                       labelText: l10n.date,
                       suffixIcon: const Icon(Icons.calendar_today),
@@ -246,6 +254,7 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _noteController,
+                    enabled: !readOnly,
                     maxLines: 3,
                     decoration: InputDecoration(
                       labelText: l10n.note,
@@ -257,18 +266,20 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    onPressed: _saving ? null : _save,
-                    child: _saving
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(l10n.save),
-                  ),
-                  if (isEdit) ...[
+                  if (!readOnly) ...[
+                    const SizedBox(height: 24),
+                    FilledButton(
+                      onPressed: _saving ? null : _save,
+                      child: _saving
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(l10n.save),
+                    ),
+                  ],
+                  if (!readOnly && isEdit) ...[
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
                       onPressed: _saving ? null : _delete,

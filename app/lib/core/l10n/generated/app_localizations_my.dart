@@ -520,4 +520,238 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get syncNever => 'ချိတ်ဆက်ထားခြင်း မရှိသေး';
+
+  @override
+  String get accountTitle => 'ကြိုဆိုပါတယ်';
+
+  @override
+  String get accountSubtitle =>
+      'ကွင်းဘွတ်ကင်၊ ဝင်ငွေ နဲ့ ထွက်ငွေကို အက်ပ်တစ်ခုတည်းကနေ စီမံပါ။';
+
+  @override
+  String get loginTab => 'အကောင့်ဝင်ရန်';
+
+  @override
+  String get registerTab => 'အကောင့်ဖွင့်ရန်';
+
+  @override
+  String get registerTitle => 'ကွင်းပိုင်ရှင် အကောင့် ဖွင့်ရန်';
+
+  @override
+  String get registerSubtitle => '၇ ရက် အခမဲ့ စမ်းသုံးနိုင်ပါသည်။';
+
+  @override
+  String get loginTitle => 'သင့်အကောင့်သို့ ဝင်ရန်';
+
+  @override
+  String get loginSubtitle =>
+      'မှတ်ပုံတင်ထားသော ဖုန်းနံပါတ်နှင့် စကားဝှက်ကို ထည့်ပါ။';
+
+  @override
+  String get ownerName => 'သင့်နာမည်';
+
+  @override
+  String get fieldName => 'ကွင်းအမည်';
+
+  @override
+  String get phoneNumber => 'ဖုန်းနံပါတ်';
+
+  @override
+  String get password => 'စကားဝှက်';
+
+  @override
+  String get passwordHint => 'အနည်းဆုံး စာလုံး ၆ လုံး';
+
+  @override
+  String get signIn => 'ဝင်မည်';
+
+  @override
+  String get createAccount => 'အကောင့်ဖွင့်မည်';
+
+  @override
+  String get phoneFormat => 'ဖုန်းနံပါတ် မှန်ကန်စွာ ထည့်ပါ';
+
+  @override
+  String get passwordTooShort => 'စကားဝှက်သည် စာလုံး ၆ လုံးအထက် ရှိရမည်';
+
+  @override
+  String get accountPhoneTaken =>
+      'ဒီဖုန်းနံပါတ်ဖြင့် အကောင့်ဖွင့်ထားပြီးသား ဖြစ်သည်။';
+
+  @override
+  String get invalidCredentials => 'ဖုန်းနံပါတ် သို့မဟုတ် စကားဝှက် မမှန်ပါ။';
+
+  @override
+  String get networkError =>
+      'ဆာဗာနှင့် မချိတ်ဆက်နိုင်ပါ။ အင်တာနက်ချိတ်ဆက်မှုကို စစ်ပါ။';
+
+  @override
+  String get account => 'အကောင့်';
+
+  @override
+  String get accountNote =>
+      'သင့်ဒေတာကို အကောင့်တစ်ခုချင်းစီ သီးသန့်ထားပြီး device တွေအကြား sync လုပ်ပါသည်။';
+
+  @override
+  String get subscription => 'သက်တမ်း';
+
+  @override
+  String get planTrial => 'အခမဲ့ စမ်းသုံး';
+
+  @override
+  String get planMonthly => 'လစဉ်';
+
+  @override
+  String get planYearly => 'နှစ်စဉ်';
+
+  @override
+  String get accessActive => 'အသုံးပြုနိုင်သည်';
+
+  @override
+  String get accessExpired => 'သက်တမ်းကုန်';
+
+  @override
+  String get accessSuspended => 'ပိတ်ထားသည်';
+
+  @override
+  String expiresOn(String date) {
+    return 'သက်တမ်းကုန်မည့်ရက် $date';
+  }
+
+  @override
+  String get manageSubscription => 'သက်တမ်းနှင့် ငွေပေးချေမှု';
+
+  @override
+  String get billingHint =>
+      'ဈေးနှုန်း၊ လွှဲငွေအချက်အလက်နှင့် ငွေပေးချေမှု မှတ်တမ်းများ ကြည့်ပါ';
+
+  @override
+  String get billing => 'သက်တမ်းနှင့် ငွေပေးချေမှု';
+
+  @override
+  String get subscriptionStatus => 'သက်တမ်း အခြေအနေ';
+
+  @override
+  String get currentPlan => 'လက်ရှိ အစီအစဉ်';
+
+  @override
+  String get subscriptionExpires => 'သက်တမ်းကုန်ဆုံးချိန်';
+
+  @override
+  String get pricingNotSet =>
+      'ဈေးနှုန်း မသတ်မှတ်ရသေးပါ။ Platform admin ကို ဆက်သွယ်ပါ။';
+
+  @override
+  String get platformPlans => 'အစီအစဉ် ရွေးပါ';
+
+  @override
+  String get perMonth => 'တစ်လ';
+
+  @override
+  String get perYear => 'တစ်နှစ်';
+
+  @override
+  String get paymentInstructions => 'ငွေပေးချေရန် လမ်းညွှန်';
+
+  @override
+  String get kbzpay => 'KBZPay';
+
+  @override
+  String get wavepay => 'WavePay';
+
+  @override
+  String get bankTransfer => 'ဘဏ်လွှဲ';
+
+  @override
+  String get accountName => 'အကောင့်အမည်';
+
+  @override
+  String get accountNumber => 'အကောင့်နံပါတ်';
+
+  @override
+  String get bankName => 'ဘဏ်';
+
+  @override
+  String get submitPaymentHint =>
+      'ငွေပမာဏ အတိအကျ လွှဲပြီးနောက် ဒီအကြောင်းကြားချက်ကို ပို့ပါ။ Admin က အတည်ပြုပြီး သက်တမ်း တိုးပေးပါမည်။';
+
+  @override
+  String get paymentPlan => 'အစီအစဉ်';
+
+  @override
+  String get paymentMethod => 'ငွေပေးချေနည်း';
+
+  @override
+  String get senderPhone => 'လွှဲငွေသုံးသည့် ဖုန်းနံပါတ်';
+
+  @override
+  String get reference => 'ငွေလွှဲ အမှတ်စဉ် / ရည်ညွှန်းနံပါတ် (မဖြစ်မနေ မဟုတ်)';
+
+  @override
+  String get paymentNote => 'မှတ်ချက် (မဖြစ်မနေ မဟုတ်)';
+
+  @override
+  String get submitPayment => 'ငွေပေးချေမှု အကြောင်းကြားမည်';
+
+  @override
+  String get paymentSubmitted =>
+      'ငွေပေးချေမှု ပို့ပြီးပါပြီ။ Admin အတည်ပြုချက်ကို စောင့်ပါ။';
+
+  @override
+  String get pricingNotConfiguredError => 'သက်တမ်း ဈေးနှုန်း မသတ်မှတ်ရသေးပါ။';
+
+  @override
+  String get paymentHistory => 'ကျွန်ုပ်၏ ငွေပေးချေမှု အကြောင်းကြားချက်များ';
+
+  @override
+  String get noPayments => 'ငွေပေးချေမှု အကြောင်းကြားချက် မရှိသေးပါ';
+
+  @override
+  String get paymentPending => 'စစ်ဆေးရန် စောင့်နေသည်';
+
+  @override
+  String get paymentApproved => 'အတည်ပြုပြီး';
+
+  @override
+  String get paymentRejected => 'ပယ်ချပြီး';
+
+  @override
+  String paymentReviewNote(String note) {
+    return 'Admin မှတ်ချက်: $note';
+  }
+
+  @override
+  String get refresh => 'ပြန်လည်ရယူ';
+
+  @override
+  String get signOut => 'အကောင့်ထွက်ရန်';
+
+  @override
+  String get signOutQuestion => 'ဒီအကောင့်ကနေ ထွက်မလား?';
+
+  @override
+  String get signOutHint =>
+      'ဒီ device ထဲက ပွဲများ၊ ထွက်ငွေများနှင့် PIN ကို ဖျက်ပါမည်။ မသိမ်းရသေးသော ပြောင်းလဲမှုများ မရှိအောင် အရင် sync လုပ်ထားပါ။';
+
+  @override
+  String get readOnlyTitle => 'ဖတ်ရုံသာ အခြေအနေ';
+
+  @override
+  String get readOnlyMessage =>
+      'လက်ရှိဒေတာကို ကြည့်နိုင်သော်လည်း သက်တမ်း ပြန်မသက်သွားမချင်း အသစ်ထည့်ခြင်း၊ ပြင်ခြင်းနှင့် sync လုပ်ခြင်း ပိတ်ထားပါသည်။';
+
+  @override
+  String get subscriptionExpiredBanner =>
+      'သက်တမ်း ကုန်သွားပါပြီ။ ဒေတာ အသစ်ထည့်/ပြင်ရန် သက်တမ်းတိုးပါ။';
+
+  @override
+  String get accountSuspendedBanner =>
+      'အကောင့်ကို ပိတ်ထားပါသည်။ Support ကို ဆက်သွယ်ပါ။';
+
+  @override
+  String get syncRestricted => 'သက်တမ်း မသက်ဝင်ပါ — ဖတ်ရုံသာ';
+
+  @override
+  String get publicLinkUnavailable =>
+      'Public အချိန်ဇယား လင့်ရရန် အကောင့်ဝင်ပါ။';
 }

@@ -1,8 +1,8 @@
 # API — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** မူကြမ်း (Draft v0.6)
+> **Status:** မူကြမ်း (Draft v0.8 — Phase 10 multi-tenant SaaS)
 > **Base URL:** `https://api.<domain>/api/v1` (TBD)
-> **Last updated:** 2026-12-16
+> **Last updated:** 2026-12-20
 
 ---
 
@@ -11,9 +11,10 @@
 | အချက် | သတ်မှတ်ချက် |
 | ------ | ----------- |
 | Format | JSON (UTF-8) |
-| Auth | `Authorization: Bearer <token>` (auth endpoints ကလွဲလို့) |
-| Setup | `SETUP_TOKEN` သတ်မှတ်ထားရင် `x-setup-token: <token>` |
-| Rate limit | Auth endpoints = ၁ မိနစ်လျှင် request ၃၀ (default)၊ public schedule = ၁၂၀ |
+| Auth | `Authorization: Bearer <token>` — owner token (role `owner`) / admin token (role `admin`) |
+| Tenant scope | Owner endpoints အားလုံး JWT `sub` (= `ownerId`) နဲ့ ကန့်သတ်သည်; body ထဲက `ownerId` ကို လက်မခံ။ Cross-tenant id → `404 NOT_FOUND`; sync push → `403`/`FORBIDDEN` |
+| Write guard | Expired/suspended owner ရဲ့ write endpoint အားလုံး `403 SUBSCRIPTION_EXPIRED` / `ACCOUNT_SUSPENDED` (`{access, planExpiresAt}` ပါ); GET/read ဆက်ရ |
+| Rate limit | Auth/admin login = ၁ မိနစ်လျှင် request ၃၀ (default)၊ public = ၁၂၀/min/IP |
 | Date | `YYYY-MM-DD` (Myanmar local date) |
 | Time | `HH:mm` (24-hour) |
 | Timestamp | ISO 8601 UTC (`2026-12-13T10:00:00Z`) |
@@ -39,9 +40,10 @@
 | 200 | OK |
 | 201 | Created |
 | 400 | Validation error |
-| 401 | Unauthorized (token/PIN မမှန်) |
+| 401 | Unauthorized (token မမှန် / credentials မှား) |
+| 403 | Forbidden (expired/suspended write / foreign ownerId) |
 | 404 | Not found |
-| 409 | Conflict (slot ထပ် / version မကိုက်) |
+| 409 | Conflict (slot ထပ် / pricing မသတ်မှတ် / payment reviewed ဖြစ်ပြီး) |
 | 429 | Too many attempts (rate limit) |
 | 500 | Server error |
 
@@ -50,174 +52,142 @@
 | Code | HTTP | အဓိပ္ပာယ် |
 | ---- | ---- | ---------- |
 | `VALIDATION_ERROR` | 400 | Body/query မမှန် (details တွင် field ပါ) |
-| `UNAUTHORIZED` | 401 | Token မပါ / မမှန် / သက်တမ်းကုန် |
+| `UNAUTHORIZED` | 401 | Token မပါ / မမှန် / သက်တမ်းကုန် / role မကိုက် |
 | `TOKEN_REVOKED` | 401 | Refresh/logout လုပ်ပြီးသား token |
-| `INVALID_PIN` | 401 | PIN မမှန် (`remainingAttempts` ပါ) |
-| `INVALID_RECOVERY_CODE` | 401 | Recovery code မမှန် |
-| `INVALID_CURRENT_PIN` | 401 | PIN ပြောင်းရာတွင် current PIN မမှန် |
-| `SETUP_TOKEN_REQUIRED` | 401 | `x-setup-token` မမှန်/မပါ |
-| `NOT_FOUND` | 404 | Record/route မရှိ |
+| `INVALID_CREDENTIALS` | 401 | Owner phone/password သို့ admin username/password မမှန် |
+| `PHONE_TAKEN` | 409 | ဖုန်းနံပါတ်နဲ့ owner အကောင့် ရှိပြီးသား |
+| `ACCOUNT_SUSPENDED` | 403 | Admin မှ suspend လုပ်ထားသော အကောင့် (`access`, `planExpiresAt` ပါ) |
+| `SUBSCRIPTION_EXPIRED` | 403 | Trial/plan သက်တမ်းကုန် (`access`, `planExpiresAt` ပါ) |
+| `PRICING_NOT_SET` | 409 | Platform ဈေးနှုန်း မသတ်မှတ်သေးသဖြင့် payment submit ပိတ် |
+| `PAYMENT_ALREADY_REVIEWED` | 409 | Admin က ထပ် approve/reject လုပ်ရန် ကြိုးစားမှု |
+| `NOT_FOUND` | 404 | Record/route မရှိ (သို့) အခြား owner ရဲ့ record |
+| `OWNER_NOT_FOUND` | 404 | Public schedule `publicId` မမှန် |
 | `SLOT_TAKEN` | 409 | အချိန် ထပ်နေသည် (details တွင် ရှိပြီးသား booking id) |
-| `ALREADY_INITIALIZED` | 409 | Server ကို setup လုပ်ပြီးသား |
-| `SETUP_REQUIRED` | 409 | Server ကို setup မလုပ်ရသေး |
 | `CANCELLED_CANNOT_COMPLETE` | 409 | Cancel လုပ်ထားတဲ့ booking ကို complete မလုပ်နိုင် |
 | `DELETED_CANNOT_EDIT` | 409 | Soft-delete လုပ်ထားတဲ့ expense ကို ပြင်/မရ |
-| `LOCKED` | 429 | PIN ၅ ကြိမ်မှား → cooldown (`retryAfterSeconds`, `lockUntil`) |
-| `RATE_LIMITED` | 429 | Auth endpoint rate limit |
+| `FORBIDDEN` | 403 | Sync item တွင် foreign `ownerId` / ပိုင်ခွင့်မရှိ |
+| `RATE_LIMITED` | 429 | Auth/public endpoint rate limit |
 | `INTERNAL_ERROR` | 500 | Server error |
 
 ---
 
-## 2. Auth
+## 2. Owner Auth & Account
 
-### POST `/auth/setup`
+> PIN/recovery code/lockout ကို server မှာ လုံးဝ မကိုင်တွယ်တော့ပါ။ PIN သည် device-local lock သာ။
+> Account login = ဖုန်းနံပါတ် + စကားဝှက် (bcrypt)။ Owner token သက်တမ်း = **၆ လ** + auto refresh။
 
-First-run provisioning — server မှာ settings မရှိသေးမှသာ။ (App ကို offline မှာ စသုံးပြီး နောက် online ရတဲ့အခါ ခေါ်)
+### POST `/auth/register`
 
-**Request — Option A (offline-first၊ အကြံပြု):**
+Owner အကောင့်အသစ် ဖွင့်သည်။ ၇ ရက် free trial စတင်၊ သီးသန့် settings row နဲ့ unique ၁၀ လုံး hex `publicId` ရသည်။
 
-App က local မှာ PIN သတ်မှတ်ပြီး Keychain/Keystore (+ SQLite mirror) ထဲက bcrypt hash ကို ပို့သည်။
-Raw PIN / recovery code ကို server ဆီ မပို့။
+**Request**
 
 ```json
 {
-  "pinHash": "$2a$10$.....................................................",
-  "pinSalt": "$2a$10$......................",
-  "recoveryCodeHash": "$2a$10$.....................................................",
-  "recoveryCodeSalt": "$2a$10$......................",
-  "pinUpdatedAt": "2026-12-14T10:00:00Z",
-  "recoveryCodeCreatedAt": "2026-12-14T10:00:00Z",
-  "deviceId": "uuid-device"
+  "ownerName": "U Aung",
+  "fieldName": "Aung Football Field",
+  "phone": "09 123 456 789",
+  "password": "secret123"
 }
 ```
 
-**Request — Option B (online-first):**
-
-```json
-{ "pin": "123456", "recoveryCode": "ABCDEFGHIJKL", "deviceId": "uuid-device" }
-```
+- `ownerName` ၁–၁၀၀၊ `fieldName` ၁–၁၂၀၊ `phone` ၆–၃၀ (နေရာလွတ်/`-`/`()` ဖြုတ်ပြီး normalize)၊ `password` ≥ ၆ လုံး (max ၁၀၀)။
 
 **Response 201**
 
 ```json
-{ "token": "jwt...", "expiresAt": "2027-06-13T10:00:00Z" }
-```
-
-> Server မှာ settings ရှိပြီးသားဆိုရင် `409 ALREADY_INITIALIZED`။
-> `SETUP_TOKEN` သတ်မှတ်ထားရင် `x-setup-token` header မပါ/မမှန်ရင် `401 SETUP_TOKEN_REQUIRED`။
-> Option A မှာ hash တွေကို server က တိုက်ရိုက် သိမ်း; Option B မှာ server က bcrypt hash လုပ်ပြီးမှ သိမ်း — plain text မသိမ်း။
-
-### POST `/auth/login`
-
-PIN နဲ့ ဝင်ရန်။ (App က local verify လုပ်ပြီး server sync အတွက် token ယူ)
-
-**Request**
-
-```json
-{ "pin": "123456", "deviceId": "uuid-device" }
-```
-
-**Response 200**
-
-```json
 {
   "token": "jwt...",
-  "expiresAt": "2027-06-13T10:00:00Z",
-  "settings": {
-    "currency": "MMK",
-    "slotMinutes": 60,
-    "defaultPrice": 30000,
-    "language": "my",
-    "biometricEnabled": false,
-    "schemaVersion": 1
+  "expiresAt": "2027-06-18T10:00:00Z",
+  "owner": {
+    "id": "owner-uuid",
+    "phone": "09123456789",
+    "ownerName": "U Aung",
+    "fieldName": "Aung Football Field",
+    "publicId": "a1b2c3d4e5",
+    "status": "active",
+    "plan": "trial",
+    "planExpiresAt": "2026-12-27T10:00:00Z",
+    "access": "active",
+    "trial": true
   }
 }
 ```
 
-> Token သက်တမ်း = **၆ လ**။ ကုန်ခါနီး (၇ ရက်အလို) app က auto refresh လုပ်။
-> PIN မှားရင် `401 INVALID_PIN`; ၅ ကြိမ်မြောက်မှာ `429 LOCKED` (30s cooldown၊ ထပ်မှားရင် ကြာလာ)။
-> Lockout က server settings row မှာ persist ဖြစ်တာမို့ app restart လုပ်လည်း ဆက်ရှိ။
+**Errors:** `409 PHONE_TAKEN`, `400 VALIDATION_ERROR`။
 
-### POST `/auth/refresh`
-
-Token သက်တမ်း ထပ်တိုးရန် (auth required)။ Token အဟောင်းကို revoke လုပ်ပြီး အသစ် ထုတ်။
-
-**Response 200**
-
-```json
-{ "token": "jwt...", "expiresAt": "2027-12-13T10:00:00Z" }
-```
-
-### POST `/auth/recovery`
-
-Recovery code (၁၂ လုံး) နဲ့ PIN အသစ် သတ်မှတ်။
+### POST `/auth/login`
 
 **Request**
 
 ```json
-{ "recoveryCode": "ABCDEFGHIJKL", "newPin": "654321", "deviceId": "uuid-device" }
+{ "phone": "09 123 456 789", "password": "secret123" }
 ```
 
 **Response 200**
 
 ```json
-{ "token": "jwt...", "expiresAt": "2027-06-13T10:00:00Z", "newRecoveryCode": "MNOPQRSTUVWX" }
+{ "token": "jwt...", "expiresAt": "2027-06-18T10:00:00Z", "owner": { "...": "publicOwner" } }
 ```
 
-### POST `/auth/change-pin`
+**Errors:** `401 INVALID_CREDENTIALS`။ Suspended/expired အကောင့်လည်း login ဝင်နိုင်သည် (read-only)။
 
-**Request** (auth required)
+### POST `/auth/refresh`
 
-```json
-{ "currentPin": "654321", "newPin": "111222" }
-```
+Auth required။ Token အဟောင်းကို revoke လုပ်ပြီး အသစ်ထုတ်သည်။
+
+**Response 200:** `{ "token", "expiresAt", "owner" }`
+
+### POST `/auth/logout`
+
+Auth required။ Token ကို revoke။
+
+**Response 200:** `{ "ok": true }`
+
+### GET `/account/me`
+
+Auth required။ လက်ရှိ owner profile + derived `access` (`active`/`expired`/`suspended`) ကို ပြန်သည်။
 
 **Response 200**
 
 ```json
-{ "ok": true, "newRecoveryCode": "YZABCDEFGHIJ", "token": "jwt...", "expiresAt": "2027-06-13T10:00:00Z" }
+{ "owner": { "id": "...", "phone": "...", "ownerName": "...", "fieldName": "...", "publicId": "...", "status": "active", "plan": "monthly", "planExpiresAt": "2027-01-19T10:00:00Z", "access": "active", "trial": false } }
 ```
 
-> PIN ပြောင်းတိုင်း recovery code အသစ် rotate ဖြစ်ပြီး token အဟောင်း revoke ဖြစ်သည်။
+> App ရဲ့ sync engine က ဒီ endpoint ကို အရင် fetch ပြီး profile/subscription cache ကို local မှာ သိမ်းသည်။ `access != active` ဆို read-only mode ဝင်သည်။
 
-### POST `/auth/credentials`
+### GET `/account/payments`
 
-App က offline မှာ PIN/recovery code ပြောင်းထားတဲ့ bcrypt hashes တွေကို server copy ဆီ mirror လုပ်ရန်။ (auth required)
+Auth required။ ကိုယ့် payment notices နောက်ဆုံး ၅၀ ခု (အသစ်ဆုံးအရင်)။
+
+**Response 200**
+
+```json
+{ "items": [ { "id": "pay-uuid", "ownerId": "owner-uuid", "plan": "monthly", "amount": 30000, "method": "kbzpay", "senderPhone": "09123456789", "reference": "REF123", "note": null, "status": "pending", "reviewNote": null, "reviewedAt": null, "createdAt": "2026-12-20T10:00:00Z" } ] }
+```
+
+### POST `/account/payments`
+
+Auth required (write guard မလို — expired/suspended owner လည်း renew ရန် payment notice တင်နိုင်သည်)။ Manual transfer အကြောင်းကြားစာ တင်သည်။
 
 **Request**
 
 ```json
 {
-  "pinHash": "$2a$10$...",
-  "pinSalt": "salt",
-  "recoveryCodeHash": "$2a$10$...",
-  "recoveryCodeSalt": "salt",
-  "pinUpdatedAt": "2026-12-14T03:00:00Z",
-  "recoveryCodeCreatedAt": "2026-12-14T03:00:00Z"
+  "plan": "monthly",
+  "method": "kbzpay",
+  "senderPhone": "09 123 456 789",
+  "reference": "REF123",
+  "note": "ဒီနေ့ လွှဲထားသည်"
 }
 ```
 
-**Response 200**
+- `plan`: `monthly` \| `yearly`; `method`: `kbzpay` \| `wavepay` \| `bank`; `senderPhone` ဖုန်းပုံစံ ၆–၃၀; `reference` ≤ ၁၀၀; `note` ≤ ၅၀၀။
+- `amount` ကို client မပို့ရ — server က `platformSettings.monthlyPrice`/`yearlyPrice` ကနေ ယူသည်။
 
-```json
-{ "ok": true, "applied": true, "pinUpdatedAt": "2026-12-14T03:00:00Z" }
-```
+**Response 201:** `{ "payment": { ...publicPayment } }`
 
-- `pinUpdatedAt` LWW — server copy က ပိုသစ်ရင် `applied: false` ပြန်ပြီး ဘာမှ မပြောင်း။
-- ဒီ endpoint က token ကို **revoke မလုပ်**၊ မလှည့် — retry လုပ်လို့ရ။
-- Raw PIN/recovery code ကို ဘယ်တော့မှ မပို့၊ hash ပဲ ပို့။
-
-### POST `/auth/logout`
-
-Token ကို revoke။ (auth required)
-
-**Response 200**
-
-```json
-{ "ok": true }
-```
-
-> Biometric unlock က device-local ဖြစ်တာမို့ API မလို။ Biometric အောင်ရင် device မှာ သိမ်းထားတဲ့ token ကို ပြန်သုံး။
+**Errors:** `409 PRICING_NOT_SET` (ဈေးနှုန်း ၀ ဖြစ်နေသေးရင်), `400 VALIDATION_ERROR`။
 
 ---
 
@@ -234,15 +204,14 @@ Token ကို revoke။ (auth required)
   "defaultPrice": 30000,
   "language": "my",
   "ownerPhone": "09 123 456 789",
-  "biometricEnabled": false,
-  "schemaVersion": 1
+  "schemaVersion": 2
 }
 ```
 
 ### PATCH `/settings`
 
-`language`, `defaultPrice`, `slotMinutes`, `currency`, `ownerPhone` ကို partial update။
-(`biometricEnabled` က device-specific ဖြစ်တာမို့ server မှာ ပြင်လို့ မရ။)
+`language`, `defaultPrice`, `slotMinutes`, `currency`, `ownerPhone` ကို partial update။ (auth + `requireActiveSubscription`; expired/suspended ဆို `403`)
+Settings document က owner တစ်ဦးစီအတွက် `_id = ownerId` ဖြစ်သည်။
 
 - `ownerPhone`: string/null၊ အများဆုံး ၃၀ လုံး၊ ဖုန်းနံပါတ်ပုံစံ (`0-9 + - space ( )`)။ ဖျက်ရင် `null` ပို့။ Public page မှာ ပြမည်။
 
@@ -255,6 +224,8 @@ Token ကို revoke။ (auth required)
 ---
 
 ## 4. Bookings
+
+> Bookings/expenses အားလုံး owner-scoped (JWT `sub`)။ Response မှာ `ownerId` မပါ။ အခြား owner ရဲ့ id ခေါ်ရင် `404 NOT_FOUND`။ Create/update/complete/cancel/delete တွေက `requireActiveSubscription` ဖြစ်သည်။
 
 ### GET `/bookings`
 
@@ -340,11 +311,13 @@ Partial update (teamName, phone, date, startTime, durationMinutes, price, deposi
 
 ### DELETE `/bookings/{id}`
 
-> မ‌ထောက်ပံ့ပါ။ Cancel ကိုပဲ သုံး (မှတ်တမ်း ထိန်း)။
+> မ‌ထောက်ပံ့ပါ။ Cancel ကိုပဲ သုံး (မှတ်တမ်း ထိန်း)။ (Route မရှိ → `404 NOT_FOUND`; sync `op: "delete"` ကို `VALIDATION_ERROR` ပြန်)။
 
 ---
 
 ## 5. Expenses
+
+> Expenses အားလုံး owner-scoped။ Create/update/delete တွေက `requireActiveSubscription`။
 
 ### GET `/expenses`
 
@@ -456,11 +429,13 @@ Soft delete — `deletedAt` သတ်မှတ် (record ဖျက်မပစ�
 
 **Client flow (Flutter)**
 
-1. Unlock/setup ချိန် PIN ရှိစဉ် token ရယူ (`/auth/setup` → မရရင် `/auth/login`)။
-2. Credential outbox ရှိရင် `/auth/credentials` ကို အရင် mirror လုပ်။
-3. Outbox ကို entity အလိုက် နောက်ဆုံး change တစ်ခုအဖြစ် ပေါင်းပြီး batch (အများဆုံး 100) push။
+1. Account register/login/refresh ကနေ token ရယူ (token မရှိရင် push/pull မလုပ်)။
+2. `GET /account/me` ကို fetch → profile + `access` ကို local settings မှာ သိမ်း။ `access != active` ဆို `restricted` status ပြ၊ push/pull မလုပ်။
+3. Active ဆို outbox (`settings` + pending `bookings`/`expenses`) ကို entity အလိုက် နောက်ဆုံး change တစ်ခုအဖြစ် ပေါင်းပြီး batch (အများဆုံး 100) push။ (`credentials` entity မရှိတော့ — PIN/recovery local only)
 4. `since` (နောက်ဆုံး applied `updatedAt`) ကနေ pull; `hasMore` ရှိရင် ဆက်ဆွဲ။
-5. Pending count နဲ့ status ကို home banner/settings မှာ ပြ။
+5. Pending count နဲ့ status (synced/pending/offline/restricted/error) ကို home banner/settings မှာ ပြ။
+
+> `POST /sync/push` က `requireActiveSubscription` — expired/suspended ဆို request တစ်ခုလုံး `403 SUBSCRIPTION_EXPIRED`/`ACCOUNT_SUSPENDED`။ `GET /sync/pull` နဲ့ read endpoints ဆက်ရနိုင်သည်။
 
 ### POST `/sync/push`
 
@@ -536,6 +511,7 @@ Soft delete — `deletedAt` သတ်မှတ် (record ဖျက်မပစ�
 | `status: "applied"` | အောင်မြင် (create/update/delete) |
 | `CONFLICT` | Server copy ပိုသစ် — `data` မှာ server copy ပါ၊ client က local row ကို အစားထိုး |
 | `SLOT_TAKEN` | အချိန်ထပ်နေသည် — `details` မှာ ရှိပြီးသား booking |
+| `FORBIDDEN` | Item ရဲ့ `ownerId` (သို့) ownership က လက်ရှိ token owner နှင့် မကိုက် — အခြား tenant data ကို မပြင်နိုင် |
 | `VALIDATION_ERROR` | Payload မမှန် (သို့) booking delete ကြိုးစားမှု |
 
 - UUID နဲ့ idempotent။ `updatedAt` တူရင် server က ထပ် မရေးဘဲ `ok: true` ပြန်။
@@ -599,22 +575,44 @@ Soft delete — `deletedAt` သတ်မှတ် (record ဖျက်မပစ�
 
 ## 8. Public (auth မလို)
 
-Customer တွေ register/login မလုပ်ဘဲ ကြည့်ရုံသာ ကြည့်နိုင်တဲ့ endpoint များ။
-PIN/token မလို။ **အသင်းနာမည်၊ booking ဖုန်း၊ ဈေးနှုန်း၊ deposit၊ note နဲ့ report data လုံးဝ မပြန်။**
+Customer တွေနဲ့ owner billing info အတွက် login မလိုတဲ့ endpoint များ။
+PIN/token မလို။ **အသင်းနာမည်၊ booking ဖုန်း၊ ဈေးနှုန်း/deposit/note နဲ့ report data လုံးဝ မပြန်။** Rate limit = ၁ မိနစ်လျှင် ၁၂၀ request / IP။
 
-### GET `/public/schedule?date=YYYY-MM-DD`
+### GET `/public/platform`
 
-- `date` မပါရင် ဒီနေ့ (Myanmar time)။ မမှန်ရင် `400 VALIDATION_ERROR`။
-- Slots က `settings.slotMinutes` အတိုင်း `06:00`–`23:00` အတွင်း ခွဲသည် (default ၆၀ မိနစ် → ၁၇ slots)။
-- `booked` / `completed` booking နဲ့ ထပ်နေတဲ့ slot = `available: false` (busy)။ `cancelled` = free။
-- ကုန်ဆုံးသွားပြီး slot (သို့ အတိတ်ရက်) = `past: true`, `available: false`။
-- `days` = ဒီနေ့ + နောက် ၇ ရက် (`YYYY-MM-DD` ၈ ခု)။
-- Rate limit = ၁ မိနစ်လျှင် ၁၂၀ request / IP။
+Platform ဈေးနှုန်းနဲ့ manual transfer အချက်အလက် (secrets/timestamps မပါ)။
 
 **Response 200**
 
 ```json
 {
+  "monthlyPrice": 30000,
+  "yearlyPrice": 300000,
+  "kbzpayName": "U Aung",
+  "kbzpayPhone": "09xxxxxxxxx",
+  "wavepayName": "",
+  "wavepayPhone": "",
+  "bankName": "",
+  "bankAccountName": "",
+  "bankAccountNumber": "",
+  "instructions": "လွှဲပြီး reference နဲ့ တင်ပါ"
+}
+```
+
+### GET `/public/schedule/:publicId?date=YYYY-MM-DD`
+
+- `:publicId` က owner ရဲ့ unique ၁၀ လုံး hex slug; မမှန်ရင် `404 OWNER_NOT_FOUND`။
+- `date` မပါရင် ဒီနေ့ (Myanmar time)။ မမှန်ရင် `400 VALIDATION_ERROR`။
+- Slots က `settings.slotMinutes` အတိုင်း `06:00`–`23:00` အတွင်း ခွဲသည် (default ၆၀ မိနစ် → ၁၇ slots)။
+- ထို owner ရဲ့ `booked`/`completed` booking နဲ့ ထပ်နေတဲ့ slot = `available: false`။ `cancelled` = free။
+- ကုန်ဆုံးသွားပြီး slot (သို့ အတိတ်ရက်) = `past: true`, `available: false`။
+- `days` = ဒီနေ့ + နောက် ၇ ရက် (`YYYY-MM-DD` ၈ ခု)။
+
+**Response 200**
+
+```json
+{
+  "fieldName": "Aung Football Field",
   "date": "2026-12-16",
   "today": "2026-12-16",
   "days": ["2026-12-16", "2026-12-17", "..."],
@@ -633,15 +631,97 @@ PIN/token မလို။ **အသင်းနာမည်၊ booking ဖုန�
 
 `ownerPhone` မထည့်ရသေးရင် `null`။
 
-### GET `/schedule` (Public web page)
+### GET `/schedule/:publicId` (Public web page)
 
 Server က login မလိုတဲ့ mobile-friendly HTML/CSS/JS page ကို serve လုပ်သည်။
-Customer တွေ link ကို share ရုံနဲ့ date chip (ဒီနေ့ + နောက် ၇ ရက်)၊ slot တစ်ခုစီရဲ့ အား/မအား/ကုန်ဆုံး၊ owner ဖုန်းနံပါတ် + `tel:` tap-to-call ကို ကြည့်နိုင်သည်။
-Page က အပေါ်က public API ကိုပဲ ခေါ်သည်။ Assets များ `/public/*` အောက်မှာ။
+Customer တွေ owner ပေးထားတဲ့ link ကို share ရုံနဲ့ date chip (ဒီနေ့ + နောက် ၇ ရက်)၊ slot တစ်ခုစီရဲ့ အား/မအား/ကုန်ဆုံး၊ owner ဖုန်းနံပါတ် + `tel:` tap-to-call ကို ကြည့်နိုင်သည်။
+Page က `publicId` ကို URL ကနေ ယူပြီး အပေါ်က public API ကိုပဲ ခေါ်သည်။ Assets များ `/public/*` အောက်မှာ။ (Legacy `/schedule` လည်း page ကို serve သည် — ဒါပေမယ့် customer link က `/schedule/:publicId` ပဲ ဖြစ်ရမည်။)
 
 ---
 
-## 9. Health
+## 9. Admin (platform admin, role `admin`)
+
+Admin token ကို `POST /admin/login` ကနေ ရသည်။ Credentials က env `ADMIN_USERNAME` (default `admin`) / `ADMIN_PASSWORD` (production ≥ ၈ လုံး မဖြစ်မနေ)။ Admin token ကို `requireAdmin` က စစ်သည်။
+Web panel: `GET /admin` (`/admin-assets/*` assets)။ `/` က `/admin` သို့ redirect လုပ်သည်။
+
+### POST `/admin/login`
+
+**Request:** `{ "username": "admin", "password": "..." }`
+
+**Response 200:** `{ "token": "jwt...", "expiresAt": "..." }`; error `401 INVALID_CREDENTIALS`; rate limit 30/min။
+
+### POST `/admin/logout`
+
+Auth required။ Token revoke → `{ "ok": true }`။
+
+### GET `/admin/owners`
+
+**Query:** `query` (phone/ownerName/fieldName/publicId — case-insensitive), `status` (`active`/`suspended`), `access` (`active`/`expired`/`suspended`), `page` (default 1), `limit` (default 50, max 200)။
+
+**Response 200**
+
+```json
+{ "items": [ { "id": "...", "phone": "...", "ownerName": "...", "fieldName": "...", "publicId": "...", "status": "active", "plan": "trial", "planExpiresAt": "...", "access": "active", "trial": true } ], "total": 1, "page": 1, "limit": 50 }
+```
+
+### GET `/admin/owners/:id`
+
+**Response 200:** `{ "owner": publicOwner }`; မရှိရင် `404 NOT_FOUND`။
+
+### PATCH `/admin/owners/:id`
+
+**Request:** `{ "ownerName"?, "fieldName"?, "status"?: "active" | "suspended" }` (အနည်းဆုံး တစ်ခု)
+
+**Response 200:** `{ "owner": publicOwner }`။ Suspend လုပ်ရင် owner ရဲ့ write အားလုံး `403 ACCOUNT_SUSPENDED`။
+
+### POST `/admin/owners/:id/extend`
+
+**Request:** `{ "plan": "monthly" | "yearly" }`
+
+**Response 200:** `{ "owner": publicOwner }` — `planExpiresAt = max(now, currentExpiry) + 30d/365d`, `plan` = ရွေးထားတဲ့ plan။
+
+### GET `/admin/payments`
+
+**Query:** `status` (`pending`/`approved`/`rejected`) — default အားလုံး; `page`, `limit` (default 1/50, max 200)။
+
+**Response 200**
+
+```json
+{ "items": [ { "id": "pay-uuid", "ownerId": "owner-uuid", "plan": "monthly", "amount": 30000, "method": "kbzpay", "senderPhone": "09123456789", "reference": "REF123", "note": null, "status": "pending", "reviewNote": null, "reviewedAt": null, "createdAt": "...", "owner": { "...": "publicOwner" } } ], "total": 1, "page": 1, "limit": 50 }
+```
+
+### POST `/admin/payments/:id/approve`
+
+**Request (optional):** `{ "reviewNote": "..." }` (≤ ၅၀၀ သို့ null)
+
+**Response 200**
+
+```json
+{ "payment": { "...": "status approved", "reviewNote": "...", "reviewedAt": "..." }, "owner": { "...": "extended publicOwner" } }
+```
+
+- Owner ရဲ့ current expiry နဲ့ ယနေ့ထဲက ပိုနောက်ကျတဲ့အချိန်ကနေ planDays ဆက်တိုး။
+- `pending` မဟုတ်တော့ရင် `409 PAYMENT_ALREADY_REVIEWED`။
+
+### POST `/admin/payments/:id/reject`
+
+**Request (optional):** `{ "reviewNote": "..." }`
+
+**Response 200:** `{ "payment": publicPayment }` (status = `rejected`) — owner expiry မပြောင်း။ Reviewed ဖြစ်ပြီးသားဆို `409 PAYMENT_ALREADY_REVIEWED`။
+
+### GET `/admin/platform-settings`
+
+**Response 200:** `publicPlatformInfo` (see `/public/platform`)။ မရှိသေးရင် default (0/empty) ကို upsert လုပ်ပြီး ပြန်။
+
+### PUT `/admin/platform-settings`
+
+**Request:** `publicPlatformInfo` fields (partial; `monthlyPrice`/`yearlyPrice` int ≥ 0 ≤ 100,000,000; strings အရှည်ကန့်သတ်ချက်ပါ)
+
+**Response 200:** updated `publicPlatformInfo` — `/api/v1/public/platform` မှာ ချက်ချင်းထင်ဟပ်။
+
+---
+
+## 10. Health
 
 ### GET `/health`
 
@@ -651,10 +731,17 @@ Page က အပေါ်က public API ကိုပဲ ခေါ်သည်။ 
 
 ---
 
-## 10. Decisions (ဆုံးဖြတ်ပြီး)
+## 11. Decisions (ဆုံးဖြတ်ပြီး)
 
 - [x] Token = ၆ လ၊ auto refresh (sliding expiry)
 - [x] Booking cancel reason ကို သီးသန့် မသိမ်း
 - [x] Expense delete = soft delete (`deletedAt`)
 - [x] Sync conflict = last-write-wins (`updatedAt`)
 - [x] Rate limit — login endpoint မှာ သတ်မှတ် (implementation မှာ ဆုံးဖြတ်)
+- [x] Auth = owner phone/password (bcrypt) + JWT role `owner`; admin env creds + JWT role `admin`
+- [x] PIN/recovery/lockout = device-local သာ; server endpoints (`/auth/setup`, PIN `/auth/login`, `/auth/credentials`, `/auth/recovery`, `/auth/change-pin`, server lockout) ဖျက်ပြီး
+- [x] Owner-scoped tenant data; cross-tenant id → 404; sync foreign id → `FORBIDDEN`
+- [x] Expired/suspended read-only: write endpoints + `/sync/push` ကို 403; reads ဆက်
+- [x] Payment amount server-derived; one-time review only
+- [x] Public schedule per owner `/schedule/:publicId` + `/api/v1/public/schedule/:publicId`; platform info `/api/v1/public/platform`
+- [x] Admin web panel `/admin` static (CSP-safe, sessionStorage token)

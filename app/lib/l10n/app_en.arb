@@ -218,5 +218,91 @@
       }
     }
   },
-  "syncNever": "Not synced yet"
+  "syncNever": "Not synced yet",
+  "accountTitle": "Welcome",
+  "accountSubtitle": "Manage your field bookings, income and expenses from one app.",
+  "loginTab": "Sign in",
+  "registerTab": "Create account",
+  "registerTitle": "Create an owner account",
+  "registerSubtitle": "Start with a 7-day free trial.",
+  "loginTitle": "Sign in to your account",
+  "loginSubtitle": "Use the phone number and password you registered with.",
+  "ownerName": "Your name",
+  "fieldName": "Field name",
+  "phoneNumber": "Phone number",
+  "password": "Password",
+  "passwordHint": "At least 6 characters",
+  "signIn": "Sign in",
+  "createAccount": "Create account",
+  "phoneFormat": "Enter a valid phone number",
+  "passwordTooShort": "Password must be at least 6 characters",
+  "accountPhoneTaken": "This phone number is already registered.",
+  "invalidCredentials": "Phone number or password is incorrect.",
+  "networkError": "Cannot reach the server. Check your internet connection.",
+  "account": "Account",
+  "accountNote": "Your data is private to your account and syncs across your devices.",
+  "subscription": "Subscription",
+  "planTrial": "Free trial",
+  "planMonthly": "Monthly",
+  "planYearly": "Yearly",
+  "accessActive": "Active",
+  "accessExpired": "Expired",
+  "accessSuspended": "Suspended",
+  "expiresOn": "Expires {date}",
+  "@expiresOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "manageSubscription": "Subscription & billing",
+  "billingHint": "View prices, transfer details and payment history",
+  "billing": "Subscription & billing",
+  "subscriptionStatus": "Subscription status",
+  "currentPlan": "Current plan",
+  "subscriptionExpires": "Subscription expires",
+  "pricingNotSet": "Pricing is not set yet. Please contact the platform admin.",
+  "platformPlans": "Choose a plan",
+  "perMonth": "per month",
+  "perYear": "per year",
+  "paymentInstructions": "Payment instructions",
+  "kbzpay": "KBZPay",
+  "wavepay": "WavePay",
+  "bankTransfer": "Bank transfer",
+  "accountName": "Account name",
+  "accountNumber": "Account number",
+  "bankName": "Bank",
+  "submitPaymentHint": "Transfer the exact amount, then submit this notice. An admin will confirm and activate your plan.",
+  "paymentPlan": "Plan",
+  "paymentMethod": "Payment method",
+  "senderPhone": "Phone used to transfer",
+  "reference": "Transaction / reference no. (optional)",
+  "paymentNote": "Note (optional)",
+  "submitPayment": "Submit payment notice",
+  "paymentSubmitted": "Payment submitted. Waiting for admin approval.",
+  "pricingNotConfiguredError": "Subscription pricing has not been configured yet.",
+  "paymentHistory": "My payment notices",
+  "noPayments": "No payment notices yet",
+  "paymentPending": "Pending review",
+  "paymentApproved": "Approved",
+  "paymentRejected": "Rejected",
+  "paymentReviewNote": "Admin note: {note}",
+  "@paymentReviewNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "refresh": "Refresh",
+  "signOut": "Sign out",
+  "signOutQuestion": "Sign out of this account?",
+  "signOutHint": "Bookings, expenses and PIN saved on this device will be removed. Make sure your changes are synced first.",
+  "readOnlyTitle": "Read-only mode",
+  "readOnlyMessage": "You can view existing data, but adding, editing and syncing are disabled until your subscription is active again.",
+  "subscriptionExpiredBanner": "Your subscription has expired. Renew to add or edit data.",
+  "accountSuspendedBanner": "Your account is suspended. Please contact support.",
+  "syncRestricted": "Subscription inactive — read-only mode",
+  "publicLinkUnavailable": "Sign in to get your public schedule link."
 }

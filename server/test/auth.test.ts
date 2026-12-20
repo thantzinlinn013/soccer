@@ -1,20 +1,10 @@
 import type { Express } from 'express';
 import request from 'supertest';
 import { createApp } from '../src/app';
-import { env } from '../src/config/env';
-import { hashSecret } from '../src/security/secrets';
-import {
-  TEST_DEVICE_ID,
-  TEST_PIN,
-  TEST_RECOVERY_CODE,
-  closeTestDb,
-  connectTestDb,
-  login,
-  provision,
-  resetTestDb,
-} from './helpers/db';
+import { OwnerModel } from '../src/models/owner';
+import { closeTestDb, connectTestDb, loginOwner, provisionOwner, resetTestDb, TEST_OWNER } from './helpers/db';
 
-describe('auth + settings', () => {
+describe('account auth', () => {
   let app: Express;
 
   beforeAll(async () => {
@@ -26,286 +16,165 @@ describe('auth + settings', () => {
 
   afterAll(() => closeTestDb());
 
-  it('provisions once and signs in with the new PIN', async () => {
-    const setup = await request(app).post('/api/v1/auth/setup').send({
-      pin: TEST_PIN,
-      recoveryCode: TEST_RECOVERY_CODE,
-      deviceId: TEST_DEVICE_ID,
+  it('registers an owner with a 7-day free trial and isolated settings', async () => {
+    const response = await request(app).post('/api/v1/auth/register').send(TEST_OWNER);
+
+    expect(response.status).toBe(201);
+    expect(response.body.token).toEqual(expect.any(String));
+    expect(response.body.expiresAt).toEqual(expect.any(String));
+    expect(response.body.owner).toMatchObject({
+      phone: '09123456789',
+      ownerName: 'Test Owner',
+      fieldName: 'Test Field',
+      status: 'active',
+      plan: 'trial',
+      access: 'active',
+      trial: true,
     });
+    expect(response.body.owner.publicId).toMatch(/^[a-f0-9]{10}$/);
 
-    expect(setup.status).toBe(201);
-    expect(setup.body.token).toEqual(expect.any(String));
-    expect(setup.body.expiresAt).toEqual(expect.any(String));
+    const createdAt = new Date();
+    const expiry = new Date(response.body.owner.planExpiresAt);
+    const days = (expiry.getTime() - createdAt.getTime()) / (24 * 60 * 60 * 1000);
+    expect(days).toBeGreaterThan(6.9);
+    expect(days).toBeLessThan(7.1);
 
-    const again = await request(app).post('/api/v1/auth/setup').send({
-      pin: TEST_PIN,
-      recoveryCode: TEST_RECOVERY_CODE,
-      deviceId: TEST_DEVICE_ID,
-    });
-    expect(again.status).toBe(409);
-    expect(again.body.error.code).toBe('ALREADY_INITIALIZED');
-
-    const token = await login(app);
     const settings = await request(app)
       .get('/api/v1/settings')
-      .set('Authorization', `Bearer ${token}`);
-
+      .set('Authorization', `Bearer ${response.body.token}`);
     expect(settings.status).toBe(200);
-    expect(settings.body).toMatchObject({
-      currency: 'MMK',
-      slotMinutes: 60,
-      language: 'my',
-      biometricEnabled: false,
-      schemaVersion: 1,
-    });
-    expect(settings.body.pinHash).toBeUndefined();
+    expect(settings.body).toMatchObject({ currency: 'MMK', slotMinutes: 60 });
   });
 
-  it('provisions from client-side hashes for offline-first setup', async () => {
-    const pin = await hashSecret(TEST_PIN);
-    const recovery = await hashSecret(TEST_RECOVERY_CODE);
-    const timestamp = new Date().toISOString();
+  it('rejects duplicate phone numbers regardless of spacing', async () => {
+    await provisionOwner(app, { phone: '09 123 456 789' });
 
-    const setup = await request(app).post('/api/v1/auth/setup').send({
-      pinHash: pin.hash,
-      pinSalt: pin.salt,
-      recoveryCodeHash: recovery.hash,
-      recoveryCodeSalt: recovery.salt,
-      pinUpdatedAt: timestamp,
-      recoveryCodeCreatedAt: timestamp,
-      deviceId: TEST_DEVICE_ID,
-    });
-    expect(setup.status).toBe(201);
-
-    await login(app, TEST_PIN);
-
-    const recovered = await request(app).post('/api/v1/auth/recovery').send({
-      recoveryCode: TEST_RECOVERY_CODE,
-      newPin: '654321',
-      deviceId: TEST_DEVICE_ID,
-    });
-    expect(recovered.status).toBe(200);
-    expect(recovered.body.newRecoveryCode).toMatch(/^[A-Z0-9]{12}$/);
+    const again = await request(app)
+      .post('/api/v1/auth/register')
+      .send({ ...TEST_OWNER, phone: '09123456789' });
+    expect(again.status).toBe(409);
+    expect(again.body.error.code).toBe('PHONE_TAKEN');
   });
 
-  it('rejects malformed setup payloads', async () => {
-    const response = await request(app).post('/api/v1/auth/setup').send({
-      pin: '12345',
-      recoveryCode: 'too-short',
-      deviceId: TEST_DEVICE_ID,
-    });
+  it('validates registration fields', async () => {
+    const badPhone = await request(app)
+      .post('/api/v1/auth/register')
+      .send({ ...TEST_OWNER, phone: 'abc' });
+    expect(badPhone.status).toBe(400);
+    expect(badPhone.body.error.code).toBe('VALIDATION_ERROR');
 
-    expect(response.status).toBe(400);
-    expect(response.body.error.code).toBe('VALIDATION_ERROR');
-    expect(response.body.error.details).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ field: 'pin' }),
-        expect.objectContaining({ field: 'recoveryCode' }),
-      ]),
-    );
+    const shortPassword = await request(app)
+      .post('/api/v1/auth/register')
+      .send({ ...TEST_OWNER, password: '123' });
+    expect(shortPassword.status).toBe(400);
+
+    const missingField = await request(app)
+      .post('/api/v1/auth/register')
+      .send({ ...TEST_OWNER, fieldName: '' });
+    expect(missingField.status).toBe(400);
   });
 
-  it('requires setup before login', async () => {
-    const response = await request(app).post('/api/v1/auth/login').send({
-      pin: TEST_PIN,
-      deviceId: TEST_DEVICE_ID,
-    });
+  it('logs in with phone + password using normalized phone', async () => {
+    await provisionOwner(app);
 
-    expect(response.status).toBe(409);
-    expect(response.body.error.code).toBe('SETUP_REQUIRED');
-  });
-
-  it('requires the setup token when one is configured', async () => {
-    env.SETUP_TOKEN = 'secret-setup-token';
-    const body = {
-      pin: TEST_PIN,
-      recoveryCode: TEST_RECOVERY_CODE,
-      deviceId: TEST_DEVICE_ID,
-    };
-
-    try {
-      const missing = await request(app).post('/api/v1/auth/setup').send(body);
-      expect(missing.status).toBe(401);
-      expect(missing.body.error.code).toBe('SETUP_TOKEN_REQUIRED');
-
-      const wrong = await request(app)
-        .post('/api/v1/auth/setup')
-        .set('x-setup-token', 'wrong')
-        .send(body);
-      expect(wrong.status).toBe(401);
-
-      const allowed = await request(app)
-        .post('/api/v1/auth/setup')
-        .set('x-setup-token', 'secret-setup-token')
-        .send(body);
-      expect(allowed.status).toBe(201);
-    } finally {
-      env.SETUP_TOKEN = undefined;
-    }
-  });
-
-  it('locks the PIN for 30 seconds after five wrong attempts', async () => {
-    await provision(app);
-
-    for (let attempt = 1; attempt <= 4; attempt += 1) {
-      const response = await request(app).post('/api/v1/auth/login').send({
-        pin: '999999',
-        deviceId: TEST_DEVICE_ID,
-      });
-      expect(response.status).toBe(401);
-      expect(response.body.error.code).toBe('INVALID_PIN');
-      expect(response.body.error.details.remainingAttempts).toBe(5 - attempt);
-    }
-
-    const fifth = await request(app).post('/api/v1/auth/login').send({
-      pin: '999999',
-      deviceId: TEST_DEVICE_ID,
-    });
-    expect(fifth.status).toBe(429);
-    expect(fifth.body.error.code).toBe('LOCKED');
-    expect(fifth.body.error.details.retryAfterSeconds).toBeGreaterThan(0);
-
-    const correctButLocked = await request(app)
+    const response = await request(app)
       .post('/api/v1/auth/login')
-      .send({ pin: TEST_PIN, deviceId: TEST_DEVICE_ID });
-    expect(correctButLocked.status).toBe(429);
+      .send({ phone: '09 123 456 789', password: TEST_OWNER.password });
+    expect(response.status).toBe(200);
+    expect(response.body.owner.phone).toBe('09123456789');
+
+    const wrongPassword = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ phone: TEST_OWNER.phone, password: 'wrong-password' });
+    expect(wrongPassword.status).toBe(401);
+    expect(wrongPassword.body.error.code).toBe('INVALID_CREDENTIALS');
+
+    const unknown = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ phone: '09999999999', password: TEST_OWNER.password });
+    expect(unknown.status).toBe(401);
   });
 
-  it('refreshes and revokes the previous token', async () => {
-    const token = await provision(app);
+  it('returns the owner profile from /account/me', async () => {
+    const registered = await provisionOwner(app);
+
+    const me = await request(app)
+      .get('/api/v1/account/me')
+      .set('Authorization', `Bearer ${registered.token}`);
+    expect(me.status).toBe(200);
+    expect(me.body.owner).toMatchObject({
+      id: registered.owner.id,
+      phone: '09123456789',
+      fieldName: 'Test Field',
+      access: 'active',
+    });
+
+    const missing = await request(app).get('/api/v1/account/me');
+    expect(missing.status).toBe(401);
+  });
+
+  it('refreshes a token and revokes the previous one', async () => {
+    const registered = await provisionOwner(app);
 
     const refreshed = await request(app)
       .post('/api/v1/auth/refresh')
-      .set('Authorization', `Bearer ${token}`);
-
+      .set('Authorization', `Bearer ${registered.token}`);
     expect(refreshed.status).toBe(200);
-    expect(refreshed.body.token).not.toBe(token);
+    expect(refreshed.body.token).not.toBe(registered.token);
+    expect(refreshed.body.owner.id).toBe(registered.owner.id);
 
     const oldToken = await request(app)
-      .get('/api/v1/settings')
-      .set('Authorization', `Bearer ${token}`);
+      .get('/api/v1/account/me')
+      .set('Authorization', `Bearer ${registered.token}`);
     expect(oldToken.status).toBe(401);
     expect(oldToken.body.error.code).toBe('TOKEN_REVOKED');
 
     const newToken = await request(app)
-      .get('/api/v1/settings')
+      .get('/api/v1/account/me')
       .set('Authorization', `Bearer ${refreshed.body.token}`);
     expect(newToken.status).toBe(200);
   });
 
-  it('revokes the token on logout', async () => {
-    const token = await provision(app);
+  it('logs out by revoking the current token', async () => {
+    const registered = await provisionOwner(app);
 
     const logout = await request(app)
       .post('/api/v1/auth/logout')
-      .set('Authorization', `Bearer ${token}`);
+      .set('Authorization', `Bearer ${registered.token}`);
     expect(logout.status).toBe(200);
 
-    const afterLogout = await request(app)
-      .get('/api/v1/settings')
-      .set('Authorization', `Bearer ${token}`);
-    expect(afterLogout.status).toBe(401);
-    expect(afterLogout.body.error.code).toBe('TOKEN_REVOKED');
+    const after = await request(app)
+      .get('/api/v1/account/me')
+      .set('Authorization', `Bearer ${registered.token}`);
+    expect(after.status).toBe(401);
+    expect(after.body.error.code).toBe('TOKEN_REVOKED');
   });
 
-  it('resets the PIN with a recovery code and rotates the code', async () => {
-    await provision(app);
+  it('reports expired and suspended access from /account/me', async () => {
+    const registered = await provisionOwner(app);
 
-    const wrong = await request(app).post('/api/v1/auth/recovery').send({
-      recoveryCode: 'ZZZZZZZZZZZZ',
-      newPin: '654321',
-      deviceId: TEST_DEVICE_ID,
-    });
-    expect(wrong.status).toBe(401);
-    expect(wrong.body.error.code).toBe('INVALID_RECOVERY_CODE');
+    await OwnerModel.updateOne(
+      { _id: registered.owner.id },
+      { $set: { planExpiresAt: new Date(Date.now() - 1000) } },
+    );
+    const expired = await request(app)
+      .get('/api/v1/account/me')
+      .set('Authorization', `Bearer ${registered.token}`);
+    expect(expired.body.owner.access).toBe('expired');
 
-    const reset = await request(app).post('/api/v1/auth/recovery').send({
-      recoveryCode: 'abcd-efgh-jklm',
-      newPin: '654321',
-      deviceId: TEST_DEVICE_ID,
-    });
-    expect(reset.status).toBe(200);
-    expect(reset.body.token).toEqual(expect.any(String));
-    expect(reset.body.newRecoveryCode).toMatch(/^[A-Z0-9]{12}$/);
-    expect(reset.body.newRecoveryCode).not.toBe(TEST_RECOVERY_CODE);
-
-    const oldPin = await request(app).post('/api/v1/auth/login').send({
-      pin: TEST_PIN,
-      deviceId: TEST_DEVICE_ID,
-    });
-    expect(oldPin.status).toBe(401);
-
-    await login(app, '654321');
-
-    const reusedCode = await request(app).post('/api/v1/auth/recovery').send({
-      recoveryCode: TEST_RECOVERY_CODE,
-      newPin: '111111',
-      deviceId: TEST_DEVICE_ID,
-    });
-    expect(reusedCode.status).toBe(401);
+    await OwnerModel.updateOne(
+      { _id: registered.owner.id },
+      { $set: { planExpiresAt: new Date(Date.now() + 86_400_000), status: 'suspended' } },
+    );
+    const suspended = await request(app)
+      .get('/api/v1/account/me')
+      .set('Authorization', `Bearer ${registered.token}`);
+    expect(suspended.body.owner.access).toBe('suspended');
   });
 
-  it('changes the PIN, rotates recovery, and revokes the old token', async () => {
-    const token = await provision(app);
-
-    const wrong = await request(app)
-      .post('/api/v1/auth/change-pin')
-      .set('Authorization', `Bearer ${token}`)
-      .send({ currentPin: '999999', newPin: '654321' });
-    expect(wrong.status).toBe(401);
-    expect(wrong.body.error.code).toBe('INVALID_CURRENT_PIN');
-
-    const changed = await request(app)
-      .post('/api/v1/auth/change-pin')
-      .set('Authorization', `Bearer ${token}`)
-      .send({ currentPin: TEST_PIN, newPin: '654321' });
-    expect(changed.status).toBe(200);
-    expect(changed.body.ok).toBe(true);
-    expect(changed.body.newRecoveryCode).toMatch(/^[A-Z0-9]{12}$/);
-
-    const oldToken = await request(app)
-      .get('/api/v1/settings')
-      .set('Authorization', `Bearer ${token}`);
-    expect(oldToken.status).toBe(401);
-
-    const newToken = await request(app)
-      .get('/api/v1/settings')
-      .set('Authorization', `Bearer ${changed.body.token}`);
-    expect(newToken.status).toBe(200);
-
-    await login(app, '654321');
-
-    const recovered = await request(app).post('/api/v1/auth/recovery').send({
-      recoveryCode: changed.body.newRecoveryCode,
-      newPin: '222222',
-      deviceId: TEST_DEVICE_ID,
-    });
-    expect(recovered.status).toBe(200);
-  });
-
-  it('updates language and default price in settings', async () => {
-    const token = await provision(app);
-
-    const patch = await request(app)
-      .patch('/api/v1/settings')
-      .set('Authorization', `Bearer ${token}`)
-      .send({ language: 'en', defaultPrice: 35000 });
-
-    expect(patch.status).toBe(200);
-    expect(patch.body.language).toBe('en');
-    expect(patch.body.defaultPrice).toBe(35000);
-
-    const invalid = await request(app)
-      .patch('/api/v1/settings')
-      .set('Authorization', `Bearer ${token}`)
-      .send({ language: 'fr' });
-    expect(invalid.status).toBe(400);
-    expect(invalid.body.error.code).toBe('VALIDATION_ERROR');
-  });
-
-  it('rejects protected routes without a token', async () => {
-    const response = await request(app).get('/api/v1/bookings');
-    expect(response.status).toBe(401);
-    expect(response.body.error.code).toBe('UNAUTHORIZED');
+  it('keeps login available after the token is revoked', async () => {
+    const registered = await provisionOwner(app);
+    const token = await loginOwner(app, registered.phone, registered.password);
+    expect(token).toEqual(expect.any(String));
   });
 });

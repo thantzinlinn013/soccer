@@ -2,7 +2,9 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { ApiError } from '../errors';
 import { BookingModel } from '../models/booking';
-import { SETTINGS_ID, SettingsModel } from '../models/settings';
+import { OwnerModel } from '../models/owner';
+import { getPlatformSettings, publicPlatformInfo } from '../models/platformSettings';
+import { SettingsModel } from '../models/settings';
 import { autoCompleteExpiredBookings } from '../services/bookings';
 import { addDays, addMinutes, isValidDate, myanmarNow } from '../utils/time';
 
@@ -37,7 +39,13 @@ export const publicRateLimit = rateLimit({
   },
 });
 
-publicRouter.get('/schedule', publicRateLimit, async (request, response) => {
+/** Subscription pricing + manual payment instructions (no secrets). */
+publicRouter.get('/platform', publicRateLimit, async (_request, response) => {
+  const settings = await getPlatformSettings();
+  response.json(publicPlatformInfo(settings));
+});
+
+publicRouter.get('/schedule/:publicId', publicRateLimit, async (request, response) => {
   const rawDate = request.query.date;
   if (
     rawDate !== undefined &&
@@ -48,18 +56,20 @@ publicRouter.get('/schedule', publicRateLimit, async (request, response) => {
     ]);
   }
 
-  const settings = await SettingsModel.findById(SETTINGS_ID);
-  if (!settings) {
-    throw new ApiError(409, 'SETUP_REQUIRED', 'Server has not been set up yet');
+  const owner = await OwnerModel.findOne({ publicId: request.params.publicId });
+  if (!owner) {
+    throw new ApiError(404, 'OWNER_NOT_FOUND', 'Schedule link is not valid');
   }
 
-  await autoCompleteExpiredBookings();
-
+  const settings = await SettingsModel.findById(owner._id);
   const now = myanmarNow();
   const date = rawDate ?? now.date;
-  const slotMinutes = settings.slotMinutes > 0 ? settings.slotMinutes : 60;
+  const slotMinutes = settings && settings.slotMinutes > 0 ? settings.slotMinutes : 60;
+
+  await autoCompleteExpiredBookings(new Date(), owner._id);
 
   const bookings = await BookingModel.find({
+    ownerId: owner._id,
     date,
     status: { $in: ['booked', 'completed'] },
   })
@@ -89,6 +99,7 @@ publicRouter.get('/schedule', publicRateLimit, async (request, response) => {
   }
 
   response.json({
+    fieldName: owner.fieldName,
     date,
     today: now.date,
     days: Array.from({ length: PUBLIC_DAYS }, (_, index) =>
@@ -98,7 +109,7 @@ publicRouter.get('/schedule', publicRateLimit, async (request, response) => {
     slotMinutes,
     openTime: OPEN_TIME,
     closeTime: CLOSE_TIME,
-    ownerPhone: settings.ownerPhone?.trim() || null,
+    ownerPhone: settings?.ownerPhone?.trim() || null,
     slots,
   });
 });

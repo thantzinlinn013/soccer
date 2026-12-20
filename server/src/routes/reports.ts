@@ -58,6 +58,7 @@ function summarize(bookings: Booking[], expenses: Expense[]): MoneySummary {
 }
 
 async function loadRange(
+  ownerId: string,
   from: string,
   to: string,
 ): Promise<{
@@ -65,8 +66,9 @@ async function loadRange(
   expenses: Expense[];
 }> {
   const [bookings, expenses] = await Promise.all([
-    BookingModel.find({ date: { $gte: from, $lt: to } }).lean<Booking[]>(),
+    BookingModel.find({ ownerId, date: { $gte: from, $lt: to } }).lean<Booking[]>(),
     ExpenseModel.find({
+      ownerId,
       date: { $gte: from, $lt: to },
       deletedAt: null,
     }).lean<Expense[]>(),
@@ -79,12 +81,13 @@ export const reportsRouter = Router();
 reportsRouter.use(requireAuth);
 
 reportsRouter.get('/daily', async (request, response) => {
+  const ownerId = request.auth!.sub;
   const query = parse(dailySchema, request.query);
-  await autoCompleteExpiredBookings();
+  await autoCompleteExpiredBookings(new Date(), ownerId);
 
   const [bookings, expenses] = await Promise.all([
-    BookingModel.find({ date: query.date }).sort({ startTime: 1 }).lean<Booking[]>(),
-    ExpenseModel.find({ date: query.date, deletedAt: null }).lean<Expense[]>(),
+    BookingModel.find({ ownerId, date: query.date }).sort({ startTime: 1 }).lean<Booking[]>(),
+    ExpenseModel.find({ ownerId, date: query.date, deletedAt: null }).lean<Expense[]>(),
   ]);
 
   const completed = bookings.filter((booking) => booking.status === 'completed');
@@ -111,12 +114,13 @@ reportsRouter.get('/daily', async (request, response) => {
 });
 
 reportsRouter.get('/monthly', async (request, response) => {
+  const ownerId = request.auth!.sub;
   const query = parse(monthlySchema, request.query);
-  await autoCompleteExpiredBookings();
+  await autoCompleteExpiredBookings(new Date(), ownerId);
 
   const from = `${query.month}-01`;
   const to = `${shiftMonth(query.month, 1)}-01`;
-  const { bookings, expenses } = await loadRange(from, to);
+  const { bookings, expenses } = await loadRange(ownerId, from, to);
   const summary = summarize(bookings, expenses);
 
   response.json({
@@ -130,12 +134,13 @@ reportsRouter.get('/monthly', async (request, response) => {
 });
 
 reportsRouter.get('/yearly', async (request, response) => {
+  const ownerId = request.auth!.sub;
   const query = parse(yearlySchema, request.query);
-  await autoCompleteExpiredBookings();
+  await autoCompleteExpiredBookings(new Date(), ownerId);
 
   const from = `${query.year}-01-01`;
   const to = `${query.year + 1}-01-01`;
-  const { bookings, expenses } = await loadRange(from, to);
+  const { bookings, expenses } = await loadRange(ownerId, from, to);
   const summary = summarize(bookings, expenses);
 
   const months = monthsOfYear(query.year).map((month) => {

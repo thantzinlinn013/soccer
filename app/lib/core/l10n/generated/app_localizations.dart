@@ -1072,6 +1072,438 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not synced yet'**
   String get syncNever;
+
+  /// No description provided for @accountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome'**
+  String get accountTitle;
+
+  /// No description provided for @accountSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage your field bookings, income and expenses from one app.'**
+  String get accountSubtitle;
+
+  /// No description provided for @loginTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get loginTab;
+
+  /// No description provided for @registerTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get registerTab;
+
+  /// No description provided for @registerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an owner account'**
+  String get registerTitle;
+
+  /// No description provided for @registerSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with a 7-day free trial.'**
+  String get registerSubtitle;
+
+  /// No description provided for @loginTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to your account'**
+  String get loginTitle;
+
+  /// No description provided for @loginSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the phone number and password you registered with.'**
+  String get loginSubtitle;
+
+  /// No description provided for @ownerName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get ownerName;
+
+  /// No description provided for @fieldName.
+  ///
+  /// In en, this message translates to:
+  /// **'Field name'**
+  String get fieldName;
+
+  /// No description provided for @phoneNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number'**
+  String get phoneNumber;
+
+  /// No description provided for @password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get password;
+
+  /// No description provided for @passwordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 6 characters'**
+  String get passwordHint;
+
+  /// No description provided for @signIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signIn;
+
+  /// No description provided for @createAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get createAccount;
+
+  /// No description provided for @phoneFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid phone number'**
+  String get phoneFormat;
+
+  /// No description provided for @passwordTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Password must be at least 6 characters'**
+  String get passwordTooShort;
+
+  /// No description provided for @accountPhoneTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone number is already registered.'**
+  String get accountPhoneTaken;
+
+  /// No description provided for @invalidCredentials.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number or password is incorrect.'**
+  String get invalidCredentials;
+
+  /// No description provided for @networkError.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot reach the server. Check your internet connection.'**
+  String get networkError;
+
+  /// No description provided for @account.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get account;
+
+  /// No description provided for @accountNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data is private to your account and syncs across your devices.'**
+  String get accountNote;
+
+  /// No description provided for @subscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription'**
+  String get subscription;
+
+  /// No description provided for @planTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Free trial'**
+  String get planTrial;
+
+  /// No description provided for @planMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get planMonthly;
+
+  /// No description provided for @planYearly.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly'**
+  String get planYearly;
+
+  /// No description provided for @accessActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get accessActive;
+
+  /// No description provided for @accessExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get accessExpired;
+
+  /// No description provided for @accessSuspended.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspended'**
+  String get accessSuspended;
+
+  /// No description provided for @expiresOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires {date}'**
+  String expiresOn(String date);
+
+  /// No description provided for @manageSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription & billing'**
+  String get manageSubscription;
+
+  /// No description provided for @billingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'View prices, transfer details and payment history'**
+  String get billingHint;
+
+  /// No description provided for @billing.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription & billing'**
+  String get billing;
+
+  /// No description provided for @subscriptionStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription status'**
+  String get subscriptionStatus;
+
+  /// No description provided for @currentPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Current plan'**
+  String get currentPlan;
+
+  /// No description provided for @subscriptionExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription expires'**
+  String get subscriptionExpires;
+
+  /// No description provided for @pricingNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Pricing is not set yet. Please contact the platform admin.'**
+  String get pricingNotSet;
+
+  /// No description provided for @platformPlans.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a plan'**
+  String get platformPlans;
+
+  /// No description provided for @perMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'per month'**
+  String get perMonth;
+
+  /// No description provided for @perYear.
+  ///
+  /// In en, this message translates to:
+  /// **'per year'**
+  String get perYear;
+
+  /// No description provided for @paymentInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment instructions'**
+  String get paymentInstructions;
+
+  /// No description provided for @kbzpay.
+  ///
+  /// In en, this message translates to:
+  /// **'KBZPay'**
+  String get kbzpay;
+
+  /// No description provided for @wavepay.
+  ///
+  /// In en, this message translates to:
+  /// **'WavePay'**
+  String get wavepay;
+
+  /// No description provided for @bankTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank transfer'**
+  String get bankTransfer;
+
+  /// No description provided for @accountName.
+  ///
+  /// In en, this message translates to:
+  /// **'Account name'**
+  String get accountName;
+
+  /// No description provided for @accountNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Account number'**
+  String get accountNumber;
+
+  /// No description provided for @bankName.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank'**
+  String get bankName;
+
+  /// No description provided for @submitPaymentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer the exact amount, then submit this notice. An admin will confirm and activate your plan.'**
+  String get submitPaymentHint;
+
+  /// No description provided for @paymentPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get paymentPlan;
+
+  /// No description provided for @paymentMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment method'**
+  String get paymentMethod;
+
+  /// No description provided for @senderPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone used to transfer'**
+  String get senderPhone;
+
+  /// No description provided for @reference.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction / reference no. (optional)'**
+  String get reference;
+
+  /// No description provided for @paymentNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get paymentNote;
+
+  /// No description provided for @submitPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit payment notice'**
+  String get submitPayment;
+
+  /// No description provided for @paymentSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment submitted. Waiting for admin approval.'**
+  String get paymentSubmitted;
+
+  /// No description provided for @pricingNotConfiguredError.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription pricing has not been configured yet.'**
+  String get pricingNotConfiguredError;
+
+  /// No description provided for @paymentHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'My payment notices'**
+  String get paymentHistory;
+
+  /// No description provided for @noPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'No payment notices yet'**
+  String get noPayments;
+
+  /// No description provided for @paymentPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending review'**
+  String get paymentPending;
+
+  /// No description provided for @paymentApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get paymentApproved;
+
+  /// No description provided for @paymentRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get paymentRejected;
+
+  /// No description provided for @paymentReviewNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin note: {note}'**
+  String paymentReviewNote(String note);
+
+  /// No description provided for @refresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get refresh;
+
+  /// No description provided for @signOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOut;
+
+  /// No description provided for @signOutQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of this account?'**
+  String get signOutQuestion;
+
+  /// No description provided for @signOutHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookings, expenses and PIN saved on this device will be removed. Make sure your changes are synced first.'**
+  String get signOutHint;
+
+  /// No description provided for @readOnlyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only mode'**
+  String get readOnlyTitle;
+
+  /// No description provided for @readOnlyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'You can view existing data, but adding, editing and syncing are disabled until your subscription is active again.'**
+  String get readOnlyMessage;
+
+  /// No description provided for @subscriptionExpiredBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Your subscription has expired. Renew to add or edit data.'**
+  String get subscriptionExpiredBanner;
+
+  /// No description provided for @accountSuspendedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is suspended. Please contact support.'**
+  String get accountSuspendedBanner;
+
+  /// No description provided for @syncRestricted.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription inactive — read-only mode'**
+  String get syncRestricted;
+
+  /// No description provided for @publicLinkUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to get your public schedule link.'**
+  String get publicLinkUnavailable;
 }
 
 class _AppLocalizationsDelegate

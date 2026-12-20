@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { z } from 'zod';
 import { ApiError, notFound } from '../errors';
-import { requireAuth } from '../middleware/auth';
+import { requireActiveSubscription, requireAuth } from '../middleware/auth';
 import { BOOKING_STATUSES, BookingModel, type Booking } from '../models/booking';
 import { autoCompleteExpiredBookings, findConflictingBooking } from '../services/bookings';
 import { addMinutes, isValidDate, isValidTime } from '../utils/time';
@@ -106,10 +106,11 @@ function endTimeFor(startTime: string, durationMinutes: number): string {
 }
 
 async function assertSlotFree(
+  ownerId: string,
   slot: { date: string; startTime: string; endTime: string },
   excludeId?: string,
 ): Promise<void> {
-  const conflict = await findConflictingBooking(slot, excludeId);
+  const conflict = await findConflictingBooking(ownerId, slot, excludeId);
   if (conflict) {
     throw new ApiError(409, 'SLOT_TAKEN', 'This time slot is already booked', {
       id: conflict._id,
@@ -124,10 +125,11 @@ export const bookingsRouter = Router();
 bookingsRouter.use(requireAuth);
 
 bookingsRouter.get('/', async (request, response) => {
+  const ownerId = request.auth!.sub;
   const query = parse(listSchema, request.query);
-  await autoCompleteExpiredBookings();
+  await autoCompleteExpiredBookings(new Date(), ownerId);
 
-  const filter: Record<string, unknown> = {};
+  const filter: Record<string, unknown> = { ownerId };
   if (query.date) {
     filter.date = query.date;
   } else if (query.from || query.to) {
@@ -150,13 +152,14 @@ bookingsRouter.get('/', async (request, response) => {
   response.json({ items, total, page: query.page, limit: query.limit });
 });
 
-bookingsRouter.post('/', async (request, response) => {
+bookingsRouter.post('/', requireActiveSubscription, async (request, response) => {
+  const ownerId = request.auth!.sub;
   const body = parse(createSchema, request.body);
   const durationMinutes = body.durationMinutes ?? 60;
   const endTime = endTimeFor(body.startTime, durationMinutes);
   const deposit = body.deposit ?? null;
 
-  await assertSlotFree({
+  await assertSlotFree(ownerId, {
     date: body.date,
     startTime: body.startTime,
     endTime,
@@ -164,6 +167,7 @@ bookingsRouter.post('/', async (request, response) => {
 
   const booking = await BookingModel.create({
     _id: body._id ?? randomUUID(),
+    ownerId,
     teamName: body.teamName,
     phone: nullIfBlank(body.phone),
     date: body.date,
@@ -183,15 +187,17 @@ bookingsRouter.post('/', async (request, response) => {
 });
 
 bookingsRouter.get('/:id', async (request, response) => {
-  await autoCompleteExpiredBookings();
-  const booking = await BookingModel.findById(request.params.id);
+  const ownerId = request.auth!.sub;
+  await autoCompleteExpiredBookings(new Date(), ownerId);
+  const booking = await BookingModel.findOne({ _id: request.params.id, ownerId });
   if (!booking) throw notFound('Booking not found');
   response.json(booking);
 });
 
-bookingsRouter.patch('/:id', async (request, response) => {
+bookingsRouter.patch('/:id', requireActiveSubscription, async (request, response) => {
+  const ownerId = request.auth!.sub;
   const body = parse(patchSchema, request.body);
-  const booking = await BookingModel.findById(request.params.id);
+  const booking = await BookingModel.findOne({ _id: request.params.id, ownerId });
   if (!booking) throw notFound('Booking not found');
 
   if (body.teamName !== undefined) booking.teamName = body.teamName;
@@ -221,6 +227,7 @@ bookingsRouter.patch('/:id', async (request, response) => {
 
   if (booking.status !== 'cancelled') {
     await assertSlotFree(
+      ownerId,
       {
         date: booking.date,
         startTime: booking.startTime,
@@ -234,9 +241,10 @@ bookingsRouter.patch('/:id', async (request, response) => {
   response.json(booking);
 });
 
-bookingsRouter.post('/:id/complete', async (request, response) => {
+bookingsRouter.post('/:id/complete', requireActiveSubscription, async (request, response) => {
+  const ownerId = request.auth!.sub;
   const body = parse(completeSchema, request.body ?? {});
-  const booking = await BookingModel.findById(request.params.id);
+  const booking = await BookingModel.findOne({ _id: request.params.id, ownerId });
   if (!booking) throw notFound('Booking not found');
 
   if (booking.status === 'cancelled') {
@@ -254,9 +262,10 @@ bookingsRouter.post('/:id/complete', async (request, response) => {
   response.json(booking);
 });
 
-bookingsRouter.post('/:id/cancel', async (request, response) => {
+bookingsRouter.post('/:id/cancel', requireActiveSubscription, async (request, response) => {
+  const ownerId = request.auth!.sub;
   const body = parse(cancelSchema, request.body ?? {});
-  const booking = await BookingModel.findById(request.params.id);
+  const booking = await BookingModel.findOne({ _id: request.params.id, ownerId });
   if (!booking) throw notFound('Booking not found');
 
   if (booking.status !== 'cancelled') {

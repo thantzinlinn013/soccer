@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Platform Admin · Soccer Field Ledger</title>
+    <link rel="stylesheet" href="/admin-assets/admin.css" />
+  </head>
+  <body>
+    <main id="login-view" class="login-shell">
+      <section class="login-card">
+        <div class="brand-row">
+          <span class="logo" aria-hidden="true">⚽</span>
+          <div>
+            <h1>Soccer Field Ledger</h1>
+            <p class="muted">Platform administration</p>
+          </div>
+        </div>
+        <form id="login-form" class="stack">
+          <label>
+            <span>Username</span>
+            <input id="login-username" type="text" autocomplete="username" required />
+          </label>
+          <label>
+            <span>Password</span>
+            <input id="login-password" type="password" autocomplete="current-password" required />
+          </label>
+          <p id="login-error" class="error" role="alert" hidden></p>
+          <button class="btn primary" type="submit">Sign in</button>
+        </form>
+      </section>
+    </main>
+
+    <div id="app-view" class="app-shell" hidden>
+      <header class="topbar">
+        <div class="brand-row">
+          <span class="logo small" aria-hidden="true">⚽</span>
+          <div>
+            <strong>Soccer Field Ledger</strong>
+            <p class="muted small-text">Platform admin</p>
+          </div>
+        </div>
+        <button id="logout" class="btn ghost" type="button">Sign out</button>
+      </header>
+
+      <nav class="tabs" aria-label="Sections">
+        <button class="tab active" data-tab="owners" type="button">Owners</button>
+        <button class="tab" data-tab="payments" type="button">Payments</button>
+        <button class="tab" data-tab="settings" type="button">Pricing &amp; payment info</button>
+      </nav>
+
+      <section id="tab-owners" class="tab-panel">
+        <div class="panel-head">
+          <h2>Owner accounts</h2>
+          <div class="filters">
+            <input id="owner-search" type="search" placeholder="Search phone, owner, field, public link" />
+            <select id="owner-status" aria-label="Account status">
+              <option value="">All statuses</option>
+              <option value="active">Active</option>
+              <option value="suspended">Suspended</option>
+            </select>
+            <select id="owner-access" aria-label="Access">
+              <option value="">All access</option>
+              <option value="active">Active</option>
+              <option value="expired">Expired</option>
+              <option value="suspended">Suspended</option>
+            </select>
+            <button id="owner-refresh" class="btn" type="button">Search</button>
+          </div>
+        </div>
+        <p id="owner-error" class="error" role="alert" hidden></p>
+        <div id="owners-list" class="cards"></div>
+        <div class="pager">
+          <button id="owner-prev" class="btn" type="button">Previous</button>
+          <span id="owner-page" class="muted"></span>
+          <button id="owner-next" class="btn" type="button">Next</button>
+        </div>
+      </section>
+
+      <section id="tab-payments" class="tab-panel" hidden>
+        <div class="panel-head">
+          <h2>Manual payments</h2>
+          <div class="filters">
+            <select id="payment-status" aria-label="Payment status">
+              <option value="pending">Pending</option>
+              <option value="">All</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+            </select>
+            <button id="payment-refresh" class="btn" type="button">Refresh</button>
+          </div>
+        </div>
+        <p id="payment-error" class="error" role="alert" hidden></p>
+        <div id="payments-list" class="cards"></div>
+        <div class="pager">
+          <button id="payment-prev" class="btn" type="button">Previous</button>
+          <span id="payment-page" class="muted"></span>
+          <button id="payment-next" class="btn" type="button">Next</button>
+        </div>
+      </section>
+
+      <section id="tab-settings" class="tab-panel" hidden>
+        <div class="panel-head">
+          <h2>Pricing &amp; payment info</h2>
+        </div>
+        <p class="muted">
+          These prices and transfer details are shown to owners in the app.
+          Owners submit a payment notice after transferring; approving it extends
+          their subscription.
+        </p>
+        <form id="settings-form" class="form-grid">
+          <fieldset>
+            <legend>Subscription pricing (MMK)</legend>
+            <label>
+              <span>Monthly price</span>
+              <input id="monthlyPrice" type="number" min="0" step="1" required />
+            </label>
+            <label>
+              <span>Yearly price</span>
+              <input id="yearlyPrice" type="number" min="0" step="1" required />
+            </label>
+          </fieldset>
+
+          <fieldset>
+            <legend>KBZPay</legend>
+            <label><span>Account name</span><input id="kbzpayName" type="text" maxlength="100" /></label>
+            <label><span>Phone number</span><input id="kbzpayPhone" type="text" maxlength="30" /></label>
+          </fieldset>
+
+          <fieldset>
+            <legend>WavePay</legend>
+            <label><span>Account name</span><input id="wavepayName" type="text" maxlength="100" /></label>
+            <label><span>Phone number</span><input id="wavepayPhone" type="text" maxlength="30" /></label>
+          </fieldset>
+
+          <fieldset>
+            <legend>Bank transfer</legend>
+            <label><span>Bank name</span><input id="bankName" type="text" maxlength="100" /></label>
+            <label><span>Account name</span><input id="bankAccountName" type="text" maxlength="100" /></label>
+            <label><span>Account number</span><input id="bankAccountNumber" type="text" maxlength="100" /></label>
+          </fieldset>
+
+          <fieldset class="wide">
+            <legend>Instructions for owners</legend>
+            <label>
+              <span>Visible in the app</span>
+              <textarea id="instructions" rows="4" maxlength="1000"></textarea>
+            </label>
+          </fieldset>
+
+          <p id="settings-error" class="error wide" role="alert" hidden></p>
+          <p id="settings-saved" class="success wide" role="status" hidden>Saved</p>
+          <div class="wide">
+            <button class="btn primary" type="submit">Save settings</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div id="toast" class="toast" role="status" hidden></div>
+    <script src="/admin-assets/admin.js" defer></script>
+  </body>
+</html>

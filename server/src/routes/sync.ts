@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { ApiError } from '../errors';
-import { requireAuth } from '../middleware/auth';
+import { requireActiveSubscription, requireAuth } from '../middleware/auth';
 import {
   BOOKING_STATUSES,
   BookingModel,
@@ -188,7 +188,20 @@ function validationResult(
   };
 }
 
-async function applyBookingChange(change: z.infer<typeof changeSchema>): Promise<ChangeResult> {
+function foreignIdResult(collection: 'bookings' | 'expenses', id: string): ChangeResult {
+  return {
+    collection,
+    id,
+    ok: false,
+    code: 'FORBIDDEN',
+    message: 'This record belongs to another account',
+  };
+}
+
+async function applyBookingChange(
+  ownerId: string,
+  change: z.infer<typeof changeSchema>,
+): Promise<ChangeResult> {
   const parsed = bookingDataSchema.safeParse(change.data);
   if (!parsed.success) return validationResult('bookings', change.id, parsed.error);
 
@@ -196,6 +209,9 @@ async function applyBookingChange(change: z.infer<typeof changeSchema>): Promise
   const incomingUpdatedAt = new Date(change.updatedAt);
   const existing = await BookingModel.findById(change.id);
 
+  if (existing && existing.ownerId !== ownerId) {
+    return foreignIdResult('bookings', change.id);
+  }
   if (existing) {
     if (existing.updatedAt.getTime() > incomingUpdatedAt.getTime()) {
       return conflictResult('bookings', change.id, existing);
@@ -210,6 +226,7 @@ async function applyBookingChange(change: z.infer<typeof changeSchema>): Promise
 
   if (status !== 'cancelled') {
     const conflict = await findConflictingBooking(
+      ownerId,
       { date: data.date, startTime: data.startTime, endTime },
       change.id,
     );
@@ -253,6 +270,7 @@ async function applyBookingChange(change: z.infer<typeof changeSchema>): Promise
     } else {
       const created = new BookingModel({
         _id: change.id,
+        ownerId,
         ...fields,
         createdAt: data.createdAt ? new Date(data.createdAt) : incomingUpdatedAt,
       });
@@ -274,7 +292,10 @@ async function applyBookingChange(change: z.infer<typeof changeSchema>): Promise
   return { collection: 'bookings', id: change.id, ok: true, status: 'applied' };
 }
 
-async function applyExpenseChange(change: z.infer<typeof changeSchema>): Promise<ChangeResult> {
+async function applyExpenseChange(
+  ownerId: string,
+  change: z.infer<typeof changeSchema>,
+): Promise<ChangeResult> {
   const parsed = expenseDataSchema.safeParse(change.data);
   if (!parsed.success) return validationResult('expenses', change.id, parsed.error);
 
@@ -282,6 +303,9 @@ async function applyExpenseChange(change: z.infer<typeof changeSchema>): Promise
   const incomingUpdatedAt = new Date(change.updatedAt);
   const existing = await ExpenseModel.findById(change.id);
 
+  if (existing && existing.ownerId !== ownerId) {
+    return foreignIdResult('expenses', change.id);
+  }
   if (existing) {
     if (existing.updatedAt.getTime() > incomingUpdatedAt.getTime()) {
       return conflictResult('expenses', change.id, existing);
@@ -313,6 +337,7 @@ async function applyExpenseChange(change: z.infer<typeof changeSchema>): Promise
   } else {
     const created = new ExpenseModel({
       _id: change.id,
+      ownerId,
       ...fields,
       createdAt: data.createdAt ? new Date(data.createdAt) : incomingUpdatedAt,
     });
@@ -339,8 +364,11 @@ syncRouter.use(requireAuth);
  * Applies queued local changes. Last-write-wins on `updatedAt`; a retry with
  * the same timestamp is idempotent. Conflict responses carry the server copy
  * so the client can overwrite its local row in the same pass.
+ *
+ * Blocked while the subscription is expired or the account is suspended.
  */
-syncRouter.post('/push', async (request, response) => {
+syncRouter.post('/push', requireActiveSubscription, async (request, response) => {
+  const ownerId = request.auth!.sub;
   const body = parse(pushSchema, request.body);
   const results: ChangeResult[] = [];
 
@@ -358,8 +386,8 @@ syncRouter.post('/push', async (request, response) => {
 
     results.push(
       change.collection === 'bookings'
-        ? await applyBookingChange(change)
-        : await applyExpenseChange(change),
+        ? await applyBookingChange(ownerId, change)
+        : await applyExpenseChange(ownerId, change),
     );
   }
 
@@ -371,21 +399,22 @@ syncRouter.post('/push', async (request, response) => {
 });
 
 /**
- * Returns every booking/expense changed after `since`. Deleted expenses are
- * returned as `delete` tombstones. `updatedAt` is the cursor; the client keeps
- * the newest one it has applied and asks again with it.
+ * Returns every booking/expense of the logged-in owner changed after `since`.
+ * Read-only download stays available for expired/suspended accounts so the
+ * owner can still view their existing records.
  */
 syncRouter.get('/pull', async (request, response) => {
+  const ownerId = request.auth!.sub;
   const query = parse(pullSchema, request.query);
-  await autoCompleteExpiredBookings();
+  await autoCompleteExpiredBookings(new Date(), ownerId);
 
   const since = query.since ? new Date(query.since) : new Date(0);
   const [bookings, expenses] = await Promise.all([
-    BookingModel.find({ updatedAt: { $gt: since } })
+    BookingModel.find({ ownerId, updatedAt: { $gt: since } })
       .sort({ updatedAt: 1 })
       .limit(query.limit)
       .lean<Booking[]>(),
-    ExpenseModel.find({ updatedAt: { $gt: since } })
+    ExpenseModel.find({ ownerId, updatedAt: { $gt: since } })
       .sort({ updatedAt: 1 })
       .limit(query.limit)
       .lean<Expense[]>(),

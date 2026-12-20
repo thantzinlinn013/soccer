@@ -1,11 +1,10 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { ApiError } from '../errors';
-import { requireAuth } from '../middleware/auth';
+import { requireActiveSubscription, requireAuth } from '../middleware/auth';
 import {
-  SETTINGS_ID,
   SUPPORTED_LANGUAGES,
   SettingsModel,
+  getOrCreateSettings,
   publicSettings,
 } from '../models/settings';
 import { parse } from '../utils/validation';
@@ -42,25 +41,20 @@ export const settingsRouter = Router();
 
 settingsRouter.use(requireAuth);
 
-settingsRouter.get('/', async (_request, response) => {
-  const settings = await SettingsModel.findById(SETTINGS_ID);
-  if (!settings) {
-    throw new ApiError(409, 'SETUP_REQUIRED', 'Server has not been set up yet');
-  }
+settingsRouter.get('/', async (request, response) => {
+  const settings = await getOrCreateSettings(request.auth!.sub);
   response.json(publicSettings(settings));
 });
 
-settingsRouter.patch('/', async (request, response) => {
+settingsRouter.patch('/', requireActiveSubscription, async (request, response) => {
   const body = parse(patchSchema, request.body);
+  const ownerId = request.auth!.sub;
+  await getOrCreateSettings(ownerId);
 
-  const settings = await SettingsModel.findByIdAndUpdate(
-    SETTINGS_ID,
+  const updated = await SettingsModel.findByIdAndUpdate(
+    ownerId,
     { $set: body },
     { returnDocument: 'after', runValidators: true },
   );
-  if (!settings) {
-    throw new ApiError(409, 'SETUP_REQUIRED', 'Server has not been set up yet');
-  }
-
-  response.json(publicSettings(settings));
+  response.json(publicSettings(updated!.toObject()));
 });

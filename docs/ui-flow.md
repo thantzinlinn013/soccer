@@ -1,9 +1,9 @@
 # UI Flow — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** မူကြမ်း (Draft v0.3)
-> **Platform:** Flutter (Android / iOS) + Public web page
-> **Language:** မြန်မာ / English
-> **Last updated:** 2026-12-16
+> **Status:** မူကြမ်း (Draft v0.4 — Phase 10 SaaS flows)
+> **Platform:** Flutter (Android / iOS) + Public web page + Admin web panel
+> **Language:** မြန်မာ / English (admin panel = English)
+> **Last updated:** 2026-12-20
 
 ---
 
@@ -20,11 +20,21 @@ Bottom Navigation (၅ ခု)
 
 Global:
 - Offline banner (Internet မရှိရင်)
-- Sync indicator (pending / syncing / synced / error)
+- Sync indicator (pending / syncing / synced / restricted / error)
+- Read-only banner (expired / suspended — Home/Bookings/Expenses/Settings အပေါ်)
 - Language toggle (Settings မှာ)
 
+Auth Gate (bottom nav အရင်):
+- Account Screen (Welcome) — Create account (register) / Sign in (login)
+- New account device → PIN Setup → Recovery Code Display → Home
+- ရှိပြီးသား device → PIN Unlock → Home
+- Sign out → Account Screen (local data/PIN/token ဖျက်)
+
 Public (auth မလို, browser ပဲ):
-- `/schedule` — customer တွေ ကြည့်ရုံသာ schedule + owner phone
+- `/schedule/:publicId` — customer တွေ ကြည့်ရုံသာ schedule + owner phone (owner တစ်ဦးစီ သီးသန့်)
+
+Admin (browser, `/admin`, admin login):
+- Owners / Payments / Pricing & payment info
 
 ---
 
@@ -32,51 +42,62 @@ Public (auth မလို, browser ပဲ):
 
 | # | Screen | ရည်ရွယ်ချက် |
 | - | ------ | ----------- |
-| 1 | Splash | App ဖွင့်၊ auth state စစ် |
-| 2 | Language Select (first launch) | မြန်မာ / English ရွေး |
-| 3 | PIN Setup (first launch) | PIN သတ်မှတ် |
-| 4 | Recovery Code Display | Code ပြ + သိမ်းခိုင်း |
-| 5 | PIN Unlock | PIN ဝင် / biometric |
-| 6 | Home Dashboard | ဒီနေ့ + ဒီလ summary၊ quick actions |
+| 1 | Splash | App ဖွင့်၊ account/PIN state စစ် |
+| 2 | Account (Welcome) | Register (ownerName, fieldName, phone, password) / Login (phone, password) |
+| 3 | PIN Setup (device lock) | ၆ လုံး PIN သတ်မှတ် (account ချိတ်ပြီးမှ) |
+| 4 | Recovery Code Display | ၁၂ လုံး code ပြ + သိမ်းခိုင်း (local only) |
+| 5 | PIN Unlock | PIN ဝင် / biometric / Forgot PIN |
+| 6 | Home Dashboard | ဒီနေ့ + ဒီလ summary၊ quick actions၊ read-only banner (သက်ဆိုင်ရာရင်) |
 | 7 | Booking Day View | ရက်အလိုက် အချိန်ဇယား |
-| 8 | Booking Form | Booking အသစ် / ပြင် |
+| 8 | Booking Form | Booking အသစ် / ပြင် (read-only ဆို disable) |
 | 9 | Booking Detail | အချက်အလက် + complete/cancel |
 | 10 | Cancel Dialog | Deposit refund ရွေး |
 | 11 | Expense List | လအလိုက် စရိတ်စာရင်း + soft delete |
-| 12 | Expense Form | စရိတ် အသစ် / ပြင် |
+| 12 | Expense Form | စရိတ် အသစ် / ပြင် (read-only ဆို disable) |
 | 13 | Report | လစဉ် / နှစ်စဉ် |
-| 14 | Settings | ဘာသာ၊ public page/phone၊ PIN၊ biometric၊ sync |
-| 15 | Forgot PIN | Recovery code ထည့် |
+| 14 | Settings | Account/Subscription၊ Public page/phone၊ PIN၊ biometric၊ sync၊ sign out |
+| 15 | Forgot PIN | Recovery code ထည့် (device verify) |
 | 16 | Change PIN | PIN အသစ် သတ်မှတ် |
-| 17 | Public Schedule (web, `/schedule`) | Customer တွေ အား/မအား + owner phone ကြည့်ရုံ |
+| 17 | Billing (`/billing`) | Subscription plan/expiry၊ ဈေးနှုန်း/လွှဲငွေအချက်အလက်၊ payment notice form၊ history |
+| 18 | Public Schedule (web, `/schedule/:publicId`) | Customer တွေ အား/မအား + owner phone ကြည့်ရုံ |
+| 19 | Admin Web Panel (`/admin`) | Platform admin — owners, payments, pricing/payment info |
 
 ---
 
 ## 3. Key Flows
 
-### 3.1 First Launch
+### 3.1 First Launch (Account + Device Lock)
 
 ```
 Splash
   ▼
-Language Select (my / en)
+Account Screen (needsAccount)
+  ├── Create account tab → ownerName, fieldName, phone, password (≥ ၆ လုံး) → POST /auth/register (၇ ရက် trial)
+  └── Sign in tab → phone, password → POST /auth/login
   ▼
-PIN Setup (၆ လုံး)
+Account အောင်မြင် → token/secure storage + Settings → account profile
   ▼
-Recovery Code ပြ (တစ်ခါပဲ)
+Language Select / default my (Settings မှာ ပြောင်းနိုင်)
   ▼
-"သိမ်းထားပြီးပြီ" အတည်ပြု (checkbox)
+PIN Setup (၆ လုံး — device lock, server မပို့) → recovery code (၁၂ လုံး) ပြ (တစ်ခါပဲ)
   ▼
-Home
+"သိမ်းထားပြီးပြီ" အတည်ပြု
+  ▼
+Home (ပထမ sync — active trial)
 ```
 
 - Code ကို copy / share / screenshot လုပ်နိုင်တဲ့ option ထည့်
 - "Code ပျောက်ရင် data ပြန်မရနိုင်ပါ" သတိပေးချက်
+- Legacy install (PIN/local data ရှိပြီး account မရှိ) → Account Screen အရင်၊ login/register ပြီးရင် ရှိပြီးသား PIN နဲ့ unlock → local data ကို sync တင်
 
 ### 3.2 App Open (ပုံမှန်)
 
 ```
 App ဖွင့်
+  ▼
+Account မရှိ / token မရှိ → Account Screen (Sign in)
+  ▼
+PIN Setup မရှိသေးရင် → PIN Setup + Recovery Code → Home
   ▼
 PIN Unlock (biometric ရှိရင် အရင်ပြ)
   ├── Biometric အောင် → Home
@@ -194,27 +215,32 @@ Save → list မှာ ပြ
 ```
 PIN Unlock → "PIN မေ့ပါသလား?"
   ▼
-Recovery Code ထည့်
-  ├── Online → server verify
-  └── Offline → device verify
-  ▼
-မှန် → PIN အသစ် သတ်မှတ်
-  ▼
-Recovery code အသစ် ပြ + သိမ်းခိုင်း
-  ▼
-Home
+Recovery Code ထည့် (device-local verify — server မလို)
+  ├── မှန် → PIN အသစ် သတ်မှတ်
+  │        ▼
+  │     Recovery code အသစ် ပြ + သိမ်းခိုင်း
+  │        ▼
+  │     Home
+  └── မှား → error + attempt limit (၅ ကြိမ် → 30s cooldown)
 ```
+
+> Account password မေ့ရင် app sign out ပြီး admin/support ကို ဆက်သွယ်ရမည် (password reset flow မရှိသေး)။
 
 ### 3.10 Settings
 
 | Item | လုပ်ဆောင်ချက် |
 | ---- | ------------- |
+| Account | Owner name၊ field name၊ phone၊ publicId (copy) |
+| Subscription | Plan (trial/monthly/yearly)၊ status (active/expired/suspended)၊ expiry date; **Billing** tile → `/billing` |
 | ဘာသာစကား | မြန်မာ / English |
-| Public page | Owner ဖုန်းနံပါတ် သိမ်း → server sync → public page မှာ ပြ၊ public link copy |
+| Public page | Owner ဖုန်းနံပါတ် သိမ်း → server sync → public page မှာ ပြ၊ ကိုယ်ပိုင် link `/schedule/:publicId` copy (read-only ဆို save disable) |
 | PIN ပြောင်း | current PIN → new PIN → recovery code အသစ် |
 | Biometric | on/off (device support ရှိမှ) |
-| Sync ယခု | manual trigger + last sync time |
+| Sync ယခု | manual trigger + last sync time + status (synced/pending/offline/restricted/error) |
+| Sign out | Confirm dialog → local data/PIN/token ဖျက် → Account Screen |
 | App အကြောင်း | version, data policy |
+
+> Expired/suspended ဆိုရင် Settings အပေါ် ReadOnlyBanner ပြ၊ account phone save disable။
 
 ### 3.11 Offline / Sync States
 
@@ -224,12 +250,13 @@ Home
 | Offline | 🟠 Offline banner + "local မှာ သိမ်းထားမည်" |
 | Pending | 🔵 "Sync စောင့်ဆိုင်း (N)" badge |
 | Syncing | 🔄 Progress |
+| Restricted (expired/suspended) | ⛔ Read-only banner — "သက်တမ်းကုန်ပါပြီ / အကောင့်ပိတ်ထားပါသည် — ကြည့်ရုံသာ"; sync push/pull ရပ် |
 | Error | 🔴 "Sync မအောင်မြင်ပါ — ထပ်ကြိုးစား" button |
 
 ### 3.12 Public Schedule (Customer Web, auth မလို)
 
 ```
-Customer က link ကို browser မှာ ဖွင့် (/schedule)
+Customer က owner ပေးထားတဲ့ link ကို browser မှာ ဖွင့် (/schedule/:publicId)
   ▼
 ဒီနေ့ရဲ့ slot ၁၇ ခု (06:00–23:00) — အား / မအား / ကုန်ဆုံး
   ▼
@@ -249,6 +276,101 @@ Owner ဖုန်းနံပါတ် + "ဖုန်းဆက်မည်" (t
 | Refresh | ၆၀ စက္ကန့်တစ်ခါ auto ပြန် fetch |
 | Owner phone | App Settings → Public page မှာ ထည့်၊ မထည့်ရင် "ဖုန်းနံပါတ် မထည့်ရသေးပါ" |
 
+| Link | Owner တစ်ဦးစီရဲ့ `publicId` (၁၀ လုံး hex) — `/schedule/:publicId`; link မမှန်ရင် "Schedule link is not valid" |
+| Title | Owner ရဲ့ `fieldName` ကို ခေါင်းစဉ်အဖြစ် ပြ |
+
+### 3.13 Billing & Manual Payment (`/billing`)
+
+```
+Settings → Subscription & billing (သို့) ReadOnlyBanner → Renew
+  ▼
+Billing Screen
+  ├── Subscription summary: plan / access / expiry
+  ├── Plans: Monthly (30d) & Yearly (365d) ဈေးနှုန်း
+  ├── Transfer info: KBZPay (name/phone), WavePay (name/phone), Bank (name/account name/account number)
+  ├── Instructions
+  ▼
+Pricing မသတ်မှတ်သေးရင် (နှစ်ခုလုံး 0) → "ဈေးနှုန်း မသတ်မှတ်သေးပါ" notice + form submit ပိတ် (server က PRICING_NOT_SET)
+  ▼
+Payment notice form
+  ├── Plan: monthly / yearly (radio)
+  ├── Method: KBZPay / WavePay / Bank
+  ├── Sender phone (required)
+  ├── Reference (optional)
+  └── Note (optional)
+  ▼
+Submit → POST /account/payments → "စောင့်ဆိုင်းနေသည်" payment history မှာ ပြ
+  ▼
+Admin approve → subscription expiry တိုး → app refresh/sync → active (read-only ဖြစ်ခဲ့ရင် ပြန်သုံးနိုင်)
+Admin reject → history မှာ rejected + reviewNote ပြ
+```
+
+| အချက် | မှတ်ချက် |
+| ----- | -------- |
+| Amount | Server က platform pricing ကနေ derive — form မှာ amount မထည့် |
+| History | နောက်ဆုံး payment notices ၅၀ (pending/approved/rejected, reviewNote, createdAt) |
+| Expired/suspended | Billing screen ကို ဝင်နိုင်သည် (payment submit ကို ခွင့်ပြု) |
+
+### 3.14 Read-only Mode (Expired / Suspended)
+
+```
+App open/sync → /account/me → access = expired | suspended
+  ▼
+ReadOnlyBanner (Home/Bookings/Expenses/Settings အပေါ်)
+  ▼
+ကြည့်ရှုခြင်း — bookings, expenses, reports, settings, billing, payment history (local + server)
+  ▼
+Disabled/hidden — Booking FAB, edit/complete/cancel, expense add/edit/delete, ownerPhone save
+  ├── Day view free-slot tap → disabled
+  └── Forms → disabled
+  ▼
+Server writes → 403 SUBSCRIPTION_EXPIRED / ACCOUNT_SUSPENDED (app restricted status)
+  ▼
+Renew (Billing) → admin approve → sync → active → pending outbox ကို ဆက်တင်
+```
+
+- Expired နဲ့ Suspended စာသား ကွဲသည်။
+- Suspended ဆိုရင် payment submit လုပ်နိုင်သော်လည်း admin activate လုပ်မှ ပြန်သုံးနိုင်မည်။
+
+### 3.15 Sign out
+
+```
+Settings → Sign out
+  ▼
+Confirm dialog ("ထွက်မည် / Cancel")
+  ▼
+Yes → dispose sync/login → local bookings/expenses/outbox/syncState/account profile
+      → PIN/recovery/biometric reset → token clear → Account Screen
+```
+
+- Language preference သာ ကျန်သည်။
+
+### 3.16 Admin Web Panel (`/admin`, English)
+
+```
+Browser → http://<host>/admin
+  ▼
+Login (ADMIN_USERNAME / ADMIN_PASSWORD) → token in sessionStorage
+  ▼
+Tabs:
+  ├── Owners
+  │     search (phone/owner/field/publicId) + status + access filter + paging
+  │     card: owner/field/phone/plan/expiry/access/public link
+  │     actions: Suspend / Activate, Extend +30d (monthly), Extend +365d (yearly)
+  ├── Payments
+  │     filter (pending default / all / approved / rejected) + paging
+  │     card: owner, plan, amount, method, sender phone, reference, note, createdAt
+  │     actions: Approve (extends subscription) / Reject — optional reviewNote
+  └── Pricing & payment info
+        monthlyPrice, yearlyPrice; KBZPay/WavePay/Bank fields; instructions
+        Save → PUT /admin/platform-settings → app/billing/public platform မှာ ချက်ချင်းထင်ဟပ်
+  ▼
+Sign out → POST /admin/logout → token revoke + sessionStorage clear
+```
+
+- CDN မသုံး — `/admin-assets/admin.css` + `/admin-assets/admin.js` (CSP-safe)။
+- Reviewed payment ကို ထပ် approve/reject လုပ်ရင် "already reviewed" error ပြ။
+
 ---
 
 ## 4. UI States & Edge Cases
@@ -260,7 +382,11 @@ Owner ဖုန်းနံပါတ် + "ဖုန်းဆက်မည်" (t
 | Data load မအောင်မြင် | Error card + "ထပ်စမ်း/Try again" (home, day, expense, report) |
 | Expense မရှိ | Empty state |
 | Report data မရှိ | 0 ပြ (blank မဟုတ်) |
-| PIN မှား ၅ ကြိမ် | Cooldown timer ပြ |
+| PIN မှား ၅ ကြိမ် | Cooldown timer ပြ (device local) |
+| Phone ရှိပြီးသား (register) | "ဒီဖုန်းနံပါတ် သုံးပြီးသား" error (`PHONE_TAKEN`) |
+| Phone/password မှား | "ဖုန်း သို့ စကားဝှက် မမှန်" (`INVALID_CREDENTIALS`) |
+| Expired/suspended | Read-only banner + write buttons disable; server 403 |
+| Pricing မသတ်မှတ်သေး | Billing form ပိတ် + notice (`PRICING_NOT_SET`) |
 | Sync error | Data မဖျက်၊ retry button |
 | Offline မှာ complete | Local မှာ complete၊ နောက် sync |
 | Deposit > price | Error ပြ |
@@ -285,4 +411,8 @@ Owner ဖုန်းနံပါတ် + "ဖုန်းဆက်မည်" (t
 - [x] Biometric — app ဖွင့်တိုင်း ပြ (resume မှာ PIN)
 - [x] Phone portrait layout ပဲ
 - [x] Expense delete — soft delete
-- [x] Customer public view = login မလိုတဲ့ web page (`/schedule`), view-only; booking create/edit/cancel မရ
+- [x] Customer public view = login မလိုတဲ့ web page (`/schedule/:publicId`), view-only; booking create/edit/cancel မရ
+- [x] Account gate (Welcome register/login) before device PIN; PIN/recovery/biometric local only
+- [x] Expired/suspended = read-only + renewal via manual payment notice; admin approves/rejects in web panel
+- [x] Sign out clears local data + device lock; language stays
+- [x] Admin panel = separate web app at `/admin`, English, sessionStorage token

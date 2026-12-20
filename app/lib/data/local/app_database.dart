@@ -11,7 +11,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'soccer'));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -49,6 +49,21 @@ class AppDatabase extends _$AppDatabase {
       if (from < 4) {
         // Phase 9: owner phone shown on the public schedule page.
         await migrator.addColumn(settings, settings.ownerPhone);
+      }
+      if (from < 5) {
+        // Phase 10: linked owner account + subscription state.
+        await migrator.addColumn(settings, settings.accountPhone);
+        await migrator.addColumn(settings, settings.ownerName);
+        await migrator.addColumn(settings, settings.fieldName);
+        await migrator.addColumn(settings, settings.publicId);
+        await migrator.addColumn(settings, settings.subscriptionPlan);
+        await migrator.addColumn(settings, settings.subscriptionExpiresAt);
+        await migrator.addColumn(settings, settings.accessMode);
+        // PIN/recovery hashes are device-local now; drop old credential outbox
+        // rows queued by previous versions.
+        await customStatement(
+          "DELETE FROM sync_outbox WHERE entity = 'credentials'",
+        );
       }
     },
   );

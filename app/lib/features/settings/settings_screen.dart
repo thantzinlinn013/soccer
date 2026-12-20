@@ -2,16 +2,20 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/config/app_config.dart';
 import '../../core/l10n/error_messages.dart';
 import '../../core/l10n/l10n.dart';
+import '../../core/utils/formatters.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../../domain/models/app_settings.dart';
 import '../../providers.dart';
 import '../auth/auth_controller.dart';
 import '../auth/widgets/language_selector.dart';
 import '../auth/widgets/pin_field.dart';
+import '../sync/widgets/read_only_banner.dart';
 import '../sync/widgets/sync_status.dart';
 
 /// Language, biometric unlock and PIN change.
@@ -106,8 +110,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Future<void> _copyPublicLink() async {
     final message = context.l10n.linkCopied;
+    final publicId = ref.read(settingsProvider).value?.publicId;
     await Clipboard.setData(
-      ClipboardData(text: AppConfig.publicScheduleUrl),
+      ClipboardData(text: AppConfig.publicScheduleUrlFor(publicId)),
     );
     _showMessage(message);
   }
@@ -141,6 +146,46 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
+  Future<void> _signOut() async {
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.signOutQuestion),
+        content: Text(l10n.signOutHint),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.close),
+          ),
+          FilledButton(
+            key: const Key('confirmSignOut'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.signOut),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await ref.read(authControllerProvider.notifier).signOut();
+  }
+
+  String _planLabel(AppLocalizations l10n, String? plan) {
+    return switch (plan) {
+      'monthly' => l10n.planMonthly,
+      'yearly' => l10n.planYearly,
+      'trial' => l10n.planTrial,
+      _ => plan ?? '—',
+    };
+  }
+
+  String _accessLabel(AppLocalizations l10n, AppSettings? settings) {
+    if (settings == null) return '—';
+    if (settings.isSuspended) return l10n.accessSuspended;
+    if (settings.isExpired) return l10n.accessExpired;
+    return l10n.accessActive;
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -170,6 +215,54 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ),
           Divider(color: scheme.outlineVariant),
+          _SectionHeader(title: l10n.account),
+          if (settings != null) ...[
+            ListTile(
+              leading: const Icon(Icons.person_outline),
+              title: Text(settings.ownerName ?? '—'),
+              subtitle: Text(settings.accountPhone ?? '—'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.stadium_outlined),
+              title: Text(settings.fieldName ?? '—'),
+              subtitle: Text(l10n.accountNote),
+            ),
+          ],
+          _SectionHeader(title: l10n.subscription),
+          if (settings != null) ...[
+            ListTile(
+              leading: const Icon(Icons.workspace_premium_outlined),
+              title: Text(
+                '${_planLabel(l10n, settings.subscriptionPlan)} · ${_accessLabel(l10n, settings)}',
+              ),
+              subtitle: settings.subscriptionExpiresAt == null
+                  ? null
+                  : Text(
+                      l10n.expiresOn(
+                        formatSyncTimestamp(
+                          settings.subscriptionExpiresAt!,
+                          locale: Localizations.localeOf(
+                            context,
+                          ).languageCode,
+                        ),
+                      ),
+                    ),
+            ),
+          ],
+          ListTile(
+            key: const Key('billingTile'),
+            leading: const Icon(Icons.payments_outlined),
+            title: Text(l10n.manageSubscription),
+            subtitle: Text(l10n.billingHint),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/billing'),
+          ),
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: ReadOnlyBanner(),
+          ),
+          Divider(color: scheme.outlineVariant),
           _SectionHeader(title: l10n.publicPage),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
@@ -185,6 +278,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             child: TextField(
               key: const Key('ownerPhoneField'),
               controller: _phoneController,
+              enabled: !(settings?.isReadOnly ?? false),
               keyboardType: TextInputType.phone,
               decoration: InputDecoration(
                 labelText: l10n.ownerPhone,
@@ -201,7 +295,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               alignment: Alignment.centerLeft,
               child: FilledButton.icon(
                 key: const Key('saveOwnerPhone'),
-                onPressed: _savingPhone ? null : _saveOwnerPhone,
+                onPressed: _savingPhone || (settings?.isReadOnly ?? false)
+                    ? null
+                    : _saveOwnerPhone,
                 icon: _savingPhone
                     ? const SizedBox(
                         width: 18,
@@ -216,7 +312,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ListTile(
             leading: const Icon(Icons.link),
             title: Text(l10n.publicLink),
-            subtitle: SelectableText(AppConfig.publicScheduleUrl),
+            subtitle: SelectableText(
+              AppConfig.publicScheduleUrlFor(settings?.publicId),
+            ),
             trailing: IconButton(
               icon: const Icon(Icons.copy),
               tooltip: l10n.copyLink,
@@ -298,6 +396,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
             ],
+          ),
+          Divider(color: scheme.outlineVariant),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: OutlinedButton.icon(
+              key: const Key('signOutButton'),
+              onPressed: _signOut,
+              icon: const Icon(Icons.logout),
+              label: Text(l10n.signOut),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: scheme.error,
+              ),
+            ),
           ),
         ],
       ),

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { z } from 'zod';
 import { ApiError, notFound } from '../errors';
-import { requireAuth } from '../middleware/auth';
+import { requireActiveSubscription, requireAuth } from '../middleware/auth';
 import { EXPENSE_CATEGORIES, ExpenseModel, type Expense } from '../models/expense';
 import { isValidDate } from '../utils/time';
 import { parse } from '../utils/validation';
@@ -53,9 +53,10 @@ export const expensesRouter = Router();
 expensesRouter.use(requireAuth);
 
 expensesRouter.get('/', async (request, response) => {
+  const ownerId = request.auth!.sub;
   const query = parse(listSchema, request.query);
 
-  const filter: Record<string, unknown> = { deletedAt: null };
+  const filter: Record<string, unknown> = { ownerId, deletedAt: null };
   if (query.from || query.to) {
     filter.date = {
       ...(query.from ? { $gte: query.from } : {}),
@@ -76,11 +77,13 @@ expensesRouter.get('/', async (request, response) => {
   response.json({ items, total, page: query.page, limit: query.limit });
 });
 
-expensesRouter.post('/', async (request, response) => {
+expensesRouter.post('/', requireActiveSubscription, async (request, response) => {
+  const ownerId = request.auth!.sub;
   const body = parse(createSchema, request.body);
 
   const expense = await ExpenseModel.create({
     _id: body._id ?? randomUUID(),
+    ownerId,
     date: body.date,
     category: body.category,
     amount: body.amount,
@@ -91,9 +94,10 @@ expensesRouter.post('/', async (request, response) => {
   response.status(201).json(expense);
 });
 
-expensesRouter.patch('/:id', async (request, response) => {
+expensesRouter.patch('/:id', requireActiveSubscription, async (request, response) => {
+  const ownerId = request.auth!.sub;
   const body = parse(patchSchema, request.body);
-  const expense = await ExpenseModel.findById(request.params.id);
+  const expense = await ExpenseModel.findOne({ _id: request.params.id, ownerId });
   if (!expense) throw notFound('Expense not found');
 
   if (expense.deletedAt !== null) {
@@ -110,8 +114,9 @@ expensesRouter.patch('/:id', async (request, response) => {
 });
 
 /** Soft delete: the tombstone is kept so sync can propagate it. */
-expensesRouter.delete('/:id', async (request, response) => {
-  const expense = await ExpenseModel.findById(request.params.id);
+expensesRouter.delete('/:id', requireActiveSubscription, async (request, response) => {
+  const ownerId = request.auth!.sub;
+  const expense = await ExpenseModel.findOne({ _id: request.params.id, ownerId });
   if (!expense) throw notFound('Expense not found');
 
   if (expense.deletedAt === null) {

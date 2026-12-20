@@ -2,11 +2,11 @@ import type { Express } from 'express';
 import request from 'supertest';
 import { createApp } from '../src/app';
 import { addDays, myanmarNow } from '../src/utils/time';
-import { closeTestDb, connectTestDb, provision, resetTestDb } from './helpers/db';
+import { closeTestDb, connectTestDb, provisionOwner, resetTestDb, type TestOwner } from './helpers/db';
 
 describe('public schedule', () => {
   let app: Express;
-  let token: string;
+  let owner: TestOwner;
 
   beforeAll(async () => {
     await connectTestDb();
@@ -15,18 +15,24 @@ describe('public schedule', () => {
 
   beforeEach(async () => {
     await resetTestDb();
-    token = await provision(app);
+    owner = await provisionOwner(app);
   });
 
   afterAll(() => closeTestDb());
 
-  it('returns today’s free/busy schedule without authentication', async () => {
+  function schedulePath(date?: string) {
+    const path = `/api/v1/public/schedule/${owner.owner.publicId}`;
+    return date ? `${path}?date=${date}` : path;
+  }
+
+  it('returns the owner’s free/busy schedule without authentication', async () => {
     const today = myanmarNow().date;
 
-    const response = await request(app).get('/api/v1/public/schedule');
+    const response = await request(app).get(schedulePath());
 
     expect(response.status).toBe(200);
     expect(response.body).toMatchObject({
+      fieldName: 'Test Field',
       date: today,
       today,
       timezone: 'Asia/Yangon',
@@ -51,12 +57,18 @@ describe('public schedule', () => {
     expect(serialized).not.toContain('price');
   });
 
+  it('returns 404 for an unknown public link', async () => {
+    const response = await request(app).get('/api/v1/public/schedule/unknown123');
+    expect(response.status).toBe(404);
+    expect(response.body.error.code).toBe('OWNER_NOT_FOUND');
+  });
+
   it('marks booked slots busy and frees them again after cancellation', async () => {
     const date = addDays(myanmarNow().date, 3);
 
     const created = await request(app)
       .post('/api/v1/bookings')
-      .set('Authorization', `Bearer ${token}`)
+      .set('Authorization', `Bearer ${owner.token}`)
       .send({
         teamName: 'Secret FC',
         phone: '09123456789',
@@ -68,9 +80,7 @@ describe('public schedule', () => {
       });
     expect(created.status).toBe(201);
 
-    const busy = await request(app)
-      .get('/api/v1/public/schedule')
-      .query({ date });
+    const busy = await request(app).get(schedulePath(date));
 
     expect(busy.status).toBe(200);
     const busySlot = busy.body.slots.find(
@@ -87,13 +97,11 @@ describe('public schedule', () => {
 
     const cancelled = await request(app)
       .post(`/api/v1/bookings/${created.body._id}/cancel`)
-      .set('Authorization', `Bearer ${token}`)
+      .set('Authorization', `Bearer ${owner.token}`)
       .send({});
     expect(cancelled.status).toBe(200);
 
-    const free = await request(app)
-      .get('/api/v1/public/schedule')
-      .query({ date });
+    const free = await request(app).get(schedulePath(date));
     const freeSlot = free.body.slots.find(
       (slot: { startTime: string }) => slot.startTime === '10:00',
     );
@@ -103,9 +111,7 @@ describe('public schedule', () => {
   it('marks past dates as finished', async () => {
     const date = addDays(myanmarNow().date, -1);
 
-    const response = await request(app)
-      .get('/api/v1/public/schedule')
-      .query({ date });
+    const response = await request(app).get(schedulePath(date));
 
     expect(response.status).toBe(200);
     expect(response.body.slots).not.toHaveLength(0);
@@ -116,9 +122,7 @@ describe('public schedule', () => {
   });
 
   it('rejects an invalid date', async () => {
-    const response = await request(app)
-      .get('/api/v1/public/schedule')
-      .query({ date: '2026-13-01' });
+    const response = await request(app).get(schedulePath('2026-13-01'));
 
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe('VALIDATION_ERROR');
@@ -127,13 +131,13 @@ describe('public schedule', () => {
   it('publishes the owner phone saved from settings', async () => {
     const patch = await request(app)
       .patch('/api/v1/settings')
-      .set('Authorization', `Bearer ${token}`)
+      .set('Authorization', `Bearer ${owner.token}`)
       .send({ ownerPhone: '09 123 456 789' });
 
     expect(patch.status).toBe(200);
     expect(patch.body.ownerPhone).toBe('09 123 456 789');
 
-    const response = await request(app).get('/api/v1/public/schedule');
+    const response = await request(app).get(schedulePath());
     expect(response.status).toBe(200);
     expect(response.body.ownerPhone).toBe('09 123 456 789');
 
@@ -141,5 +145,27 @@ describe('public schedule', () => {
       .patch('/api/v1/settings')
       .send({ ownerPhone: '09 123 456 789' });
     expect(rejected.status).toBe(401);
+  });
+
+  it('serves public platform pricing and payment instructions', async () => {
+    const response = await request(app).get('/api/v1/public/platform');
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({
+      monthlyPrice: 0,
+      yearlyPrice: 0,
+      kbzpayName: '',
+      wavepayName: '',
+      bankName: '',
+    });
+  });
+
+  it('serves the schedule and admin HTML pages', async () => {
+    const schedule = await request(app).get(`/schedule/${owner.owner.publicId}`);
+    expect(schedule.status).toBe(200);
+    expect(schedule.text).toContain('schedule.js');
+
+    const admin = await request(app).get('/admin');
+    expect(admin.status).toBe(200);
+    expect(admin.text).toContain('admin.js');
   });
 });

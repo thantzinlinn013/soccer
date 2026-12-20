@@ -11,6 +11,7 @@ import '../../domain/models/day_stats.dart';
 import '../../providers.dart';
 import 'widgets/booking_tile.dart';
 import 'widgets/day_stats_bar.dart';
+import '../sync/widgets/read_only_banner.dart';
 
 class DayViewScreen extends ConsumerStatefulWidget {
   const DayViewScreen({super.key, required this.date});
@@ -67,14 +68,18 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
     final theme = Theme.of(context);
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).languageCode;
+    final readOnly = ref.watch(readOnlyProvider);
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.daySchedule)),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/bookings/new?date=${widget.date}'),
-        icon: const Icon(Icons.add),
-        label: Text(l10n.newBooking),
-      ),
+      floatingActionButton: readOnly
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () =>
+                  context.push('/bookings/new?date=${widget.date}'),
+              icon: const Icon(Icons.add),
+              label: Text(l10n.newBooking),
+            ),
       body: Column(
         children: [
           Padding(
@@ -107,6 +112,10 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
               alignment: Alignment.centerLeft,
               child: DayStatsBar(stats: stats),
             ),
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: ReadOnlyBanner(),
           ),
           const SizedBox(height: 12),
           Expanded(
@@ -141,9 +150,11 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
                         color: theme.colorScheme.surfaceContainerHighest
                             .withValues(alpha: 0.4),
                         child: ListTile(
-                          onTap: () => context.push(
-                            '/bookings/new?date=${widget.date}&start=$slot',
-                          ),
+                          onTap: readOnly
+                              ? null
+                              : () => context.push(
+                                  '/bookings/new?date=${widget.date}&start=$slot',
+                                ),
                           leading: SizedBox(
                             width: 52,
                             child: Text(

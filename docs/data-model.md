@@ -1,8 +1,8 @@
 # Data Model — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** မူကြမ်း (Draft v0.8)
+> **Status:** မူကြမ်း (Draft v0.9 — Phase 10 multi-tenant SaaS)
 > **Database:** MongoDB Atlas (cloud) + SQLite (local)
-> **Last updated:** 2026-12-16
+> **Last updated:** 2026-12-20
 
 ---
 
@@ -10,9 +10,15 @@
 
 | Collection | အကြောင်းအရာ |
 | ---------- | ------------ |
-| `settings` | App setting (PIN, recovery, language, slot) — singleton |
-| `bookings` | ဘွတ်ကင် / ပွဲ မှတ်တမ်း |
-| `expenses` | ထွက်ငွေ မှတ်တမ်း |
+| `owners` | ကွင်းပိုင်ရှင် အကောင့် (phone/password hash, field, publicId, status, plan, expiry) |
+| `settings` | Owner တစ်ဦးချင်း app setting (`_id = ownerId`) — language, slot, ownerPhone |
+| `bookings` | ဘွတ်ကင် / ပွဲ မှတ်တမ်း (owner-scoped) |
+| `expenses` | ထွက်ငွေ မှတ်တမ်း (owner-scoped) |
+| `payments` | Manual subscription payment notice (pending/approved/rejected) |
+| `platformSettings` | Platform-wide pricing + KBZPay/WavePay/bank အချက်အလက် (singleton) |
+| `revokedtokens` | Refresh/logout လုပ်ထားတဲ့ `jti` (TTL) |
+
+> PIN/recovery hashes ကို server မှာ လုံးဝ မသိမ်းတော့ပါ။ Device local (Keychain/Keystore + SQLite mirror) မှာပဲ သိမ်းသည်။
 
 **သိမ်းဆည်းမှု မူဝါဒ**
 
@@ -25,43 +31,54 @@
 
 ---
 
-## 2. Collection: `settings`
-
-Singleton document (၁ ခုတည်း)။ ဒီ document က **server-side copy** ဖြစ်ပြီး device မှာ secure storage နဲ့ သီးသန့် သိမ်းထားမည်။
+## 2. Collection: `owners`
 
 | Field | Type | Required | Default | မှတ်ချက် |
 | ----- | ---- | -------- | ------- | -------- |
-| `_id` | string | ✅ | `"app-settings"` | fixed id |
-| `pinHash` | string | ✅ | — | PIN hash (bcrypt) |
-| `pinSalt` | string | ✅ | — | hash salt |
-| `pinUpdatedAt` | Date | ✅ | — | PIN နောက်ဆုံး ပြောင်းချိန် |
-| `recoveryCodeHash` | string | ✅ | — | ၁၂ လုံး recovery code hash |
-| `recoveryCodeSalt` | string | ✅ | — | recovery code salt |
-| `recoveryCodeCreatedAt` | Date | ✅ | — | |
-| `biometricEnabled` | boolean | ✅ | `false` | ဒီ device အတွက် |
+| `_id` | string (UUID) | ✅ | — | ownerId (JWT subject) |
+| `phone` | string | ✅ | — | normalize လုပ်ထားသော unique ဖုန်းနံပါတ် |
+| `passwordHash` | string | ✅ | — | bcrypt hash (စကားဝှက် ≥ ၆ လုံး) |
+| `ownerName` | string | ✅ | — | ၁–၁၀၀ စာလုံး |
+| `fieldName` | string | ✅ | — | ၁–၁၂၀ စာလုံး |
+| `publicId` | string | ✅ | — | unique ၁၀ လုံး hex — public schedule slug |
+| `status` | string | ✅ | `"active"` | `active` \| `suspended` |
+| `plan` | string | ✅ | `"trial"` | `trial` \| `monthly` \| `yearly` |
+| `planExpiresAt` | Date | ✅ | register + 7d | subscription expiry (UTC) |
+| `createdAt` / `updatedAt` | Date | ✅ | — | timestamps |
+
+**Derived fields (`publicOwner`)**: `id`, `phone`, `ownerName`, `fieldName`, `publicId`, `status`, `plan`, `planExpiresAt`, `access` (`active` \| `expired` \| `suspended`), `trial` boolean။
+
+- `access` = `suspended` (status suspended) သို့မဟုတ် `expired` (`planExpiresAt <= now`) သို့မဟုတ် `active`။
+- Trial = register + 7d; monthly extend = 30d; yearly extend = 365d; `max(now, currentExpiry)` ကနေ တွက်။
+
+---
+
+## 3. Collection: `settings`
+
+Owner တစ်ဦးစီအတွက် document တစ်ခု (`_id = ownerId`)။ Server-side copy တွင် PIN/recovery/lockout မရှိတော့။
+
+| Field | Type | Required | Default | မှတ်ချက် |
+| ----- | ---- | -------- | ------- | -------- |
+| `_id` | string | ✅ | ownerId | owner တစ်ဦးစီအတွက် singleton |
 | `currency` | string | ✅ | `"MMK"` | |
 | `slotMinutes` | int | ✅ | `60` | |
 | `defaultPrice` | int | ❌ | `null` | booking form အလွယ် ဖြည့်ရန် |
 | `language` | string | ✅ | `"my"` | `my` \| `en` |
 | `ownerPhone` | string | ❌ | `null` | public schedule page မှာ ပြမယ့် ကွင်းပိုင်ရှင် ဖုန်းနံပါတ် (max 30) |
 | `schemaVersion` | int | ✅ | `1` | migration |
-| `failedAttempts` | int | ✅ | `0` | server lockout counter (device row မှာလည်း ရှိ) |
-| `lockUntil` | Date | ❌ | `null` | နောက်ထပ် ကြိုးစားခွင့်အချိန် (server + device) |
 | `createdAt` | Date | ✅ | — | |
 | `updatedAt` | Date | ✅ | — | sync |
 
-> Device မှာ PIN hash + recovery code hash ကို Keychain/Keystore မှာ သိမ်း (offline verify အတွက်)။
-> SQLite `settings` row မှာ mirror အဖြစ် သိမ်းပြီး `failedAttempts` / `lockUntil` (device-only) ကိုပါ ထည့်ထားသည်။
-> Server row မှာ `failedAttempts` / `lockUntil` ကို PIN brute-force lockout အတွက် သိမ်းသည်။
-> Biometric setting က device-specific ဖြစ်တာမို့ local မှာပဲ သိမ်းလည်း ရသည်။
+> Device SQLite `settings` row (singleton `app-settings`) မှာ PIN hash/salt၊ recovery code hash/salt၊ `failedAttempts`/`lockUntil` (device-only lockout)၊ `biometricEnabled` နှင့် account profile cache (`accountPhone`, `ownerName`, `fieldName`, `publicId`, `subscriptionPlan`, `subscriptionExpiresAt`, `accessMode`) ကို သိမ်းသည်။
 
 ---
 
-## 3. Collection: `bookings`
+## 4. Collection: `bookings`
 
 | Field | Type | Required | Default | မှတ်ချက် |
 | ----- | ---- | -------- | ------- | -------- |
 | `_id` | string (UUID) | ✅ | — | client generate |
+| `ownerId` | string | ✅ | — | owner သီးသန့် (JWT subject) |
 | `teamName` | string | ✅ | — | အသင်းနာမည် |
 | `phone` | string | ❌ | `null` | ဖုန်းနံပါတ် |
 | `date` | string `YYYY-MM-DD` | ✅ | — | ကန်မယ့်ရက် |
@@ -82,9 +99,9 @@ Singleton document (၁ ခုတည်း)။ ဒီ document က **server-side
 
 | Index | အကြောင်းရင်း |
 | ----- | ------------ |
-| `{ date: 1, startTime: 1 }` — partial, `status: { $in: ["booked","completed"] }`, unique | Slot ထပ် မဖြစ်ရန် |
-| `{ date: 1 }` | နေ့စဉ် list |
-| `{ status: 1, date: 1 }` | report queries |
+| `{ ownerId: 1, date: 1, startTime: 1 }` — partial, `status: { $in: ["booked","completed"] }`, unique | Owner တစ်ဦးအတွင်း slot ထပ် မဖြစ်ရန် |
+| `{ ownerId: 1, date: 1 }` | နေ့စဉ် list (owner-scoped) |
+| `{ ownerId: 1, status: 1, date: 1 }` | report queries (owner-scoped) |
 
 **Status lifecycle**
 
@@ -102,6 +119,7 @@ booked ──(endTime ကုန် / manual)──▶ completed
 ```json
 {
   "_id": "8f14e45f-ea3b-4c1a-9b1e-2c1d5a7f0001",
+  "ownerId": "owner-uuid",
   "teamName": "Yangon United FC",
   "phone": "09xxxxxxxxx",
   "date": "2026-12-13",
@@ -122,11 +140,12 @@ booked ──(endTime ကုန် / manual)──▶ completed
 
 ---
 
-## 4. Collection: `expenses`
+## 5. Collection: `expenses`
 
 | Field | Type | Required | Default | မှတ်ချက် |
 | ----- | ---- | -------- | ------- | -------- |
 | `_id` | string (UUID) | ✅ | — | |
+| `ownerId` | string | ✅ | — | owner သီးသန့် |
 | `date` | string `YYYY-MM-DD` | ✅ | — | စရိတ် ကုန်တဲ့ရက် |
 | `category` | string | ✅ | — | `electricity` \| `water` \| `maintenance` \| `staff` \| `football` |
 | `amount` | int | ✅ | — | MMK, > 0 |
@@ -149,15 +168,64 @@ booked ──(endTime ကုန် / manual)──▶ completed
 
 | Index | အကြောင်းရင်း |
 | ----- | ------------ |
-| `{ date: 1 }` — partial, `deletedAt: null` | နေ့/လ report |
-| `{ date: 1, category: 1 }` — partial, `deletedAt: null` | အမျိုးအစားအလိုက် report |
+| `{ ownerId: 1, date: 1 }` — partial, `deletedAt: null` | နေ့/လ report (owner-scoped) |
+| `{ ownerId: 1, date: 1, category: 1 }` — partial, `deletedAt: null` | အမျိုးအစားအလိုက် report |
 | `{ deletedAt: 1 }` | Tombstone ရှင်းထုတ်ရန် (optional) |
 
 > Expense ဖျက်တာ = **soft delete** (`deletedAt` သတ်မှတ်)။ Query/report အားလုံး `deletedAt = null` ပဲ ယူ။
 
 ---
 
-## 5. Report Logic (derived — collection မလို)
+## 6. Collection: `payments`
+
+Manual subscription payment notice (owner ငွေလွှဲပြီး admin အတည်ပြုရန် တင်သည်)။
+
+| Field | Type | Required | Default | မှတ်ချက် |
+| ----- | ---- | -------- | ------- | -------- |
+| `_id` | string (UUID) | ✅ | — | |
+| `ownerId` | string | ✅ | — | |
+| `plan` | string | ✅ | — | `monthly` \| `yearly` |
+| `amount` | int | ✅ | — | `PlatformSettings` ကနေ server derive (client amount လက်မခံ) |
+| `method` | string | ✅ | — | `kbzpay` \| `wavepay` \| `bank` |
+| `senderPhone` | string | ✅ | — | လွှဲငွေသုံးဖုန်း |
+| `reference` | string | ❌ | `null` | ငွေလွှဲ အမှတ်စဉ် (max 100) |
+| `note` | string | ❌ | `null` | owner မှတ်ချက် (max 500) |
+| `status` | string | ✅ | `"pending"` | `pending` \| `approved` \| `rejected` |
+| `reviewNote` | string | ❌ | `null` | admin မှတ်ချက် (max 500) |
+| `reviewedAt` | Date | ❌ | `null` | admin စစ်ချိန် |
+| `createdAt` / `updatedAt` | Date | ✅ | — | |
+
+**Indexes:** `{ ownerId: 1, createdAt: -1 }` (owner history)၊ `{ status: 1, createdAt: -1 }` (admin queue)။
+
+**Rules**
+
+- Approve → owner plan = payment.plan၊ `planExpiresAt = max(now, currentExpiry) + 30d/365d`၊ payment.status = approved။
+- Reject → status = rejected သာ (owner expiry မပြောင်း)။
+- Reviewed payment ကို ထပ်ပြောင်းရင် `409 PAYMENT_ALREADY_REVIEWED`။
+- Admin list response မှာ `owner` summary（id/ownerName/fieldName/phone/publicId）ပါ။
+
+---
+
+## 7. Collection: `platformSettings`
+
+Singleton (`_id = "platform-settings"`)။ Admin panel မှ ပြင်နိုင်; public `/api/v1/public/platform` မှာ timestamps မပါဘဲ ပြ။
+
+| Field | Type | Default | မှတ်ချက် |
+| ----- | ---- | ------- | -------- |
+| `_id` | string | `"platform-settings"` | fixed |
+| `monthlyPrice` | int | `0` | MMK; ၀ = မသတ်မှတ်သေး |
+| `yearlyPrice` | int | `0` | MMK; ၀ = မသတ်မှတ်သေး |
+| `kbzpayName` / `kbzpayPhone` | string | `""` | KBZPay လွှဲရမည့် အကောင့် |
+| `wavepayName` / `wavepayPhone` | string | `""` | WavePay အကောင့် |
+| `bankName` / `bankAccountName` / `bankAccountNumber` | string | `""` | ဘဏ်အကောင့် |
+| `instructions` | string | `""` | owner တွေကို ပြမည့် လမ်းညွှန် (max 1000) |
+| `createdAt` / `updatedAt` | Date | — | public view မပါ |
+
+> `monthlyPrice` နှင့် `yearlyPrice` နှစ်ခုလုံး ၀ ဖြစ်ရင် payment submit ကို `409 PRICING_NOT_SET` နဲ့ ပိတ်သည်။
+
+---
+
+## 8. Report Logic (derived — collection မလို)
 
 ### 5.1 နေ့စဉ် (Schedule View)
 
@@ -187,7 +255,7 @@ booked ──(endTime ကုန် / manual)──▶ completed
 
 ---
 
-## 6. Offline & Sync Design
+## 9. Offline & Sync Design
 
 ```
 Flutter App (SQLite)  ←→  Sync Queue  ←→  Node.js API  ←→  MongoDB Atlas
@@ -205,8 +273,9 @@ Flutter App (SQLite)  ←→  Sync Queue  ←→  Node.js API  ←→  MongoDB A
 - **Local-only fields:** `syncStatus` (`pending` / `synced` / `error`), `lastError`။
 - **Retry:** မအောင်မြင်ရင် backoff နဲ့ ထပ်ကြိုးစား၊ data မဖျက်။
 - **Auto-complete:** client က app ဖွင့်ချိန်/sync ချိန်မှာ `endTime` ကုန်ပြီးသား `booked` booking တွေကို `completed` ပြောင်း။ Server ကလည်း read/sync ချိန်မှာ အတူတူ လုပ်။
-- **Credential mirror:** offline PIN/recovery change ကို bcrypt hash အနေနဲ့ `sync_outbox` (`entity = credentials`) ထဲ ထည့်၊ token ရှိချိန် `POST /auth/credentials` နဲ့ mirror။ Raw PIN/code မသိမ်း။
-- **Settings sync:** owner phone ပြောင်းတာကို `sync_outbox` (`entity = settings`, `entityId = app-settings`) ထဲ ထည့်၊ token ရှိချိန် `PATCH /settings` နဲ့ push။
+- **Profile gate:** `syncNow()` က `/account/me` ကို အရင် fetch လုပ်ပြီး account profile/subscription state ကို local settings မှာ သိမ်း။ `access != active` ဆို `restricted` ပြန်ပြီး push/pull မလုပ်။
+- **PIN/recovery:** device-local သာ; sync မလုပ်၊ server မပို့။ Old `credentials` outbox rows ကို schema v5 migration မှာ ဖျက်သည်။
+- **Settings sync:** owner phone ပြောင်းတာကို `sync_outbox` (`entity = settings`, `entityId = app-settings`) ထဲ ထည့်၊ active token ရှိချိန် `PATCH /settings` နဲ့ push။
 
 **Local SQLite tables (device-only, server မပို့)**
 
@@ -216,7 +285,7 @@ Flutter App (SQLite)  ←→  Sync Queue  ←→  Node.js API  ←→  MongoDB A
 | | `lastSyncedAt` | DateTime? | pull cursor (`updatedAt`) |
 | | `lastAttemptAt` | DateTime? | နောက်ဆုံး ကြိုးစားချိန် |
 | | `lastError` | string? | နောက်ဆုံး error message |
-| `sync_outbox` | `entity` | string | `booking` \| `expense` \| `credentials` \| `settings` |
+| `sync_outbox` | `entity` | string | `booking` \| `expense` \| `settings` (`credentials` မရှိတော့) |
 | | `entityId` | string | target id (`app-settings` for credentials/settings) |
 | | `op` | string | `create` \| `update` \| `delete` |
 | | `payload` | string (JSON) | push `data` |
@@ -225,10 +294,12 @@ Flutter App (SQLite)  ←→  Sync Queue  ←→  Node.js API  ←→  MongoDB A
 
 > Schema version 3 မှာ `sync_state` ထည့်သည်။ `sync_outbox` က Phase 1 ကတည်းက ရှိပြီး Phase 6 မှာ အသုံးပြုသည်။
 > Schema version 4 (Phase 9) မှာ `settings.ownerPhone` ထည့်သည်။
+> Schema version 5 (Phase 10) မှာ `settings` ထဲ account profile/subscription cache columns (`accountPhone`, `ownerName`, `fieldName`, `publicId`, `subscriptionPlan`, `subscriptionExpiresAt`, `accessMode`) ထည့်ပြီး `credentials` outbox rows ကို ဖျက်သည်။
+> Server `bookings`/`expenses` sync push တွင် foreign ownerId ပါလာရင် အဆိုပါ item ကို `FORBIDDEN` ပြန်။
 
 ---
 
-## 7. Validation Rules
+## 10. Validation Rules
 
 | Field | Rule |
 | ----- | ---- |
@@ -247,9 +318,13 @@ Flutter App (SQLite)  ←→  Sync Queue  ←→  Node.js API  ←→  MongoDB A
 
 ---
 
-## 8. Decisions (ဆုံးဖြတ်ပြီး)
+## 11. Decisions (ဆုံးဖြတ်ပြီး)
 
 - [x] Local DB = SQLite၊ encryption မသုံး (device lock ပေါ်မှီး)
 - [x] Expense delete = soft delete (`deletedAt`)
 - [x] Booking cancel reason ကို သီးသန့် မခွဲ
 - [x] Sync conflict = last-write-wins (`updatedAt`)
+- [x] Multi-tenant isolation — every owner-scoped query filters by JWT `ownerId`; cross-tenant ids → 404 / sync `FORBIDDEN`
+- [x] PIN/recovery hashes device-local only; server stores account password hash (bcrypt)
+- [x] Payment amount derived from `platformSettings`; admin review once only
+- [x] Expired/suspended → read-only (write guard on server + UI guard + sync push skip)

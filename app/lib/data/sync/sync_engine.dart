@@ -10,7 +10,7 @@ import '../remote/api_client.dart';
 import '../repositories/auth_repository.dart';
 import '../../core/security/token_store.dart';
 
-enum SyncOutcomePhase { synced, offline, authRequired, error }
+enum SyncOutcomePhase { synced, offline, authRequired, error, restricted }
 
 class SyncOutcome {
   const SyncOutcome({
@@ -84,60 +84,12 @@ class SyncEngine {
     return row.read(count) ?? 0;
   }
 
-  /// Creates a session while the PIN is still in memory.
-  ///
-  /// On the very first online contact the server may be empty, so this tries
-  /// hashed setup first and falls back to a normal PIN login.
-  Future<void> ensureSession({required String pin}) async {
-    final state = await _ensureState();
-    final existing = await _tokens.read();
-
-    if (existing != null && !existing.isExpired) {
-      if (!existing.expiresSoon) return;
-      try {
-        final refreshed = await _api.refresh();
-        await _tokens.write(refreshed);
-        return;
-      } catch (_) {
-        await _tokens.clear();
-      }
-    }
-
-    final credentials = await _auth.readCredentialsForSync();
-    if (credentials == null) {
-      throw ApiException(409, 'SETUP_REQUIRED', 'Set up a PIN first');
-    }
-
-    final now = _clock().toUtc();
-    try {
-      final session = await _api.setup(
-        pinHash: credentials.pinHash,
-        pinSalt: credentials.pinSalt,
-        recoveryCodeHash: credentials.recoveryCodeHash,
-        recoveryCodeSalt: credentials.recoveryCodeSalt,
-        pinUpdatedAt: (credentials.pinUpdatedAt ?? now)
-            .toUtc()
-            .toIso8601String(),
-        recoveryCodeCreatedAt: (credentials.recoveryCodeCreatedAt ?? now)
-            .toUtc()
-            .toIso8601String(),
-        deviceId: state.deviceId,
-      );
-      await _tokens.write(session);
-      // The setup payload already carried the newest hashes.
-      await _deleteCredentialOutbox();
-    } on ApiException catch (error) {
-      if (error.code != 'ALREADY_INITIALIZED') rethrow;
-      final session = await _api.login(pin: pin, deviceId: state.deviceId);
-      await _tokens.write(session);
-    }
-  }
-
-  /// Pushes credentials/outbox rows, then pulls server changes.
+  /// Refreshes the subscription profile, pushes the outbox, then pulls
+  /// server changes. Expired or suspended accounts stay read-only.
   Future<SyncOutcome> syncNow() async {
     final state = await _ensureState();
     final token = await _tokens.read();
-    if (token == null || token.isExpired) {
+    if (token == null) {
       return SyncOutcome(
         phase: SyncOutcomePhase.authRequired,
         pendingCount: await pendingCount(),
@@ -148,7 +100,25 @@ class SyncEngine {
     await _updateState(lastAttemptAt: _clock().toUtc(), clearError: true);
 
     try {
-      await _pushCredentials();
+      // The server is the source of truth for subscription access. A missing
+      // or revoked profile falls through to authRequired via ApiException.
+      final profile = await _api.fetchProfile();
+      await _auth.saveAccountProfile(profile);
+
+      if (!profile.isActive) {
+        await _updateState(
+          lastSyncedAt: state.lastSyncedAt,
+          lastAttemptAt: _clock().toUtc(),
+          clearError: true,
+        );
+        return SyncOutcome(
+          phase: SyncOutcomePhase.restricted,
+          pendingCount: await pendingCount(),
+          lastSyncedAt: state.lastSyncedAt,
+          message: profile.access.value,
+        );
+      }
+
       await _pushSettings();
       final itemErrors = await _pushPending(state.deviceId);
       final newest = await _pull(state.deviceId, state.lastSyncedAt);
@@ -169,7 +139,12 @@ class SyncEngine {
         message: itemErrors.isEmpty ? null : itemErrors.first,
       );
     } on ApiException catch (error) {
-      final phase = error.isNetworkError
+      final restricted =
+          error.code == 'SUBSCRIPTION_EXPIRED' ||
+          error.code == 'ACCOUNT_SUSPENDED';
+      final phase = restricted
+          ? SyncOutcomePhase.restricted
+          : error.isNetworkError
           ? SyncOutcomePhase.offline
           : error.isAuthError
           ? SyncOutcomePhase.authRequired
@@ -247,33 +222,6 @@ class SyncEngine {
             : Value(error),
       ),
     );
-  }
-
-  Future<void> _deleteCredentialOutbox() {
-    final query = _db.delete(_db.syncOutbox)
-      ..where((table) => table.entity.equals('credentials'));
-    return query.go();
-  }
-
-  Future<void> _pushCredentials() async {
-    final rows =
-        await (_db.select(_db.syncOutbox)
-              ..where((table) => table.entity.equals('credentials'))
-              ..orderBy([(table) => OrderingTerm.asc(table.id)]))
-            .get();
-    if (rows.isEmpty) return;
-
-    final latest = rows.last;
-    final payload = _decode(latest.payload);
-    await _api.applyCredentials(payload);
-
-    final query = _db.delete(_db.syncOutbox)
-      ..where(
-        (table) =>
-            table.entity.equals('credentials') &
-            table.id.isSmallerOrEqualValue(latest.id),
-      );
-    await query.go();
   }
 
   Future<void> _pushSettings() async {

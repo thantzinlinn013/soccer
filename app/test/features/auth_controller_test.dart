@@ -10,15 +10,20 @@ import 'package:soccer/data/local/app_database.dart';
 import 'package:soccer/data/repositories/auth_repository.dart';
 import 'package:soccer/features/auth/auth_controller.dart';
 import 'package:soccer/providers.dart';
+import '../helpers/fake_sync_api.dart';
 
 void main() {
   late AppDatabase database;
   late FakeBiometricService biometrics;
+  late FakeSyncApi api;
+  late InMemoryTokenStore tokens;
   late ProviderContainer container;
 
   setUp(() {
     database = AppDatabase(NativeDatabase.memory());
     biometrics = FakeBiometricService();
+    api = FakeSyncApi();
+    tokens = InMemoryTokenStore();
     final repository = AuthRepository(
       database,
       credentials: InMemoryCredentialStore(),
@@ -30,11 +35,12 @@ void main() {
       overrides: [
         databaseProvider.overrideWithValue(database),
         authRepositoryProvider.overrideWithValue(repository),
+        syncApiProvider.overrideWithValue(api),
         biometricServiceProvider.overrideWithValue(biometrics),
         connectivityServiceProvider.overrideWithValue(
           FixedConnectivityService(false),
         ),
-        tokenStoreProvider.overrideWithValue(InMemoryTokenStore()),
+        tokenStoreProvider.overrideWithValue(tokens),
       ],
     );
     addTearDown(container.dispose);
@@ -47,8 +53,36 @@ void main() {
     return notifier;
   }
 
-  test('starts at setup, then unlocks after acknowledging recovery', () async {
+  Future<AuthController> registerAndSetup() async {
     final auth = await controller();
+    await auth.register(
+      ownerName: 'Owner',
+      fieldName: 'Field',
+      phone: '09111111111',
+      password: 'secret1',
+    );
+    expect(
+      container.read(authControllerProvider).status,
+      AuthStatus.needsSetup,
+    );
+    await auth.setupPin('123456');
+    return auth;
+  }
+
+  test('starts at account gate, then setup and unlock after recovery ack', () async {
+    final auth = await controller();
+    expect(
+      container.read(authControllerProvider).status,
+      AuthStatus.needsAccount,
+    );
+
+    await auth.register(
+      ownerName: 'Owner',
+      fieldName: 'Field',
+      phone: '09111111111',
+      password: 'secret1',
+    );
+    expect(api.registerCalls, 1);
     expect(
       container.read(authControllerProvider).status,
       AuthStatus.needsSetup,
@@ -63,11 +97,32 @@ void main() {
     state = container.read(authControllerProvider);
     expect(state.status, AuthStatus.unlocked);
     expect(state.recoveryCode, isNull);
+
+    final settings = await container.read(authRepositoryProvider).getSettings();
+    expect(settings.hasAccount, isTrue);
+    expect(settings.accountPhone, '09111111111');
+    expect(settings.publicId, isNotEmpty);
+  });
+
+  test('login links an existing device with a PIN and requires unlock', () async {
+    final auth = await registerAndSetup();
+    auth.acknowledgeRecoveryCode();
+    await auth.signOut();
+    expect(
+      container.read(authControllerProvider).status,
+      AuthStatus.needsAccount,
+    );
+    final cleared = await container.read(authRepositoryProvider).getSettings();
+    expect(cleared.hasAccount, isFalse);
+    expect(cleared.pinConfigured, isFalse);
+
+    await auth.login(phone: '09111111111', password: 'secret1');
+    expect(api.loginCalls, 1);
+    expect(container.read(authControllerProvider).status, AuthStatus.needsSetup);
   });
 
   test('wrong PIN and lockout update controller state', () async {
-    final auth = await controller();
-    await auth.setupPin('123456');
+    final auth = await registerAndSetup();
     auth.acknowledgeRecoveryCode();
     auth.lock();
     expect(container.read(authControllerProvider).status, AuthStatus.locked);
@@ -87,8 +142,7 @@ void main() {
   test(
     'recovery reset rotates code and unlocks after acknowledgement',
     () async {
-      final auth = await controller();
-      await auth.setupPin('123456');
+      final auth = await registerAndSetup();
       final oldCode = container.read(authControllerProvider).recoveryCode!;
       auth.acknowledgeRecoveryCode();
       auth.lock();
@@ -110,8 +164,7 @@ void main() {
   );
 
   test('biometric unlock and language update', () async {
-    final auth = await controller();
-    await auth.setupPin('123456');
+    final auth = await registerAndSetup();
     auth.acknowledgeRecoveryCode();
     await auth.setLanguage('en');
 
@@ -132,8 +185,7 @@ void main() {
   });
 
   test('changing PIN shows a new recovery code', () async {
-    final auth = await controller();
-    await auth.setupPin('123456');
+    final auth = await registerAndSetup();
     final oldCode = container.read(authControllerProvider).recoveryCode!;
     auth.acknowledgeRecoveryCode();
 
@@ -149,5 +201,20 @@ void main() {
     auth.acknowledgeRecoveryCode();
     auth.lock();
     expect(await auth.unlock('654321'), isA<UnlockSuccess>());
+  });
+
+  test('legacy install keeps local PIN and asks for account first', () async {
+    final repository = container.read(authRepositoryProvider);
+    await repository.setupPin('123456');
+
+    final auth = await controller();
+    expect(
+      container.read(authControllerProvider).status,
+      AuthStatus.needsAccount,
+    );
+
+    await auth.login(phone: '09111111111', password: 'secret1');
+    expect(container.read(authControllerProvider).status, AuthStatus.locked);
+    expect(await auth.unlock('123456'), isA<UnlockSuccess>());
   });
 }

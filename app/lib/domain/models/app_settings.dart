@@ -8,6 +8,13 @@ class AppSettings {
     required this.failedAttempts,
     this.ownerPhone,
     this.lockUntil,
+    this.accountPhone,
+    this.ownerName,
+    this.fieldName,
+    this.publicId,
+    this.subscriptionPlan,
+    this.subscriptionExpiresAt,
+    this.accessMode,
   });
 
   factory AppSettings.defaults() {
@@ -32,6 +39,34 @@ class AppSettings {
   final int failedAttempts;
   final DateTime? lockUntil;
 
+  /// Linked owner account; `null` until registration/login.
+  final String? accountPhone;
+  final String? ownerName;
+  final String? fieldName;
+
+  /// Per-owner slug used by the public schedule URL.
+  final String? publicId;
+
+  /// `trial` | `monthly` | `yearly`.
+  final String? subscriptionPlan;
+  final DateTime? subscriptionExpiresAt;
+
+  /// `active` | `expired` | `suspended`.
+  final String? accessMode;
+
+  bool get hasAccount => accountPhone != null && accountPhone!.isNotEmpty;
+
+  bool get isSuspended => accessMode == 'suspended';
+
+  bool get isExpired =>
+      accessMode == 'expired' ||
+      (accessMode == 'active' &&
+          subscriptionExpiresAt != null &&
+          !subscriptionExpiresAt!.isAfter(DateTime.now().toUtc()));
+
+  /// Expired or suspended accounts are view-only until renewed.
+  bool get isReadOnly => isSuspended || isExpired;
+
   bool get isLocked =>
       lockUntil != null && lockUntil!.isAfter(DateTime.now().toUtc());
 
@@ -43,6 +78,13 @@ class AppSettings {
     Object? ownerPhone = _unset,
     int? failedAttempts,
     Object? lockUntil = _unset,
+    Object? accountPhone = _unset,
+    Object? ownerName = _unset,
+    Object? fieldName = _unset,
+    Object? publicId = _unset,
+    Object? subscriptionPlan = _unset,
+    Object? subscriptionExpiresAt = _unset,
+    Object? accessMode = _unset,
   }) {
     return AppSettings(
       pinConfigured: pinConfigured ?? this.pinConfigured,
@@ -56,6 +98,27 @@ class AppSettings {
       lockUntil: identical(lockUntil, _unset)
           ? this.lockUntil
           : lockUntil as DateTime?,
+      accountPhone: identical(accountPhone, _unset)
+          ? this.accountPhone
+          : accountPhone as String?,
+      ownerName: identical(ownerName, _unset)
+          ? this.ownerName
+          : ownerName as String?,
+      fieldName: identical(fieldName, _unset)
+          ? this.fieldName
+          : fieldName as String?,
+      publicId: identical(publicId, _unset)
+          ? this.publicId
+          : publicId as String?,
+      subscriptionPlan: identical(subscriptionPlan, _unset)
+          ? this.subscriptionPlan
+          : subscriptionPlan as String?,
+      subscriptionExpiresAt: identical(subscriptionExpiresAt, _unset)
+          ? this.subscriptionExpiresAt
+          : subscriptionExpiresAt as DateTime?,
+      accessMode: identical(accessMode, _unset)
+          ? this.accessMode
+          : accessMode as String?,
     );
   }
 }

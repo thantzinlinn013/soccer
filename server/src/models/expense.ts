@@ -13,6 +13,7 @@ export type ExpenseTotals = Record<ExpenseCategory, number>;
 
 export interface Expense {
   _id: string;
+  ownerId: string;
   date: string;
   category: ExpenseCategory;
   amount: number;
@@ -27,6 +28,7 @@ export type ExpenseDocument = HydratedDocument<Expense>;
 const expenseSchema = new Schema<Expense>(
   {
     _id: { type: String, required: true },
+    ownerId: { type: String, required: true },
     date: { type: String, required: true },
     category: { type: String, enum: EXPENSE_CATEGORIES, required: true },
     amount: { type: Number, required: true },
@@ -45,10 +47,10 @@ const expenseSchema = new Schema<Expense>(
   },
 );
 
-expenseSchema.index({ date: 1 });
-expenseSchema.index({ date: 1, category: 1 });
-expenseSchema.index({ deletedAt: 1 });
-expenseSchema.index({ updatedAt: 1 });
+expenseSchema.index({ ownerId: 1, date: 1 });
+expenseSchema.index({ ownerId: 1, date: 1, category: 1 });
+expenseSchema.index({ ownerId: 1, deletedAt: 1 });
+expenseSchema.index({ ownerId: 1, updatedAt: 1 });
 
 export const ExpenseModel =
   (models.Expense as typeof import('mongoose').Model<Expense>) ??

@@ -1,0 +1,259 @@
+import type { Express } from 'express';
+import request from 'supertest';
+import { createApp } from '../src/app';
+import { OwnerModel } from '../src/models/owner';
+import {
+  closeTestDb,
+  connectTestDb,
+  loginAdmin,
+  provisionOwner,
+  resetTestDb,
+  type TestOwner,
+} from './helpers/db';
+
+describe('platform admin', () => {
+  let app: Express;
+
+  beforeAll(async () => {
+    await connectTestDb();
+    app = createApp();
+  });
+
+  beforeEach(() => resetTestDb());
+
+  afterAll(() => closeTestDb());
+
+  async function adminToken(): Promise<string> {
+    return loginAdmin(app);
+  }
+
+  it('logs in with admin credentials and rejects wrong ones', async () => {
+    const ok = await request(app)
+      .post('/api/v1/admin/login')
+      .send({ username: 'admin', password: 'admin-dev-password' });
+    expect(ok.status).toBe(200);
+    expect(ok.body.token).toEqual(expect.any(String));
+
+    const wrong = await request(app)
+      .post('/api/v1/admin/login')
+      .send({ username: 'admin', password: 'wrong-password' });
+    expect(wrong.status).toBe(401);
+    expect(wrong.body.error.code).toBe('INVALID_CREDENTIALS');
+
+    const owner = await provisionOwner(app);
+    const forbidden = await request(app)
+      .get('/api/v1/admin/owners')
+      .set('Authorization', `Bearer ${owner.token}`);
+    expect(forbidden.status).toBe(401);
+
+    const adminOnOwnerApi = await request(app)
+      .get('/api/v1/bookings')
+      .set('Authorization', `Bearer ${ok.body.token}`);
+    expect(adminOnOwnerApi.status).toBe(401);
+  });
+
+  it('lists, searches and edits owners', async () => {
+    const first = await provisionOwner(app);
+    const second = await provisionOwner(app, {
+      phone: '09987654321',
+      ownerName: 'Second Owner',
+      fieldName: 'North Field',
+    });
+    const token = await adminToken();
+
+    const list = await request(app)
+      .get('/api/v1/admin/owners')
+      .set('Authorization', `Bearer ${token}`);
+    expect(list.status).toBe(200);
+    expect(list.body.total).toBe(2);
+    expect(list.body.items.map((item: { fieldName: string }) => item.fieldName)).toEqual(
+      expect.arrayContaining(['Test Field', 'North Field']),
+    );
+
+    const search = await request(app)
+      .get('/api/v1/admin/owners')
+      .query({ query: 'north' })
+      .set('Authorization', `Bearer ${token}`);
+    expect(search.body.items).toHaveLength(1);
+    expect(search.body.items[0].id).toBe(second.owner.id);
+
+    const patched = await request(app)
+      .patch(`/api/v1/admin/owners/${first.owner.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ fieldName: 'Renamed Field', status: 'suspended' });
+    expect(patched.status).toBe(200);
+    expect(patched.body.owner).toMatchObject({
+      fieldName: 'Renamed Field',
+      status: 'suspended',
+      access: 'suspended',
+    });
+
+    const details = await request(app)
+      .get(`/api/v1/admin/owners/${first.owner.id}`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(details.body.owner.fieldName).toBe('Renamed Field');
+  });
+
+  it('extends an owner subscription by monthly and yearly plans', async () => {
+    const owner = await provisionOwner(app);
+    const token = await adminToken();
+    const before = new Date(owner.owner.planExpiresAt);
+
+    const monthly = await request(app)
+      .post(`/api/v1/admin/owners/${owner.owner.id}/extend`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ plan: 'monthly' });
+    expect(monthly.status).toBe(200);
+    expect(monthly.body.owner.plan).toBe('monthly');
+    const monthlyExpiry = new Date(monthly.body.owner.planExpiresAt);
+    expect(monthlyExpiry.getTime() - before.getTime()).toBe(30 * 24 * 60 * 60 * 1000);
+
+    const yearly = await request(app)
+      .post(`/api/v1/admin/owners/${owner.owner.id}/extend`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ plan: 'yearly' });
+    expect(yearly.status).toBe(200);
+    expect(yearly.body.owner.plan).toBe('yearly');
+    const yearlyExpiry = new Date(yearly.body.owner.planExpiresAt);
+    expect(yearlyExpiry.getTime() - monthlyExpiry.getTime()).toBe(365 * 24 * 60 * 60 * 1000);
+  });
+
+  it('updates platform pricing and payment instructions', async () => {
+    const token = await adminToken();
+
+    const update = await request(app)
+      .put('/api/v1/admin/platform-settings')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        monthlyPrice: 30000,
+        yearlyPrice: 300000,
+        kbzpayName: 'Field Owner',
+        kbzpayPhone: '09123456789',
+        wavepayName: 'Field Owner',
+        wavepayPhone: '09123456789',
+        bankName: 'KBZ Bank',
+        bankAccountName: 'Field Owner',
+        bankAccountNumber: '1234567890',
+        instructions: 'Send transfer and submit this form.',
+      });
+    expect(update.status).toBe(200);
+    expect(update.body).toMatchObject({
+      monthlyPrice: 30000,
+      yearlyPrice: 300000,
+      kbzpayName: 'Field Owner',
+    });
+
+    const publicInfo = await request(app).get('/api/v1/public/platform');
+    expect(publicInfo.status).toBe(200);
+    expect(publicInfo.body.yearlyPrice).toBe(300000);
+    expect(publicInfo.body.bankAccountNumber).toBe('1234567890');
+
+    const invalid = await request(app)
+      .put('/api/v1/admin/platform-settings')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ monthlyPrice: -1 });
+    expect(invalid.status).toBe(400);
+  });
+
+  it('lets owners submit payment notices and admins approve or reject them', async () => {
+    const owner: TestOwner = await provisionOwner(app);
+    const admin = await adminToken();
+
+    // Pricing is not configured yet.
+    const tooEarly = await request(app)
+      .post('/api/v1/account/payments')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ plan: 'monthly', method: 'kbzpay', senderPhone: '09123456789' });
+    expect(tooEarly.status).toBe(409);
+    expect(tooEarly.body.error.code).toBe('PRICING_NOT_SET');
+
+    await request(app)
+      .put('/api/v1/admin/platform-settings')
+      .set('Authorization', `Bearer ${admin}`)
+      .send({ monthlyPrice: 30000, yearlyPrice: 300000 });
+
+    const submitted = await request(app)
+      .post('/api/v1/account/payments')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({
+        plan: 'monthly',
+        method: 'kbzpay',
+        senderPhone: '09123456789',
+        reference: 'TXN-001',
+        note: 'Paid this morning',
+      });
+    expect(submitted.status).toBe(201);
+    expect(submitted.body.payment).toMatchObject({
+      ownerId: owner.owner.id,
+      plan: 'monthly',
+      amount: 30000,
+      method: 'kbzpay',
+      status: 'pending',
+    });
+
+    const mine = await request(app)
+      .get('/api/v1/account/payments')
+      .set('Authorization', `Bearer ${owner.token}`);
+    expect(mine.body.items).toHaveLength(1);
+
+    // Simulate an expired trial before approving.
+    await OwnerModel.updateOne(
+      { _id: owner.owner.id },
+      { $set: { planExpiresAt: new Date(Date.now() - 86_400_000) } },
+    );
+
+    const pending = await request(app)
+      .get('/api/v1/admin/payments')
+      .query({ status: 'pending' })
+      .set('Authorization', `Bearer ${admin}`);
+    expect(pending.status).toBe(200);
+    expect(pending.body.items).toHaveLength(1);
+    expect(pending.body.items[0].owner.phone).toBe('09123456789');
+
+    const approved = await request(app)
+      .post(`/api/v1/admin/payments/${submitted.body.payment.id}/approve`)
+      .set('Authorization', `Bearer ${admin}`)
+      .send({ reviewNote: 'Received' });
+    expect(approved.status).toBe(200);
+    expect(approved.body.payment.status).toBe('approved');
+    expect(approved.body.owner).toMatchObject({ plan: 'monthly', access: 'active' });
+    const expiry = new Date(approved.body.owner.planExpiresAt).getTime();
+    expect(expiry).toBeGreaterThan(Date.now() + 29 * 24 * 60 * 60 * 1000);
+
+    const reviewedAgain = await request(app)
+      .post(`/api/v1/admin/payments/${submitted.body.payment.id}/reject`)
+      .set('Authorization', `Bearer ${admin}`)
+      .send({});
+    expect(reviewedAgain.status).toBe(409);
+    expect(reviewedAgain.body.error.code).toBe('PAYMENT_ALREADY_REVIEWED');
+
+    const second = await request(app)
+      .post('/api/v1/account/payments')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ plan: 'yearly', method: 'bank', senderPhone: '09123456789' });
+    expect(second.body.payment.amount).toBe(300000);
+
+    const rejected = await request(app)
+      .post(`/api/v1/admin/payments/${second.body.payment.id}/reject`)
+      .set('Authorization', `Bearer ${admin}`)
+      .send({ reviewNote: 'Transfer not found' });
+    expect(rejected.status).toBe(200);
+    expect(rejected.body.payment).toMatchObject({
+      status: 'rejected',
+      reviewNote: 'Transfer not found',
+    });
+  });
+
+  it('logs out an admin token', async () => {
+    const token = await adminToken();
+    const logout = await request(app)
+      .post('/api/v1/admin/logout')
+      .set('Authorization', `Bearer ${token}`);
+    expect(logout.status).toBe(200);
+
+    const after = await request(app)
+      .get('/api/v1/admin/owners')
+      .set('Authorization', `Bearer ${token}`);
+    expect(after.status).toBe(401);
+  });
+});

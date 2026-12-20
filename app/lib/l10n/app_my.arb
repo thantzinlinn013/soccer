@@ -218,5 +218,91 @@
       }
     }
   },
-  "syncNever": "ချိတ်ဆက်ထားခြင်း မရှိသေး"
+  "syncNever": "ချိတ်ဆက်ထားခြင်း မရှိသေး",
+  "accountTitle": "ကြိုဆိုပါတယ်",
+  "accountSubtitle": "ကွင်းဘွတ်ကင်၊ ဝင်ငွေ နဲ့ ထွက်ငွေကို အက်ပ်တစ်ခုတည်းကနေ စီမံပါ။",
+  "loginTab": "အကောင့်ဝင်ရန်",
+  "registerTab": "အကောင့်ဖွင့်ရန်",
+  "registerTitle": "ကွင်းပိုင်ရှင် အကောင့် ဖွင့်ရန်",
+  "registerSubtitle": "၇ ရက် အခမဲ့ စမ်းသုံးနိုင်ပါသည်။",
+  "loginTitle": "သင့်အကောင့်သို့ ဝင်ရန်",
+  "loginSubtitle": "မှတ်ပုံတင်ထားသော ဖုန်းနံပါတ်နှင့် စကားဝှက်ကို ထည့်ပါ။",
+  "ownerName": "သင့်နာမည်",
+  "fieldName": "ကွင်းအမည်",
+  "phoneNumber": "ဖုန်းနံပါတ်",
+  "password": "စကားဝှက်",
+  "passwordHint": "အနည်းဆုံး စာလုံး ၆ လုံး",
+  "signIn": "ဝင်မည်",
+  "createAccount": "အကောင့်ဖွင့်မည်",
+  "phoneFormat": "ဖုန်းနံပါတ် မှန်ကန်စွာ ထည့်ပါ",
+  "passwordTooShort": "စကားဝှက်သည် စာလုံး ၆ လုံးအထက် ရှိရမည်",
+  "accountPhoneTaken": "ဒီဖုန်းနံပါတ်ဖြင့် အကောင့်ဖွင့်ထားပြီးသား ဖြစ်သည်။",
+  "invalidCredentials": "ဖုန်းနံပါတ် သို့မဟုတ် စကားဝှက် မမှန်ပါ။",
+  "networkError": "ဆာဗာနှင့် မချိတ်ဆက်နိုင်ပါ။ အင်တာနက်ချိတ်ဆက်မှုကို စစ်ပါ။",
+  "account": "အကောင့်",
+  "accountNote": "သင့်ဒေတာကို အကောင့်တစ်ခုချင်းစီ သီးသန့်ထားပြီး device တွေအကြား sync လုပ်ပါသည်။",
+  "subscription": "သက်တမ်း",
+  "planTrial": "အခမဲ့ စမ်းသုံး",
+  "planMonthly": "လစဉ်",
+  "planYearly": "နှစ်စဉ်",
+  "accessActive": "အသုံးပြုနိုင်သည်",
+  "accessExpired": "သက်တမ်းကုန်",
+  "accessSuspended": "ပိတ်ထားသည်",
+  "expiresOn": "သက်တမ်းကုန်မည့်ရက် {date}",
+  "@expiresOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "manageSubscription": "သက်တမ်းနှင့် ငွေပေးချေမှု",
+  "billingHint": "ဈေးနှုန်း၊ လွှဲငွေအချက်အလက်နှင့် ငွေပေးချေမှု မှတ်တမ်းများ ကြည့်ပါ",
+  "billing": "သက်တမ်းနှင့် ငွေပေးချေမှု",
+  "subscriptionStatus": "သက်တမ်း အခြေအနေ",
+  "currentPlan": "လက်ရှိ အစီအစဉ်",
+  "subscriptionExpires": "သက်တမ်းကုန်ဆုံးချိန်",
+  "pricingNotSet": "ဈေးနှုန်း မသတ်မှတ်ရသေးပါ။ Platform admin ကို ဆက်သွယ်ပါ။",
+  "platformPlans": "အစီအစဉ် ရွေးပါ",
+  "perMonth": "တစ်လ",
+  "perYear": "တစ်နှစ်",
+  "paymentInstructions": "ငွေပေးချေရန် လမ်းညွှန်",
+  "kbzpay": "KBZPay",
+  "wavepay": "WavePay",
+  "bankTransfer": "ဘဏ်လွှဲ",
+  "accountName": "အကောင့်အမည်",
+  "accountNumber": "အကောင့်နံပါတ်",
+  "bankName": "ဘဏ်",
+  "submitPaymentHint": "ငွေပမာဏ အတိအကျ လွှဲပြီးနောက် ဒီအကြောင်းကြားချက်ကို ပို့ပါ။ Admin က အတည်ပြုပြီး သက်တမ်း တိုးပေးပါမည်။",
+  "paymentPlan": "အစီအစဉ်",
+  "paymentMethod": "ငွေပေးချေနည်း",
+  "senderPhone": "လွှဲငွေသုံးသည့် ဖုန်းနံပါတ်",
+  "reference": "ငွေလွှဲ အမှတ်စဉ် / ရည်ညွှန်းနံပါတ် (မဖြစ်မနေ မဟုတ်)",
+  "paymentNote": "မှတ်ချက် (မဖြစ်မနေ မဟုတ်)",
+  "submitPayment": "ငွေပေးချေမှု အကြောင်းကြားမည်",
+  "paymentSubmitted": "ငွေပေးချေမှု ပို့ပြီးပါပြီ။ Admin အတည်ပြုချက်ကို စောင့်ပါ။",
+  "pricingNotConfiguredError": "သက်တမ်း ဈေးနှုန်း မသတ်မှတ်ရသေးပါ။",
+  "paymentHistory": "ကျွန်ုပ်၏ ငွေပေးချေမှု အကြောင်းကြားချက်များ",
+  "noPayments": "ငွေပေးချေမှု အကြောင်းကြားချက် မရှိသေးပါ",
+  "paymentPending": "စစ်ဆေးရန် စောင့်နေသည်",
+  "paymentApproved": "အတည်ပြုပြီး",
+  "paymentRejected": "ပယ်ချပြီး",
+  "paymentReviewNote": "Admin မှတ်ချက်: {note}",
+  "@paymentReviewNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "refresh": "ပြန်လည်ရယူ",
+  "signOut": "အကောင့်ထွက်ရန်",
+  "signOutQuestion": "ဒီအကောင့်ကနေ ထွက်မလား?",
+  "signOutHint": "ဒီ device ထဲက ပွဲများ၊ ထွက်ငွေများနှင့် PIN ကို ဖျက်ပါမည်။ မသိမ်းရသေးသော ပြောင်းလဲမှုများ မရှိအောင် အရင် sync လုပ်ထားပါ။",
+  "readOnlyTitle": "ဖတ်ရုံသာ အခြေအနေ",
+  "readOnlyMessage": "လက်ရှိဒေတာကို ကြည့်နိုင်သော်လည်း သက်တမ်း ပြန်မသက်သွားမချင်း အသစ်ထည့်ခြင်း၊ ပြင်ခြင်းနှင့် sync လုပ်ခြင်း ပိတ်ထားပါသည်။",
+  "subscriptionExpiredBanner": "သက်တမ်း ကုန်သွားပါပြီ။ ဒေတာ အသစ်ထည့်/ပြင်ရန် သက်တမ်းတိုးပါ။",
+  "accountSuspendedBanner": "အကောင့်ကို ပိတ်ထားပါသည်။ Support ကို ဆက်သွယ်ပါ။",
+  "syncRestricted": "သက်တမ်း မသက်ဝင်ပါ — ဖတ်ရုံသာ",
+  "publicLinkUnavailable": "Public အချိန်ဇယား လင့်ရရန် အကောင့်ဝင်ပါ။"
 }

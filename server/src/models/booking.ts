@@ -5,6 +5,7 @@ export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 
 export interface Booking {
   _id: string;
+  ownerId: string;
   teamName: string;
   phone: string | null;
   date: string;
@@ -27,6 +28,7 @@ export type BookingDocument = HydratedDocument<Booking>;
 const bookingSchema = new Schema<Booking>(
   {
     _id: { type: String, required: true },
+    ownerId: { type: String, required: true },
     teamName: { type: String, required: true, trim: true },
     phone: { type: String, default: null },
     date: { type: String, required: true },
@@ -54,15 +56,15 @@ const bookingSchema = new Schema<Booking>(
 );
 
 bookingSchema.index(
-  { date: 1, startTime: 1 },
+  { ownerId: 1, date: 1, startTime: 1 },
   {
     unique: true,
     partialFilterExpression: { status: { $in: ['booked', 'completed'] } },
   },
 );
-bookingSchema.index({ date: 1 });
-bookingSchema.index({ status: 1, date: 1 });
-bookingSchema.index({ updatedAt: 1 });
+bookingSchema.index({ ownerId: 1, date: 1 });
+bookingSchema.index({ ownerId: 1, status: 1, date: 1 });
+bookingSchema.index({ ownerId: 1, updatedAt: 1 });
 
 export const BookingModel =
   (models.Booking as typeof import('mongoose').Model<Booking>) ??

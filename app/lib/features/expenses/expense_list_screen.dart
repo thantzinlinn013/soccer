@@ -11,6 +11,7 @@ import '../../domain/models/expense.dart';
 import '../../providers.dart';
 import 'widgets/delete_expense_dialog.dart';
 import 'widgets/expense_tile.dart';
+import '../sync/widgets/read_only_banner.dart';
 
 class ExpenseListScreen extends ConsumerStatefulWidget {
   const ExpenseListScreen({super.key, this.initialMonth});
@@ -86,14 +87,17 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final l10n = context.l10n;
+    final readOnly = ref.watch(readOnlyProvider);
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.expenseList)),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/expenses/new?date=$_entryDate'),
-        icon: const Icon(Icons.add),
-        label: Text(l10n.newExpense),
-      ),
+      floatingActionButton: readOnly
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => context.push('/expenses/new?date=$_entryDate'),
+              icon: const Icon(Icons.add),
+              label: Text(l10n.newExpense),
+            ),
       body: Column(
         children: [
           Padding(
@@ -161,6 +165,10 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
               ),
             ),
           ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: ReadOnlyBanner(),
+          ),
           const SizedBox(height: 12),
           Expanded(
             child: expensesAsync.isLoading && !expensesAsync.hasValue
@@ -202,7 +210,7 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
                         expense: expense,
                         onTap: () =>
                             context.push('/expenses/${expense.id}/edit'),
-                        onDelete: () => _delete(expense),
+                        onDelete: readOnly ? null : () => _delete(expense),
                       );
                     },
                   ),

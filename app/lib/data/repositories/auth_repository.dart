@@ -12,6 +12,7 @@ import '../../core/security/credential_store.dart';
 import '../../core/security/pin.dart';
 import '../../core/security/recovery_code.dart';
 import '../../domain/models/app_settings.dart';
+import '../../domain/models/owner_profile.dart';
 import '../local/app_database.dart';
 
 class PinValidationException implements Exception {
@@ -29,36 +30,6 @@ class InvalidRecoveryCodeException implements Exception {}
 class InvalidCurrentPinException implements Exception {}
 
 class BiometricUnavailableException implements Exception {}
-
-/// Hashes + timestamps needed to provision/mirror the server copy.
-class CredentialSnapshot {
-  const CredentialSnapshot({
-    required this.pinHash,
-    required this.pinSalt,
-    required this.recoveryCodeHash,
-    required this.recoveryCodeSalt,
-    required this.pinUpdatedAt,
-    required this.recoveryCodeCreatedAt,
-  });
-
-  final String pinHash;
-  final String pinSalt;
-  final String recoveryCodeHash;
-  final String recoveryCodeSalt;
-  final DateTime? pinUpdatedAt;
-  final DateTime? recoveryCodeCreatedAt;
-
-  Map<String, dynamic> toJson(DateTime now) => {
-    'pinHash': pinHash,
-    'pinSalt': pinSalt,
-    'recoveryCodeHash': recoveryCodeHash,
-    'recoveryCodeSalt': recoveryCodeSalt,
-    'pinUpdatedAt': (pinUpdatedAt ?? now).toUtc().toIso8601String(),
-    'recoveryCodeCreatedAt': (recoveryCodeCreatedAt ?? now)
-        .toUtc()
-        .toIso8601String(),
-  };
-}
 
 sealed class UnlockResult {
   const UnlockResult();
@@ -151,24 +122,6 @@ class AuthRepository {
     await _mirrorToSecureStorage(credentials);
 
     return RecoveryCode.format(recoveryCode);
-  }
-
-  /// Reads the current hashes for first-run server provisioning.
-  Future<CredentialSnapshot?> readCredentialsForSync() async {
-    final row = await _row();
-    if (row?.pinHash == null) return null;
-
-    final credentials = await _readCredentials(row!);
-    if (credentials == null) return null;
-
-    return CredentialSnapshot(
-      pinHash: credentials.pinHash,
-      pinSalt: credentials.pinSalt,
-      recoveryCodeHash: credentials.recoveryHash,
-      recoveryCodeSalt: credentials.recoverySalt,
-      pinUpdatedAt: row.pinUpdatedAt,
-      recoveryCodeCreatedAt: row.recoveryCodeCreatedAt,
-    );
   }
 
   Future<UnlockResult> unlock(String pin) async {
@@ -285,6 +238,66 @@ class AuthRepository {
     );
   }
 
+  /// Stores the signed-in owner profile + subscription state locally.
+  Future<void> saveAccountProfile(OwnerProfile profile) async {
+    final now = _clock().toUtc();
+    await _ensureRow();
+    await (_db.update(_db.settings)
+          ..where((table) => table.id.equals(_settingsId)))
+        .write(
+          SettingsCompanion(
+            accountPhone: Value(profile.phone),
+            ownerName: Value(profile.ownerName),
+            fieldName: Value(profile.fieldName),
+            publicId: Value(profile.publicId),
+            subscriptionPlan: Value(profile.plan),
+            subscriptionExpiresAt: Value(profile.planExpiresAt.toUtc()),
+            accessMode: Value(profile.access.value),
+            updatedAt: Value(now),
+          ),
+        );
+  }
+
+  /// Signs out and wipes account-bound local data on this device.
+  ///
+  /// Pending changes that were never synced cannot be recovered, so the UI
+  /// asks the owner to sync first. The UI language is kept.
+  Future<void> signOut() async {
+    final now = _clock().toUtc();
+    await _ensureRow();
+    await _db.transaction(() async {
+      await _db.delete(_db.bookings).go();
+      await _db.delete(_db.expenses).go();
+      await _db.delete(_db.syncOutbox).go();
+      await _db.delete(_db.syncStates).go();
+      await (_db.update(_db.settings)
+            ..where((table) => table.id.equals(_settingsId)))
+          .write(
+            SettingsCompanion(
+              pinHash: const Value(null),
+              pinSalt: const Value(null),
+              pinUpdatedAt: const Value(null),
+              recoveryCodeHash: const Value(null),
+              recoveryCodeSalt: const Value(null),
+              recoveryCodeCreatedAt: const Value(null),
+              biometricEnabled: const Value(false),
+              failedAttempts: const Value(0),
+              lockUntil: const Value(null),
+              ownerPhone: const Value(null),
+              accountPhone: const Value(null),
+              ownerName: const Value(null),
+              fieldName: const Value(null),
+              publicId: const Value(null),
+              subscriptionPlan: const Value(null),
+              subscriptionExpiresAt: const Value(null),
+              accessMode: const Value(null),
+              updatedAt: Value(now),
+            ),
+          );
+    });
+    await _credentials.clear();
+  }
+
   /// Saves the owner contact number and queues it for the public schedule.
   Future<void> setOwnerPhone(String? phone) async {
     final trimmed = phone?.trim();
@@ -317,22 +330,19 @@ class AuthRepository {
     final recoveryCode = RecoveryCode.generate(random: _random);
     final credentials = _newCredentials(newPin, recoveryCode, now);
 
-    await _db.transaction(() async {
-      await _saveRow(
-        row.copyWith(
-          pinHash: Value(credentials.pinHash),
-          pinSalt: Value(credentials.pinSalt),
-          pinUpdatedAt: Value(now),
-          recoveryCodeHash: Value(credentials.recoveryHash),
-          recoveryCodeSalt: Value(credentials.recoverySalt),
-          recoveryCodeCreatedAt: Value(now),
-          failedAttempts: 0,
-          lockUntil: const Value(null),
-          updatedAt: now,
-        ),
-      );
-      await _enqueueCredentials(credentials, now);
-    });
+    await _saveRow(
+      row.copyWith(
+        pinHash: Value(credentials.pinHash),
+        pinSalt: Value(credentials.pinSalt),
+        pinUpdatedAt: Value(now),
+        recoveryCodeHash: Value(credentials.recoveryHash),
+        recoveryCodeSalt: Value(credentials.recoverySalt),
+        recoveryCodeCreatedAt: Value(now),
+        failedAttempts: 0,
+        lockUntil: const Value(null),
+        updatedAt: now,
+      ),
+    );
     await _mirrorToSecureStorage(credentials);
 
     return RecoveryCode.format(recoveryCode);
@@ -404,6 +414,13 @@ class AuthRepository {
       ownerPhone: row.ownerPhone,
       failedAttempts: row.failedAttempts,
       lockUntil: row.lockUntil,
+      accountPhone: row.accountPhone,
+      ownerName: row.ownerName,
+      fieldName: row.fieldName,
+      publicId: row.publicId,
+      subscriptionPlan: row.subscriptionPlan,
+      subscriptionExpiresAt: row.subscriptionExpiresAt,
+      accessMode: row.accessMode,
     );
   }
 
@@ -447,34 +464,6 @@ class AuthRepository {
             entityId: _settingsId,
             op: 'update',
             payload: jsonEncode(changes),
-            createdAt: now,
-          ),
-        );
-  }
-
-  /// Queues the new bcrypt hashes (never the raw PIN/code) so the server
-  /// copy can be updated on the next online sync.
-  Future<void> _enqueueCredentials(
-    PinCredentials credentials,
-    DateTime now,
-  ) {
-    return _db
-        .into(_db.syncOutbox)
-        .insert(
-          SyncOutboxCompanion.insert(
-            entity: 'credentials',
-            entityId: _settingsId,
-            op: 'update',
-            payload: jsonEncode({
-              'pinHash': credentials.pinHash,
-              'pinSalt': credentials.pinSalt,
-              'recoveryCodeHash': credentials.recoveryHash,
-              'recoveryCodeSalt': credentials.recoverySalt,
-              'pinUpdatedAt': now.toUtc().toIso8601String(),
-              'recoveryCodeCreatedAt': credentials.recoveryCreatedAt
-                  .toUtc()
-                  .toIso8601String(),
-            }),
             createdAt: now,
           ),
         );

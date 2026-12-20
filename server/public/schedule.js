@@ -1,7 +1,11 @@
 (function () {
   'use strict';
 
-  var API = '/api/v1/public/schedule';
+  var pathParts = window.location.pathname.split('/').filter(Boolean);
+  var publicId = pathParts[0] === 'schedule' && pathParts[1] ? decodeURIComponent(pathParts[1]) : null;
+  var API = publicId
+    ? '/api/v1/public/schedule/' + encodeURIComponent(publicId)
+    : null;
   var REFRESH_MS = 60000;
   var STORAGE_KEY = 'sfl.public.lang';
 
@@ -84,7 +88,7 @@
       var key = elements[i].getAttribute('data-i18n');
       if (COPY[lang][key]) elements[i].textContent = COPY[lang][key];
     }
-    document.title = t('title');
+    document.title = (lastData && lastData.fieldName ? lastData.fieldName + ' — ' : '') + t('title');
     nodes.lang.textContent = lang === 'my' ? 'EN' : 'မြန်မာ';
   }
 
@@ -217,6 +221,10 @@
   }
 
   async function load(date) {
+    if (!API) {
+      stateMessage(t('error'), false);
+      return;
+    }
     stateMessage(t('loading'), false);
     try {
       var url = API + (date ? '?date=' + encodeURIComponent(date) : '');
@@ -230,6 +238,8 @@
       renderDates();
       renderSlots(data);
       renderPhone();
+      document.title =
+        (data.fieldName ? data.fieldName + ' — ' : '') + t('title');
     } catch (_) {
       stateMessage(t('error'), true);
     }

@@ -93,6 +93,12 @@ final settingsProvider = StreamProvider<AppSettings>((ref) {
   return ref.watch(authRepositoryProvider).watchSettings();
 });
 
+/// True when the account is expired or suspended (view-only mode).
+final readOnlyProvider = Provider<bool>((ref) {
+  final settings = ref.watch(settingsProvider).value;
+  return settings?.isReadOnly ?? false;
+});
+
 /// Active UI language (`my` | `en`). Defaults to Myanmar on first launch.
 final languageProvider = Provider<String>((ref) {
   final language = ref.watch(settingsProvider).value?.language;

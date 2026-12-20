@@ -8,6 +8,10 @@ import 'package:soccer/core/security/pin.dart';
 import 'package:soccer/core/security/recovery_code.dart';
 import 'package:soccer/data/local/app_database.dart';
 import 'package:soccer/data/repositories/auth_repository.dart';
+import 'package:soccer/data/repositories/booking_repository.dart';
+import 'package:soccer/domain/models/booking_input.dart';
+import 'package:soccer/domain/models/owner_profile.dart';
+import '../helpers/fake_sync_api.dart';
 
 class _FlakyCredentialStore implements CredentialStore {
   PinCredentials? _stored;
@@ -252,5 +256,55 @@ void main() {
     final latest = (await database.select(database.syncOutbox).get())
         .lastWhere((row) => row.entity == 'settings');
     expect(jsonDecode(latest.payload), {'ownerPhone': null});
+  });
+
+  test('account profile is stored locally and clears on sign out', () async {
+    await repository.setupPin('123456');
+    await repository.setLanguage('en');
+    await repository.saveAccountProfile(
+      testProfile(
+        ownerName: 'Ko Aung',
+        fieldName: 'Aung Field',
+        publicId: 'abcd123456',
+        phone: '09222222222',
+        plan: 'monthly',
+        access: OwnerAccess.expired,
+        planExpiresAt: DateTime.utc(2030, 1, 1),
+      ),
+    );
+
+    var settings = await repository.getSettings();
+    expect(settings.hasAccount, isTrue);
+    expect(settings.ownerName, 'Ko Aung');
+    expect(settings.fieldName, 'Aung Field');
+    expect(settings.publicId, 'abcd123456');
+    expect(settings.subscriptionPlan, 'monthly');
+    expect(settings.accessMode, 'expired');
+    expect(settings.isReadOnly, isTrue);
+
+    final booking = await BookingRepository(
+      database,
+      clock: () => now,
+    ).createBooking(
+      const BookingInput(
+        teamName: 'Team FC',
+        date: '2026-12-20',
+        startTime: '19:00',
+        endTime: '20:00',
+        price: 30000,
+      ),
+    );
+    expect(booking.id, isNotEmpty);
+
+    await repository.signOut();
+
+    settings = await repository.getSettings();
+    expect(settings.hasAccount, isFalse);
+    expect(settings.pinConfigured, isFalse);
+    expect(settings.ownerName, isNull);
+    expect(settings.accessMode, isNull);
+    expect(settings.language, 'en');
+    expect(await database.select(database.bookings).get(), isEmpty);
+    expect(await database.select(database.syncOutbox).get(), isEmpty);
   });
 }

@@ -5,7 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../providers.dart';
 
-enum AuthStatus { loading, needsSetup, awaitingRecoveryAck, locked, unlocked }
+enum AuthStatus {
+  loading,
+  needsAccount,
+  needsSetup,
+  awaitingRecoveryAck,
+  locked,
+  unlocked,
+}
 
 class BiometricAuthFailedException implements Exception {}
 
@@ -71,7 +78,9 @@ class AuthController extends Notifier<AuthState> {
       final settings = await _repository.getSettings();
       final biometricAvailable = await _repository.isBiometricAvailable();
       state = AuthState(
-        status: settings.pinConfigured
+        status: !settings.hasAccount
+            ? AuthStatus.needsAccount
+            : settings.pinConfigured
             ? AuthStatus.locked
             : AuthStatus.needsSetup,
         lockUntil: settings.lockUntil,
@@ -79,8 +88,67 @@ class AuthController extends Notifier<AuthState> {
         biometricEnabled: settings.biometricEnabled,
       );
     } catch (_) {
-      state = const AuthState(status: AuthStatus.needsSetup);
+      state = const AuthState(status: AuthStatus.needsAccount);
     }
+  }
+
+  /// Creates a platform account (7-day trial) and links this device.
+  Future<void> register({
+    required String ownerName,
+    required String fieldName,
+    required String phone,
+    required String password,
+  }) async {
+    final profile = await ref
+        .read(syncApiProvider)
+        .register(
+          ownerName: ownerName,
+          fieldName: fieldName,
+          phone: phone,
+          password: password,
+        );
+    await _repository.saveAccountProfile(profile);
+    await _afterAccountLinked();
+  }
+
+  Future<void> login({required String phone, required String password}) async {
+    final profile = await ref
+        .read(syncApiProvider)
+        .login(phone: phone, password: password);
+    await _repository.saveAccountProfile(profile);
+    await _afterAccountLinked();
+  }
+
+  Future<void> _afterAccountLinked() async {
+    final settings = await _repository.getSettings();
+    state = state.copyWith(
+      status: settings.pinConfigured ? AuthStatus.locked : AuthStatus.needsSetup,
+      recoveryCode: null,
+      remainingAttempts: null,
+      lockUntil: settings.lockUntil,
+      biometricEnabled: settings.biometricEnabled,
+    );
+  }
+
+  /// Unlinks the account, clears account-bound local data and returns to the
+  /// welcome/login screen.
+  Future<void> signOut() async {
+    try {
+      await ref
+          .read(syncApiProvider)
+          .logout()
+          .timeout(const Duration(seconds: 3));
+    } catch (_) {
+      // Signing out must still work offline or when the token is revoked.
+    }
+    await ref.read(tokenStoreProvider).clear();
+    await _repository.signOut();
+    ref.read(syncControllerProvider.notifier).reset();
+    state = AuthState(
+      status: AuthStatus.needsAccount,
+      biometricAvailable: state.biometricAvailable,
+      biometricEnabled: false,
+    );
   }
 
   /// Creates the PIN and moves to the one-time recovery-code screen.
@@ -92,7 +160,6 @@ class AuthController extends Notifier<AuthState> {
       recoveryCode: recoveryCode,
       biometricEnabled: settings.biometricEnabled,
     );
-    unawaited(_connectSync(pin));
   }
 
   void acknowledgeRecoveryCode() {
@@ -102,6 +169,7 @@ class AuthController extends Notifier<AuthState> {
       remainingAttempts: null,
       lockUntil: null,
     );
+    unawaited(_connectSync());
   }
 
   Future<UnlockResult> unlock(String pin) async {
@@ -114,7 +182,7 @@ class AuthController extends Notifier<AuthState> {
           remainingAttempts: null,
           lockUntil: null,
         );
-        unawaited(_connectSync(pin));
+        unawaited(_connectSync());
       case UnlockWrongPin(:final remainingAttempts):
         state = state.copyWith(
           remainingAttempts: remainingAttempts,
@@ -139,7 +207,7 @@ class AuthController extends Notifier<AuthState> {
         remainingAttempts: null,
         lockUntil: null,
       );
-      unawaited(ref.read(syncControllerProvider.notifier).syncNow());
+      unawaited(_connectSync());
     }
     return authenticated;
   }
@@ -159,7 +227,6 @@ class AuthController extends Notifier<AuthState> {
       remainingAttempts: null,
       lockUntil: null,
     );
-    unawaited(_connectSync(newPin));
     return newCode;
   }
 
@@ -178,7 +245,6 @@ class AuthController extends Notifier<AuthState> {
       remainingAttempts: null,
       lockUntil: null,
     );
-    unawaited(_connectSync(newPin));
     return newCode;
   }
 
@@ -204,15 +270,13 @@ class AuthController extends Notifier<AuthState> {
       _repository.setOwnerPhone(phone);
 
   void lock() {
-    if (!state.biometricAvailable && state.status == AuthStatus.needsSetup) {
-      return;
-    }
+    if (state.status != AuthStatus.unlocked) return;
     state = state.copyWith(status: AuthStatus.locked);
   }
 
-  Future<void> _connectSync(String pin) async {
+  Future<void> _connectSync() async {
     try {
-      await ref.read(syncControllerProvider.notifier).connect(pin);
+      await ref.read(syncControllerProvider.notifier).connect();
     } catch (_) {
       // Sync is best-effort; the local app keeps working offline.
     }

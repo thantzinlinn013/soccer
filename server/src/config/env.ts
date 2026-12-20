@@ -6,7 +6,8 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
   MONGODB_URI: z.string().min(1).optional(),
   JWT_SECRET: z.string().min(32).optional(),
-  SETUP_TOKEN: z.string().min(1).optional(),
+  ADMIN_USERNAME: z.string().min(1).default('admin'),
+  ADMIN_PASSWORD: z.string().min(8).optional(),
   TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(180),
   BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(10),
   AUTH_RATE_LIMIT: z.coerce.number().int().positive().default(30),
@@ -24,4 +25,12 @@ export function jwtSecret(): string {
     throw new Error('JWT_SECRET (min 32 chars) is required in production');
   }
   return 'dev-only-soccer-secret-change-before-deploy';
+}
+
+export function adminPassword(): string {
+  if (env.ADMIN_PASSWORD) return env.ADMIN_PASSWORD;
+  if (env.NODE_ENV === 'production') {
+    throw new Error('ADMIN_PASSWORD (min 8 chars) is required in production');
+  }
+  return 'admin-dev-password';
 }

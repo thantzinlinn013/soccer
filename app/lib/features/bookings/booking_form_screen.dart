@@ -13,6 +13,7 @@ import '../../domain/models/booking_status.dart';
 import '../../data/repositories/booking_repository.dart';
 import '../../providers.dart';
 import 'widgets/status_chip.dart';
+import '../sync/widgets/read_only_banner.dart';
 
 class BookingFormScreen extends ConsumerStatefulWidget {
   const BookingFormScreen({
@@ -303,6 +304,7 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
     final l10n = context.l10n;
     final dayBookings =
         ref.watch(dayBookingsProvider(_date)).value ?? const <Booking>[];
+    final readOnly = ref.watch(readOnlyProvider);
     final takenSlots = <String>{
       for (final other in dayBookings)
         if (other.id != booking?.id && other.status.blocksSlot) other.startTime,
@@ -321,6 +323,7 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
                 children: [
+                  const ReadOnlyBanner(),
                   if (booking != null) ...[
                     Container(
                       padding: const EdgeInsets.all(12),
@@ -345,6 +348,7 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
                   ],
                   TextFormField(
                     controller: _teamController,
+                    enabled: !readOnly,
                     textInputAction: TextInputAction.next,
                     decoration: InputDecoration(labelText: l10n.teamName),
                     validator: (value) {
@@ -357,6 +361,7 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _phoneController,
+                    enabled: !readOnly,
                     keyboardType: TextInputType.phone,
                     textInputAction: TextInputAction.next,
                     decoration: InputDecoration(labelText: l10n.phone),
@@ -372,7 +377,8 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
                   TextFormField(
                     controller: _dateController,
                     readOnly: true,
-                    onTap: _pickDate,
+                    enabled: !readOnly,
+                    onTap: readOnly ? null : _pickDate,
                     decoration: InputDecoration(
                       labelText: l10n.date,
                       suffixIcon: const Icon(Icons.calendar_today),
@@ -381,6 +387,7 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     initialValue: _startTime,
+                    disabledHint: Text(_startTime),
                     decoration: InputDecoration(labelText: l10n.startTime),
                     items: _slotOptions.map((slot) {
                       final taken = takenSlots.contains(slot);
@@ -401,10 +408,12 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
                       }
                       return null;
                     },
-                    onChanged: (value) {
-                      if (value == null) return;
-                      setState(() => _startTime = value);
-                    },
+                    onChanged: readOnly
+                        ? null
+                        : (value) {
+                            if (value == null) return;
+                            setState(() => _startTime = value);
+                          },
                   ),
                   const SizedBox(height: 12),
                   InputDecorator(
@@ -414,6 +423,7 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _priceController,
+                    enabled: !readOnly,
                     keyboardType: TextInputType.number,
                     textInputAction: TextInputAction.next,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -428,6 +438,7 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _depositController,
+                    enabled: !readOnly,
                     keyboardType: TextInputType.number,
                     textInputAction: TextInputAction.next,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -447,24 +458,28 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _noteController,
+                    enabled: !readOnly,
                     maxLines: 3,
                     decoration: InputDecoration(
                       labelText: l10n.note,
                       alignLabelWithHint: true,
                     ),
                   ),
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    onPressed: _saving ? null : _save,
-                    child: _saving
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(l10n.save),
-                  ),
-                  if (booking != null &&
+                  if (!readOnly) ...[
+                    const SizedBox(height: 24),
+                    FilledButton(
+                      onPressed: _saving ? null : _save,
+                      child: _saving
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(l10n.save),
+                    ),
+                  ],
+                  if (!readOnly &&
+                      booking != null &&
                       booking.status != BookingStatus.cancelled) ...[
                     const SizedBox(height: 12),
                     OutlinedButton.icon(

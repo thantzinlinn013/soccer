@@ -11,12 +11,12 @@ class ExpenseTile extends StatelessWidget {
     super.key,
     required this.expense,
     required this.onTap,
-    required this.onDelete,
+    this.onDelete,
   });
 
   final Expense expense;
   final VoidCallback onTap;
-  final VoidCallback onDelete;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -54,11 +54,12 @@ class ExpenseTile extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            IconButton(
-              tooltip: l10n.deleteExpense,
-              onPressed: onDelete,
-              icon: Icon(Icons.delete_outline, color: scheme.error),
-            ),
+            if (onDelete != null)
+              IconButton(
+                tooltip: l10n.deleteExpense,
+                onPressed: onDelete,
+                icon: Icon(Icons.delete_outline, color: scheme.error),
+              ),
           ],
         ),
       ),

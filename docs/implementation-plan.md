@@ -1,7 +1,7 @@
 # Implementation Plan — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** မူကြမ်း (Draft v0.6)
-> **Last updated:** 2026-12-16
+> **Status:** မူကြမ်း (Draft v0.7 — Phase 10 SaaS)
+> **Last updated:** 2026-12-20
 > **အခြေခံ docs:** `README.md`, `docs/requirements.md`, `docs/data-model.md`, `docs/security.md`, `docs/api.md`, `docs/ui-flow.md`
 > **မှတ်ချက်:** ဒီ doc က အစီအစဉ်ပဲ ဖြစ်တယ်။ Code ကို သုံးစွဲသူ ခွင့်ပြုမှသာ ရေးမည်။
 
@@ -17,10 +17,11 @@
 | Phase 3 — Reports | ✅ နေ့/လ/နှစ် report + tests (49 pass) |
 | Phase 4 — PIN + i18n | ✅ PIN/setup/unlock/recovery/biometric + ARB `my`/`en` (71 tests) |
 | Phase 5 — Backend API | ✅ auth/settings/bookings/expenses/reports + 32 tests |
-| Phase 6 — Sync | ✅ outbox + push/pull + credential mirror (server 42 tests, app 91 tests) |
+| Phase 6 — Sync | ✅ outbox + push/pull (credential mirror ကို Phase 10 မှာ ဖယ်) |
 | Phase 7 — Polish & QA | ✅ error/empty states, slot picker, i18n+edge tests (app 110 tests) |
 | Phase 8 — Release | 🟡 package id/signing/Docker/CI + emulator sync QA ပြီး (real device/store/backup ကျန်) |
-| Phase 9 — Public schedule | ✅ auth မလို `/schedule` web page + public API + owner phone sync (server 47 / app 113 tests) |
+| Phase 9 — Public schedule | ✅ auth မလို `/schedule` web page + public API + owner phone sync |
+| Phase 10 — Multi-tenant SaaS | ✅ owner accounts/trial, manual payment + admin panel, read-only mode, per-owner `/schedule/:publicId` (server 54 / app 122 tests) |
 
 ---
 
@@ -30,7 +31,7 @@
 2. **Vertical slice** — တစ် phase ပြီးတိုင်း အသုံးပြုလို့ရတဲ့ အပိုင်းတစ်ခု ရရမည်။
 3. **Docs က source of truth** — ကွဲလွဲရင် doc ကို အရင် update လုပ်၊ ပြီးမှ code။
 4. **Test နဲ့အတူ** — phase တစ်ခုချင်းစီမှာ unit/integration test ပါရမည်။
-5. **Single user** — auth/permission ကို ရိုးရှင်းထားမည် (roles မလို)။
+5. **Tenant-scoped simplicity** — owner တစ်ဦးစီ data သီးသန့် (`ownerId`); roles ၂ မျိုးသာ (owner/admin)။
 
 ---
 
@@ -234,6 +235,8 @@ soccer/
 > Dev-only `npm audit` (19 moderate) က jest 29 → glob ကြောင့် ဖြစ်ပြီး production bundle မပါ။
 > jest 30 upgrade ကို သီးသန့် maintenance အလုပ်အဖြစ် ချန်ထားသည် (လက်ရှိ test အားလုံး pass)။
 
+> **Phase 10 update:** PIN/recovery/lockout ကို server မှ ဖယ်၍ device-local သာ; auth ကို owner phone/password + admin env creds ဖြစ်သည်။
+>
 > **ပြီး:** MongoDB Atlas cluster + `MONGODB_URI` ချိတ်ဆက်ပြီး (`npm run db:check`၊ 2026-12-15)၊ local server smoke test အောင်မြင်။ **ကျန်:** production deploy host။
 > Test မှာ `mongodb-memory-server` သုံးထားသည်။
 
@@ -250,7 +253,7 @@ soccer/
 - [x] Soft delete tombstone sync (`op: delete`, `deletedAt`)
 - [x] Sync status UI (home banner + settings tile; pending/syncing/synced/offline/error)
 - [x] Server expired-booking auto-complete (pull/get/report ဖတ်ချိန်)
-- [x] Offline PIN/recovery change → credential outbox → `POST /auth/credentials` mirror
+- [x] Offline PIN/recovery change → credential outbox → `POST /auth/credentials` mirror (Phase 10 တွင် PIN/recovery ကို device-local ပြောင်း၍ ဖယ်ပြီး)
 - [x] SyncState table (deviceId, lastSyncedAt, lastError) + migration v3
 - [x] Scenario tests:
   - offline create → online push
@@ -353,6 +356,35 @@ soccer/
 
 **Security note:** public page/API က read-only ဖြစ်ပြီး ကွင်းပိုင်ရှင် ဖုန်းနံပါတ်နဲ့ free/busy interval ပဲ ပြသည်။ Customer က booking create/edit/cancel လုပ်လို့ မရ။
 
+
+---
+
+### Phase 10 — Multi-tenant SaaS (Owner accounts, Billing, Admin panel) (ခန့်မှန်း ၇–၁၀ ရက်) — ✅ code + tests
+
+**ပန်းတိုင်:** Server တစ်ခုတည်း၊ app တစ်ခုတည်းနဲ့ ကွင်းပိုင်ရှင် အများအပြား သုံးနိုင်ပြီး manual payment/billing ကို web admin panel ကနေ စီမံနိုင်ရန်။
+
+- [x] Server models: `Owner` (`_id` uuid, unique normalized phone, bcrypt passwordHash, ownerName, fieldName, unique 10-hex publicId, status active/suspended, plan trial/monthly/yearly, planExpiresAt); `Settings._id = ownerId` (PIN/lockout ဖယ်); `Booking`/`Expense.ownerId` + owner-scoped indexes; `Payment`; `PlatformSettings` singleton
+- [x] Subscription helpers: `TRIAL_DAYS=7`, `MONTHLY_DAYS=30`, `YEARLY_DAYS=365`; `ownerAccess` (`active`/`expired`/`suspended`); `extendOwnerPlan` from `max(now, currentExpiry)`
+- [x] Server auth: `POST /auth/register|login|refresh|logout`; `/account/me`, `GET/POST /account/payments`; JWT roles `owner`/`admin`; old `/auth/setup`, PIN login/recovery/change-pin/credentials, server lockout, `services/lockout.ts` ဖယ်
+- [x] Write guard `requireActiveSubscription`: settings PATCH, bookings create/update/complete/cancel, expenses create/update/delete, sync push → 403 `SUBSCRIPTION_EXPIRED`/`ACCOUNT_SUSPENDED` with `{access, planExpiresAt}`; reads ဆက်
+- [x] Tenant isolation: all queries/mutations filter JWT `ownerId`; cross-tenant id → 404; sync foreign id → `FORBIDDEN`; booking partial unique index `{ownerId,date,startTime}`
+- [x] Payments: amount derived from platform pricing; `PRICING_NOT_SET` (409); admin approve (extend + mark approved) / reject; repeat review → `PAYMENT_ALREADY_REVIEWED` (409)
+- [x] Admin API: `POST /admin/login|logout`, owners list/search/filter/page/get/patch/extend, payments list/approve/reject, platform-settings get/put; env `ADMIN_USERNAME`/`ADMIN_PASSWORD` (prod ≥ ၈ လုံး)
+- [x] Admin web panel: `server/admin/index.html|admin.css|admin.js` — English UI, `/admin`, CSP-safe local assets, `sessionStorage` token `sfl.admin.token`
+- [x] Public: `GET /public/platform`; `GET /public/schedule/:publicId`; `/schedule/:publicId` page (fieldName title, legacy `/schedule` still serves); `/` → `/admin`
+- [x] Flutter: account gate (`needsAccount`) → register/login → PIN Setup/Recovery (local) → Home; legacy install → account gate → unlock; sign-out clears local data/outbox/syncState/profile + resets PIN/recovery/biometric/token
+- [x] Flutter DB schema v5: settings profile columns (`accountPhone`, `ownerName`, `fieldName`, `publicId`, `subscriptionPlan`, `subscriptionExpiresAt`, `accessMode`); migration deletes old `credentials` outbox rows; `AppSettings.isReadOnly/isExpired/isSuspended/hasAccount`
+- [x] Flutter sync: `SyncEngine.syncNow` fetch profile → active push settings/pending + pull; inactive → `restricted` skip; write-guard errors map to `restricted`; `SyncStatus.restricted`
+- [x] Flutter UI: `BillingScreen` (`/billing`) plan/price/transfer info/payment form/history/pricing-not-set notice; Settings Account/Subscription/Billing/sign-out/public link; `ReadOnlyBanner` + FAB/edit/save/complete/cancel/delete/ownerPhone/day-free-slot taps/forms disabled; `AppConfig.publicScheduleUrlFor(publicId)`; ARB my/en keys
+- [x] Tests: server auth/tenant/admin/sync/public suites 54 pass; Flutter 122 pass (account/auth/screens/sync engine/status/repository/API)
+- [x] Docs: requirements/data-model/api/ui-flow/security/implementation-plan/release/README updated for Phase 10
+- [ ] Production public HTTPS deploy (per-owner links, admin panel)
+- [ ] Real device QA for account flow, read-only banner, Billing, sign-out; release build/keystore/store
+
+**မှတ်ချက်:** PIN/recovery/lockout သည် ယခု device-local သာ။ Owner phone/fieldName/publicId ကို `/account/me` ကနေ fetch; payment/pricing info ကို `/public/platform` ကနေ fetch။ Admin panel ကို server နဲ့အတူ static serve လုပ်သည် (`server/admin`, Dockerfile `COPY admin ./admin`)။
+
+---
+
 ---
 
 ## 6. Estimate Summary
@@ -369,7 +401,8 @@ soccer/
 | 7 — Polish & QA | ၃–၅ |
 | 8 — Testing & release | ၅–၇ |
 | 9 — Public schedule (view-only) | ၂–၃ |
-| **စုစုပေါင်း** | **၄၁–၅၆ ရက် (≈ ၈–၁၁ ပတ်)** |
+| 10 — Multi-tenant SaaS + admin panel | ၇–၁၀ |
+| **စုစုပေါင်း** | **၄၈–၆၆ ရက် (≈ ၁၀–၁၃ ပတ်)** |
 
 > တစ်ဦးတည်း full-time လုပ်ရင် ခန့်မှန်း။ Part-time ဆိုရင် ပိုကြာမည်။ Estimate က အကြမ်းဖျဉ်းပဲ။
 
@@ -380,14 +413,19 @@ soccer/
 ```
 User action
    ▼
-UI → local SQLite (ချက်ချင်း ရေး)
+UI — read-only (expired/suspended) ဆို ပိတ်
+   ▼
+Local SQLite (ချက်ချင်း ရေး)
    ▼
 Outbox ထဲ operation ထည့်
    ▼
 Online ရှိ? ── မရှိ → စောင့် (pending)
    │ ရှိ
    ▼
-Push (batch) → Server က apply
+GET /account/me → profile/access local မှာ သိမ်း
+   ├── access != active → restricted (push/pull မလုပ်; ကြည့်ရုံသာ)
+   ▼ active
+Push (batch, ownerId + active subscription) → Server က apply
    ▼
 Pull (since lastSync) → local ကို update
    ▼
@@ -398,6 +436,8 @@ Synced
 - **Cloud:** backup + multi-device အနာဂတ်အတွက်
 - **Reports:** local မှာ တွက် (offline အတွက်)
 - **Auto-complete:** app open / sync မတိုင်မီ local မှာ status ပြောင်း
+- **Tenant:** Server query အားလုံး JWT `ownerId`; sync conflict = LWW + `FORBIDDEN` for foreign ids
+- **PIN/recovery:** device-local သာ — sync မလုပ်
 
 ---
 
@@ -406,9 +446,9 @@ Synced
 | အဆင့် | ဘာစစ်မလဲ |
 | ----- | -------- |
 | Unit (server) | validation, report aggregation, auth |
-| Integration (server) | API + DB (in-memory), overlap 409, soft delete |
+| Integration (server) | API + DB (in-memory), overlap 409, soft delete, tenant isolation, admin/payment/subscription guard |
 | Unit (app) | validators, formatters, report logic, sync queue |
-| Widget (app) | forms, reports, PIN screens |
+| Widget (app) | forms, reports, PIN/account screens, billing/read-only states |
 | Integration (app) | booking → report flow, offline → sync |
 | Manual | real device, offline/online, language, PIN recovery |
 
@@ -427,6 +467,11 @@ Synced
 | Biometric | unlock + fallback |
 | Language switch | UI အားလုံး ပြောင်း |
 | Token expire | auto refresh |
+| Register/Login | phone/password, ၇ ရက် trial, `PHONE_TAKEN`/`INVALID_CREDENTIALS` |
+| Read-only (expired/suspended) | reads OK; writes 403; UI disabled; renew ပြီး ပြန်သုံး |
+| Manual payment | pricing-not-set block; submit → admin approve/reject → expiry မှန် |
+| Sign out | local data/PIN/token cleared; language stays |
+| Public per-owner link | `/schedule/:publicId` only သက်ဆိုင်ရာ slots + owner phone |
 
 ---
 
@@ -435,7 +480,7 @@ Synced
 | အပိုင်း | လိုအပ်ချက် |
 | ------ | ---------- |
 | MongoDB Atlas | dev/prod cluster (သို့) dev = local Mongo |
-| Server env | `MONGODB_URI`, `JWT_SECRET`, `PORT`, `SETUP_TOKEN` (optional) |
+| Server env | `MONGODB_URI`, `JWT_SECRET`, `PORT`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` (prod ≥ ၈ လုံး), `TOKEN_TTL_DAYS=180`, `AUTH_RATE_LIMIT=30` |
 | App config | API base URL (dev/prod) — dart-define |
 | Secrets | repo ထဲ မထည့်၊ CI secrets |
 | HTTPS | production မှာ မဖြစ်မနေ |
@@ -455,13 +500,15 @@ Synced
 | Slot ထပ် (race) | booking နှစ်ခု | local check + server unique partial index |
 | Timezone မှား | report မှား | MMT fixed +6:30၊ date string သိမ်း |
 | App uninstall | local data ပျက် | sync ကို အမြဲဖွင့်၊ ပထမ sync မပြီးမချင်း သတိပေး |
-| Setup endpoint အလွဲသုံး | account takeover | deploy ပြီးချင်း setup၊ optional setup token |
+| Manual payment approve မှား | သက်တမ်း မမှန် | admin reviewNote + audit fields; approve/reject တစ်ခါပဲ (409) |
+| Admin password ပေါ့ | platform takeover | prod ≥ ၈ လုံး random, rotate, rate limit, HTTPS |
+| Cross-tenant data leak | data breach | ownerId scope + tests; cross-tenant 404 / `FORBIDDEN` |
 
 ---
 
 ## 11. Definition of Done (MVP)
 
-- [ ] User story US-01 → US-10 အားလုံး ပြည့်မီ
+- [ ] User story US-01 → US-15 အားလုံး ပြည့်မီ
 - [ ] Offline မှာ အဓိက flow အားလုံး အလုပ်လုပ်
 - [ ] Sync မှာ data မပျောက်/မထပ်
 - [ ] PIN + recovery + biometric အလုပ်လုပ်
@@ -476,13 +523,16 @@ Synced
 
 - [ ] Atlas prod cluster + backup
 - [ ] Server deploy + HTTPS + env secrets
-- [ ] First-run setup ပြီး
+- [ ] Admin username/password env သတ်မှတ် + `/admin` login စမ်း
+- [ ] Platform pricing/payment info admin panel မှ ထည့်
+- [ ] Per-owner public link `/schedule/:publicId` စမ်း
 - [ ] App signing (Android keystore / iOS)
 - [ ] Version + build number
 - [ ] Privacy/data note (local storage + cloud sync)
 - [ ] Offline/online final test
 - [ ] PIN recovery final test
 - [ ] Backup/restore အခြေအနေ စစ်
+- [ ] Expired/suspended read-only + renew flow စမ်း
 
 ---
 
@@ -490,7 +540,10 @@ Synced
 
 - Email/SMS OTP
 - Report export (PDF/Excel)
-- Multi-field / multi-user
+- Per-owner multi-field (ကွင်းအများအပြား)
+- Automatic payment gateway integration
+- Admin roles/permissions အများအပြား
+- Password reset / OTP
 - Reminder notification
 - Charts
 - Local DB encryption
@@ -500,9 +553,9 @@ Synced
 
 ## 14. Next Step
 
-1. **Deploy server (public HTTPS):** Render/Railway/VPS ပေါ် Dockerfile နဲ့ တင်၊ `MONGODB_URI`/`JWT_SECRET` ထည့် → customer link `https://<host>/schedule` ရမည်။ App ကို `--dart-define=API_BASE_URL=https://<host>/api/v1` (နဲ့ optional `PUBLIC_BASE_URL`) နဲ့ build
-2. **Owner phone:** App Settings → Public page → ဖုန်းနံပါတ်ထည့် → sync → browser မှာ `/schedule` စမ်း
-3. **Keystore:** `keytool` နဲ့ release keystore ဖန်တီးပြီး `app/android/key.properties` ဖြည့် (`docs/release.md` §2)
-4. **Device QA:** emulator rows ပြီး။ ကျန် real device ⏳ rows — iOS (Xcode လိုအပ်)၊ biometric, PIN recovery, conflict, Keystore/Keychain
-5. **Store:** AAB upload + iOS archive (store account လိုအပ်)၊ release notes ထုတ်
-6. Commit/push → GitHub Actions CI ပထမဆုံး run စစ်
+1. **Commit/push Phase 10** → GitHub Actions CI (server lint/typecheck/test/build + Docker; app analyze/test/apk) စစ်။
+2. **Deploy server (public HTTPS):** Render/Railway/VPS ပေါ် Dockerfile နဲ့ တင်၊ `MONGODB_URI`/`JWT_SECRET`/`ADMIN_USERNAME`/`ADMIN_PASSWORD` ထည့် → `https://<host>/admin` နဲ့ `/schedule/:publicId` ရမည်။
+3. **Admin setup:** `/admin` login → Pricing & payment info (monthly/yearly, KBZPay/WavePay/bank, instructions) ထည့်။
+4. **App build:** `--dart-define=API_BASE_URL=https://<host>/api/v1` (optional `PUBLIC_BASE_URL`) ဖြင့် build။
+5. **Keystore + real device QA:** release keystore ဖန်တီး၊ register/login → PIN setup → booking sync → billing submit → admin approve → expiry တိုး → sign out → login ပြန် → expired/suspended read-only စမ်း။
+6. **Store:** AAB upload + iOS archive၊ release notes ထုတ်။

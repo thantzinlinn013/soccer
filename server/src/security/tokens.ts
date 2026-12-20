@@ -4,10 +4,14 @@ import { env, jwtSecret } from '../config/env';
 import { ApiError } from '../errors';
 import { RevokedToken } from '../models/revokedToken';
 
-export const OWNER_SUBJECT = 'owner';
+export const TOKEN_ROLES = ['owner', 'admin'] as const;
+export type TokenRole = (typeof TOKEN_ROLES)[number];
+
+export const ADMIN_SUBJECT = 'admin';
 
 export interface AccessTokenPayload extends JwtPayload {
   sub: string;
+  role: TokenRole;
   jti: string;
   exp: number;
 }
@@ -17,9 +21,9 @@ export interface IssuedToken {
   expiresAt: string;
 }
 
-export function issueToken(): IssuedToken {
-  const token = jwt.sign({}, jwtSecret(), {
-    subject: OWNER_SUBJECT,
+export function issueToken(subject: string, role: TokenRole): IssuedToken {
+  const token = jwt.sign({ role }, jwtSecret(), {
+    subject,
     jwtid: randomUUID(),
     expiresIn: env.TOKEN_TTL_DAYS * 24 * 60 * 60,
   });
@@ -43,7 +47,8 @@ export async function verifyToken(token: string): Promise<AccessTokenPayload> {
 
   if (
     typeof payload === 'string' ||
-    payload.sub !== OWNER_SUBJECT ||
+    typeof payload.sub !== 'string' ||
+    (payload.role !== 'owner' && payload.role !== 'admin') ||
     typeof payload.jti !== 'string' ||
     typeof payload.exp !== 'number'
   ) {

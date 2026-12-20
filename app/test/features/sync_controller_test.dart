@@ -13,7 +13,9 @@ import 'package:soccer/data/repositories/booking_repository.dart';
 import 'package:soccer/data/sync/sync_engine.dart';
 import 'package:soccer/domain/models/booking_input.dart';
 import 'package:soccer/features/sync/sync_controller.dart';
+import 'package:soccer/domain/models/owner_profile.dart';
 import 'package:soccer/providers.dart';
+import '../helpers/fake_sync_api.dart';
 
 void main() {
   late AppDatabase database;
@@ -119,80 +121,25 @@ void main() {
     final c = container(online: false);
     final sync = c.read(syncControllerProvider.notifier);
 
-    await sync.connect('123456');
+    await sync.connect();
 
     final state = c.read(syncControllerProvider);
     expect(state.status, SyncStatus.offline);
-    expect(api.setupCalls, 0);
-    expect(api.loginCalls, 0);
+    expect(api.fetchProfileCalls, 0);
+    expect(api.pushes, isEmpty);
   });
-}
 
-class FakeSyncApi implements SyncApi {
-  final List<List<Map<String, dynamic>>> pushes = [];
-  PushResult Function(List<Map<String, dynamic>> changes)? onPush;
-  int setupCalls = 0;
-  int loginCalls = 0;
+  test('expired subscription surfaces the restricted status', () async {
+    await seedBooking();
+    api.profile = testProfile(access: OwnerAccess.expired);
+    final c = container();
+    final sync = c.read(syncControllerProvider.notifier);
 
-  AuthToken get _session => AuthToken(
-    token: 'token',
-    expiresAt: DateTime.now().toUtc().add(const Duration(days: 30)),
-  );
+    await sync.syncNow();
 
-  @override
-  Future<AuthToken> setup({
-    required String pinHash,
-    required String pinSalt,
-    required String recoveryCodeHash,
-    required String recoveryCodeSalt,
-    required String pinUpdatedAt,
-    required String recoveryCodeCreatedAt,
-    required String deviceId,
-  }) async {
-    setupCalls += 1;
-    return _session;
-  }
-
-  @override
-  Future<AuthToken> login({
-    required String pin,
-    required String deviceId,
-  }) async {
-    loginCalls += 1;
-    return _session;
-  }
-
-  @override
-  Future<AuthToken> refresh() async => _session;
-
-  @override
-  Future<void> applyCredentials(Map<String, dynamic> credentials) async {}
-
-  @override
-  Future<void> applySettings(Map<String, dynamic> settings) async {}
-
-  @override
-  Future<PushResult> push({
-    required String deviceId,
-    required List<Map<String, dynamic>> changes,
-  }) async {
-    pushes.add(changes);
-    if (onPush != null) return onPush!(changes);
-    return PushResult(
-      results: [
-        for (final change in changes)
-          PushItemResult(
-            collection: change['collection'] as String,
-            id: change['id'] as String,
-            ok: true,
-            status: 'applied',
-          ),
-      ],
-    );
-  }
-
-  @override
-  Future<PullResult> pull({required String deviceId, String? since}) async {
-    return const PullResult(changes: [], hasMore: false);
-  }
+    final state = c.read(syncControllerProvider);
+    expect(state.status, SyncStatus.restricted);
+    expect(state.pendingCount, 1);
+    expect(api.pushes, isEmpty);
+  });
 }

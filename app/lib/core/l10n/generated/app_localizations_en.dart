@@ -535,4 +535,237 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncNever => 'Not synced yet';
+
+  @override
+  String get accountTitle => 'Welcome';
+
+  @override
+  String get accountSubtitle =>
+      'Manage your field bookings, income and expenses from one app.';
+
+  @override
+  String get loginTab => 'Sign in';
+
+  @override
+  String get registerTab => 'Create account';
+
+  @override
+  String get registerTitle => 'Create an owner account';
+
+  @override
+  String get registerSubtitle => 'Start with a 7-day free trial.';
+
+  @override
+  String get loginTitle => 'Sign in to your account';
+
+  @override
+  String get loginSubtitle =>
+      'Use the phone number and password you registered with.';
+
+  @override
+  String get ownerName => 'Your name';
+
+  @override
+  String get fieldName => 'Field name';
+
+  @override
+  String get phoneNumber => 'Phone number';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get passwordHint => 'At least 6 characters';
+
+  @override
+  String get signIn => 'Sign in';
+
+  @override
+  String get createAccount => 'Create account';
+
+  @override
+  String get phoneFormat => 'Enter a valid phone number';
+
+  @override
+  String get passwordTooShort => 'Password must be at least 6 characters';
+
+  @override
+  String get accountPhoneTaken => 'This phone number is already registered.';
+
+  @override
+  String get invalidCredentials => 'Phone number or password is incorrect.';
+
+  @override
+  String get networkError =>
+      'Cannot reach the server. Check your internet connection.';
+
+  @override
+  String get account => 'Account';
+
+  @override
+  String get accountNote =>
+      'Your data is private to your account and syncs across your devices.';
+
+  @override
+  String get subscription => 'Subscription';
+
+  @override
+  String get planTrial => 'Free trial';
+
+  @override
+  String get planMonthly => 'Monthly';
+
+  @override
+  String get planYearly => 'Yearly';
+
+  @override
+  String get accessActive => 'Active';
+
+  @override
+  String get accessExpired => 'Expired';
+
+  @override
+  String get accessSuspended => 'Suspended';
+
+  @override
+  String expiresOn(String date) {
+    return 'Expires $date';
+  }
+
+  @override
+  String get manageSubscription => 'Subscription & billing';
+
+  @override
+  String get billingHint => 'View prices, transfer details and payment history';
+
+  @override
+  String get billing => 'Subscription & billing';
+
+  @override
+  String get subscriptionStatus => 'Subscription status';
+
+  @override
+  String get currentPlan => 'Current plan';
+
+  @override
+  String get subscriptionExpires => 'Subscription expires';
+
+  @override
+  String get pricingNotSet =>
+      'Pricing is not set yet. Please contact the platform admin.';
+
+  @override
+  String get platformPlans => 'Choose a plan';
+
+  @override
+  String get perMonth => 'per month';
+
+  @override
+  String get perYear => 'per year';
+
+  @override
+  String get paymentInstructions => 'Payment instructions';
+
+  @override
+  String get kbzpay => 'KBZPay';
+
+  @override
+  String get wavepay => 'WavePay';
+
+  @override
+  String get bankTransfer => 'Bank transfer';
+
+  @override
+  String get accountName => 'Account name';
+
+  @override
+  String get accountNumber => 'Account number';
+
+  @override
+  String get bankName => 'Bank';
+
+  @override
+  String get submitPaymentHint =>
+      'Transfer the exact amount, then submit this notice. An admin will confirm and activate your plan.';
+
+  @override
+  String get paymentPlan => 'Plan';
+
+  @override
+  String get paymentMethod => 'Payment method';
+
+  @override
+  String get senderPhone => 'Phone used to transfer';
+
+  @override
+  String get reference => 'Transaction / reference no. (optional)';
+
+  @override
+  String get paymentNote => 'Note (optional)';
+
+  @override
+  String get submitPayment => 'Submit payment notice';
+
+  @override
+  String get paymentSubmitted =>
+      'Payment submitted. Waiting for admin approval.';
+
+  @override
+  String get pricingNotConfiguredError =>
+      'Subscription pricing has not been configured yet.';
+
+  @override
+  String get paymentHistory => 'My payment notices';
+
+  @override
+  String get noPayments => 'No payment notices yet';
+
+  @override
+  String get paymentPending => 'Pending review';
+
+  @override
+  String get paymentApproved => 'Approved';
+
+  @override
+  String get paymentRejected => 'Rejected';
+
+  @override
+  String paymentReviewNote(String note) {
+    return 'Admin note: $note';
+  }
+
+  @override
+  String get refresh => 'Refresh';
+
+  @override
+  String get signOut => 'Sign out';
+
+  @override
+  String get signOutQuestion => 'Sign out of this account?';
+
+  @override
+  String get signOutHint =>
+      'Bookings, expenses and PIN saved on this device will be removed. Make sure your changes are synced first.';
+
+  @override
+  String get readOnlyTitle => 'Read-only mode';
+
+  @override
+  String get readOnlyMessage =>
+      'You can view existing data, but adding, editing and syncing are disabled until your subscription is active again.';
+
+  @override
+  String get subscriptionExpiredBanner =>
+      'Your subscription has expired. Renew to add or edit data.';
+
+  @override
+  String get accountSuspendedBanner =>
+      'Your account is suspended. Please contact support.';
+
+  @override
+  String get syncRestricted => 'Subscription inactive — read-only mode';
+
+  @override
+  String get publicLinkUnavailable =>
+      'Sign in to get your public schedule link.';
 }

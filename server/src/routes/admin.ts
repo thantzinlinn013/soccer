@@ -1,0 +1,276 @@
+import { timingSafeEqual } from 'node:crypto';
+import { Router } from 'express';
+import { z } from 'zod';
+import { adminPassword, env } from '../config/env';
+import { ApiError, notFound } from '../errors';
+import { requireAdmin } from '../middleware/auth';
+import { authRateLimit } from '../middleware/rateLimit';
+import {
+  OWNER_STATUSES,
+  OwnerModel,
+  ownerAccess,
+  publicOwner,
+} from '../models/owner';
+import {
+  PAYMENT_PLANS,
+  PAYMENT_STATUSES,
+  PaymentModel,
+  publicPayment,
+  type Payment,
+} from '../models/payment';
+import {
+  PLATFORM_SETTINGS_ID,
+  PlatformSettingsModel,
+  getPlatformSettings,
+  publicPlatformInfo,
+} from '../models/platformSettings';
+import { issueToken, revokeToken } from '../security/tokens';
+import { extendOwnerPlan } from '../services/subscriptions';
+import { parse } from '../utils/validation';
+
+const loginSchema = z
+  .object({
+    username: z.string().trim().min(1).max(100),
+    password: z.string().min(1).max(200),
+  })
+  .strict();
+
+const ownerListSchema = z
+  .object({
+    query: z.string().trim().max(100).optional(),
+    status: z.enum(OWNER_STATUSES).optional(),
+    access: z.enum(['active', 'expired', 'suspended']).optional(),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(200).default(50),
+  })
+  .strict();
+
+const ownerPatchSchema = z
+  .object({
+    ownerName: z.string().trim().min(1).max(100).optional(),
+    fieldName: z.string().trim().min(1).max(120).optional(),
+    status: z.enum(OWNER_STATUSES).optional(),
+  })
+  .strict()
+  .refine((body) => Object.keys(body).length > 0, {
+    message: 'At least one field is required',
+  });
+
+const extendSchema = z.object({ plan: z.enum(PAYMENT_PLANS) }).strict();
+
+const paymentListSchema = z
+  .object({
+    status: z.enum(PAYMENT_STATUSES).optional(),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(200).default(50),
+  })
+  .strict();
+
+const reviewSchema = z
+  .object({ reviewNote: z.string().trim().max(500).nullable().optional() })
+  .strict();
+
+const platformPatchSchema = z
+  .object({
+    monthlyPrice: z.number().int().min(0).max(100_000_000).optional(),
+    yearlyPrice: z.number().int().min(0).max(100_000_000).optional(),
+    kbzpayName: z.string().trim().max(100).optional(),
+    kbzpayPhone: z.string().trim().max(30).optional(),
+    wavepayName: z.string().trim().max(100).optional(),
+    wavepayPhone: z.string().trim().max(30).optional(),
+    bankName: z.string().trim().max(100).optional(),
+    bankAccountName: z.string().trim().max(100).optional(),
+    bankAccountNumber: z.string().trim().max(100).optional(),
+    instructions: z.string().trim().max(1000).optional(),
+  })
+  .strict();
+
+function safeEqual(left: string, right: string): boolean {
+  const leftBuffer = Buffer.from(left);
+  const rightBuffer = Buffer.from(right);
+  if (leftBuffer.length !== rightBuffer.length) return false;
+  return timingSafeEqual(leftBuffer, rightBuffer);
+}
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function nullIfBlank(value: string | null | undefined): string | null {
+  if (value === undefined || value === null) return null;
+  const trimmed = value.trim();
+  return trimmed.length === 0 ? null : trimmed;
+}
+
+export const adminRouter = Router();
+
+/** Platform admin login. Credentials come from ADMIN_USERNAME/ADMIN_PASSWORD. */
+adminRouter.post('/login', authRateLimit, async (request, response) => {
+  const body = parse(loginSchema, request.body);
+  const usernameOk = safeEqual(body.username, env.ADMIN_USERNAME);
+  const passwordOk = safeEqual(body.password, adminPassword());
+
+  if (!usernameOk || !passwordOk) {
+    throw new ApiError(401, 'INVALID_CREDENTIALS', 'Username or password is incorrect');
+  }
+
+  response.json(issueToken('admin', 'admin'));
+});
+
+adminRouter.use(requireAdmin);
+
+adminRouter.post('/logout', async (request, response) => {
+  await revokeToken(request.auth!);
+  response.json({ ok: true });
+});
+
+adminRouter.get('/owners', async (request, response) => {
+  const query = parse(ownerListSchema, request.query);
+  const filter: Record<string, unknown> = {};
+
+  if (query.status) filter.status = query.status;
+  if (query.query) {
+    const pattern = new RegExp(escapeRegex(query.query), 'i');
+    filter.$or = [
+      { phone: pattern },
+      { ownerName: pattern },
+      { fieldName: pattern },
+      { publicId: pattern },
+    ];
+  }
+
+  const [owners, total] = await Promise.all([
+    OwnerModel.find(filter)
+      .sort({ createdAt: -1 })
+      .skip((query.page - 1) * query.limit)
+      .limit(query.limit),
+    OwnerModel.countDocuments(filter),
+  ]);
+
+  const now = new Date();
+  const items = owners
+    .map((owner) => publicOwner(owner.toObject(), now))
+    .filter((owner) => !query.access || owner.access === query.access);
+
+  response.json({ items, total, page: query.page, limit: query.limit });
+});
+
+adminRouter.get('/owners/:id', async (request, response) => {
+  const owner = await OwnerModel.findById(request.params.id);
+  if (!owner) throw notFound('Owner not found');
+  response.json({ owner: publicOwner(owner.toObject()) });
+});
+
+adminRouter.patch('/owners/:id', async (request, response) => {
+  const body = parse(ownerPatchSchema, request.body);
+  const owner = await OwnerModel.findByIdAndUpdate(
+    request.params.id,
+    { $set: body },
+    { returnDocument: 'after', runValidators: true },
+  );
+  if (!owner) throw notFound('Owner not found');
+  response.json({ owner: publicOwner(owner.toObject()) });
+});
+
+adminRouter.post('/owners/:id/extend', async (request, response) => {
+  const body = parse(extendSchema, request.body);
+  const owner = await OwnerModel.findById(request.params.id);
+  if (!owner) throw notFound('Owner not found');
+
+  extendOwnerPlan(owner, body.plan);
+  await owner.save();
+  response.json({ owner: publicOwner(owner.toObject()) });
+});
+
+adminRouter.get('/payments', async (request, response) => {
+  const query = parse(paymentListSchema, request.query);
+  const filter: Record<string, unknown> = {};
+  if (query.status) filter.status = query.status;
+
+  const [payments, total] = await Promise.all([
+    PaymentModel.find(filter)
+      .sort({ createdAt: -1 })
+      .skip((query.page - 1) * query.limit)
+      .limit(query.limit)
+      .lean<Payment[]>(),
+    PaymentModel.countDocuments(filter),
+  ]);
+
+  const ownerIds = [...new Set(payments.map((payment) => payment.ownerId))];
+  const owners = await OwnerModel.find({ _id: { $in: ownerIds } });
+  const ownerById = new Map(
+    owners.map((owner) => [owner._id, publicOwner(owner.toObject())]),
+  );
+
+  response.json({
+    items: payments.map((payment) => ({
+      ...publicPayment(payment),
+      owner: ownerById.get(payment.ownerId) ?? null,
+    })),
+    total,
+    page: query.page,
+    limit: query.limit,
+  });
+});
+
+adminRouter.post('/payments/:id/approve', async (request, response) => {
+  const body = parse(reviewSchema, request.body ?? {});
+  const payment = await PaymentModel.findById(request.params.id);
+  if (!payment) throw notFound('Payment not found');
+  if (payment.status !== 'pending') {
+    throw new ApiError(409, 'PAYMENT_ALREADY_REVIEWED', 'Payment has already been reviewed');
+  }
+
+  const owner = await OwnerModel.findById(payment.ownerId);
+  if (!owner) throw notFound('Owner not found');
+
+  const now = new Date();
+  extendOwnerPlan(owner, payment.plan, now);
+  await owner.save();
+
+  payment.status = 'approved';
+  payment.reviewNote = nullIfBlank(body.reviewNote);
+  payment.reviewedAt = now;
+  await payment.save();
+
+  response.json({
+    payment: publicPayment(payment.toObject()),
+    owner: publicOwner(owner.toObject(), now),
+  });
+});
+
+adminRouter.post('/payments/:id/reject', async (request, response) => {
+  const body = parse(reviewSchema, request.body ?? {});
+  const payment = await PaymentModel.findById(request.params.id);
+  if (!payment) throw notFound('Payment not found');
+  if (payment.status !== 'pending') {
+    throw new ApiError(409, 'PAYMENT_ALREADY_REVIEWED', 'Payment has already been reviewed');
+  }
+
+  payment.status = 'rejected';
+  payment.reviewNote = nullIfBlank(body.reviewNote);
+  payment.reviewedAt = new Date();
+  await payment.save();
+
+  response.json({ payment: publicPayment(payment.toObject()) });
+});
+
+adminRouter.get('/platform-settings', async (_request, response) => {
+  const settings = await getPlatformSettings();
+  response.json(publicPlatformInfo(settings));
+});
+
+adminRouter.put('/platform-settings', async (request, response) => {
+  const body = parse(platformPatchSchema, request.body);
+  await getPlatformSettings();
+
+  const updated = await PlatformSettingsModel.findByIdAndUpdate(
+    PLATFORM_SETTINGS_ID,
+    { $set: body },
+    { returnDocument: 'after', runValidators: true },
+  );
+
+  response.json(publicPlatformInfo(updated!.toObject()));
+});
+
+export { ownerAccess };

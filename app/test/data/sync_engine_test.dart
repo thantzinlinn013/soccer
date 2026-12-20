@@ -13,92 +13,11 @@ import 'package:soccer/data/sync/sync_engine.dart';
 import 'package:soccer/domain/models/booking_input.dart';
 import 'package:soccer/domain/models/expense_input.dart';
 import 'package:soccer/domain/models/expense_category.dart';
+import 'package:soccer/domain/models/owner_profile.dart';
+import '../helpers/fake_sync_api.dart';
 
 final DateTime _t1 = DateTime.utc(2026, 12, 14, 1);
 final DateTime _t2 = DateTime.utc(2026, 12, 14, 2);
-
-class FakeSyncApi implements SyncApi {
-  AuthToken session = AuthToken(
-    token: 'token',
-    expiresAt: DateTime.now().toUtc().add(const Duration(days: 30)),
-  );
-
-  final List<List<Map<String, dynamic>>> pushes = [];
-  final List<Map<String, dynamic>> credentials = [];
-  PullResult pullResult = const PullResult(changes: [], hasMore: false);
-  PushResult Function(List<Map<String, dynamic>> changes)? onPush;
-  ApiException? setupError;
-  int loginCalls = 0;
-  int setupCalls = 0;
-  String? lastPinUpdatedAt;
-  String? lastRecoveryCodeCreatedAt;
-
-  @override
-  Future<AuthToken> setup({
-    required String pinHash,
-    required String pinSalt,
-    required String recoveryCodeHash,
-    required String recoveryCodeSalt,
-    required String pinUpdatedAt,
-    required String recoveryCodeCreatedAt,
-    required String deviceId,
-  }) async {
-    setupCalls += 1;
-    lastPinUpdatedAt = pinUpdatedAt;
-    lastRecoveryCodeCreatedAt = recoveryCodeCreatedAt;
-    if (setupError != null) throw setupError!;
-    return session;
-  }
-
-  @override
-  Future<AuthToken> login({
-    required String pin,
-    required String deviceId,
-  }) async {
-    loginCalls += 1;
-    return session;
-  }
-
-  @override
-  Future<AuthToken> refresh() async => session;
-
-  @override
-  Future<void> applyCredentials(Map<String, dynamic> payload) async {
-    credentials.add(payload);
-  }
-
-  final List<Map<String, dynamic>> settings = [];
-
-  @override
-  Future<void> applySettings(Map<String, dynamic> payload) async {
-    settings.add(payload);
-  }
-
-  @override
-  Future<PushResult> push({
-    required String deviceId,
-    required List<Map<String, dynamic>> changes,
-  }) async {
-    pushes.add(changes);
-    if (onPush != null) return onPush!(changes);
-    return PushResult(
-      results: [
-        for (final change in changes)
-          PushItemResult(
-            collection: change['collection'] as String,
-            id: change['id'] as String,
-            ok: true,
-            status: 'applied',
-          ),
-      ],
-    );
-  }
-
-  @override
-  Future<PullResult> pull({required String deviceId, String? since}) async {
-    return pullResult;
-  }
-}
 
 BookingInput _booking({String startTime = '19:00', String endTime = '20:00'}) {
   return BookingInput(
@@ -317,41 +236,57 @@ void main() {
     expect(await expenses.getByMonth('2026-12'), isEmpty);
   });
 
-  test('sends client-side credential hashes after a PIN change', () async {
+  test('expired account is read-only and does not push pending rows', () async {
+    await bookings.createBooking(_booking());
+    api.profile = testProfile(
+      access: OwnerAccess.expired,
+      plan: 'monthly',
+      planExpiresAt: _t1.subtract(const Duration(days: 1)),
+    );
+
+    final outcome = await engine.syncNow();
+
+    expect(outcome.phase, SyncOutcomePhase.restricted);
+    expect(outcome.pendingCount, 1);
+    expect(api.pushes, isEmpty);
+    final settings = await auth.getSettings();
+    expect(settings.accessMode, 'expired');
+    expect(settings.isReadOnly, isTrue);
+  });
+
+  test('suspended account is read-only and saves the profile state', () async {
+    await bookings.createBooking(_booking());
+    api.profile = testProfile(
+      status: 'suspended',
+      access: OwnerAccess.suspended,
+    );
+
+    final outcome = await engine.syncNow();
+
+    expect(outcome.phase, SyncOutcomePhase.restricted);
+    expect(api.pushes, isEmpty);
+    final settings = await auth.getSettings();
+    expect(settings.accessMode, 'suspended');
+    expect(settings.isSuspended, isTrue);
+  });
+
+  test('active profile refreshes local account info before syncing', () async {
     await auth.setupPin('123456');
-    await auth.changePin(currentPin: '123456', newPin: '654321');
+    api.profile = testProfile(
+      ownerName: 'Ko Aung',
+      fieldName: 'Aung Field',
+      publicId: 'abcd123456',
+      phone: '09222222222',
+    );
 
     final outcome = await engine.syncNow();
 
     expect(outcome.phase, SyncOutcomePhase.synced);
-    expect(api.credentials, hasLength(1));
-    final payload = api.credentials.single;
-    expect(payload['pinHash'], startsWith(r'$2a$'));
-    expect(payload['recoveryCodeHash'], startsWith(r'$2a$'));
-    expect(payload.containsKey('pin'), isFalse);
-    expect(payload.containsKey('recoveryCode'), isFalse);
-  });
-
-  test('ensureSession provisions once, then logs in after a restart', () async {
-    await auth.setupPin('123456');
-    await tokens.clear();
-
-    await engine.ensureSession(pin: '123456');
-    expect(api.setupCalls, 1);
-    expect(await tokens.read(), isNotNull);
-    // Server Zod schema requires a UTC "Z" suffix. Drift returns local
-    // DateTimes, so the engine must convert before serializing.
-    expect(api.lastPinUpdatedAt, endsWith('Z'));
-    expect(api.lastRecoveryCodeCreatedAt, endsWith('Z'));
-
-    api.setupError = ApiException(
-      409,
-      'ALREADY_INITIALIZED',
-      'Already initialized',
-    );
-    await tokens.clear();
-    await engine.ensureSession(pin: '123456');
-    expect(api.setupCalls, 2);
-    expect(api.loginCalls, 1);
+    expect(api.fetchProfileCalls, 1);
+    final settings = await auth.getSettings();
+    expect(settings.ownerName, 'Ko Aung');
+    expect(settings.fieldName, 'Aung Field');
+    expect(settings.publicId, 'abcd123456');
+    expect(settings.accountPhone, '09222222222');
   });
 }

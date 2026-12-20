@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/utils/mm_time.dart';
+import '../../features/billing/billing_screen.dart';
 import '../../features/bookings/booking_form_screen.dart';
 import '../../features/bookings/day_view_screen.dart';
 import '../../features/expenses/expense_form_screen.dart';
@@ -64,6 +65,11 @@ GoRouter createRouter() {
         path: '/reports',
         name: 'reports',
         builder: (context, state) => const ReportsScreen(),
+      ),
+      GoRoute(
+        path: '/billing',
+        name: 'billing',
+        builder: (context, state) => const BillingScreen(),
       ),
       GoRoute(
         path: '/settings',

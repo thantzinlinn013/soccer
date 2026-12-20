@@ -102,4 +102,15 @@ void main() {
     expect(find.text(_my.syncNow), findsOneWidget);
     expect(find.text(_my.syncNever), findsOneWidget);
   });
+
+  testWidgets('banner explains read-only restricted state', (tester) async {
+    await tester.pumpWidget(
+      wrap(
+        const SyncUiState(status: SyncStatus.restricted),
+        const SyncStatusBanner(),
+      ),
+    );
+
+    expect(find.text(_my.syncRestricted), findsOneWidget);
+  });
 }

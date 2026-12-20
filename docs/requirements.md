@@ -1,20 +1,26 @@
 # Requirements — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** မူကြမ်း (Draft v0.6)
-> **Last updated:** 2026-12-16
+> **Status:** မူကြမ်း (Draft v0.7 — Phase 10 SaaS)
+> **Last updated:** 2026-12-20
 
 ---
 
 ## 1. Scope
 
-- ကွင်းပိုင်ရှင် **တစ်ဦးတည်း** အသုံးပြုမည် (single user)
-- ကွင်း **တစ်ကွင်းတည်း**
+- ကွင်းပိုင်ရှင် **အများအပြား** သုံးနိုင်သော multi-tenant SaaS (owner တစ်ဦး = ကွင်း ၁ ကွင်း = account/data သီးသန့်)
+- Owner login = ဖုန်းနံပါတ် + စကားဝှက် (register/login)။ ၆ လုံး PIN + recovery code + biometric သည် **device local lock** အဖြစ် ဆက်ရှိ (server မပို့)
+- Register ပြီး **၇ ရက် free trial**; သက်တမ်းတိုးခြင်းက manual payment (KBZPay/WavePay/bank) + admin approve/reject
+- Expired/suspended အကောင့် = read-only (ကြည့်ရုံသာ; add/edit/delete/sync push ပိတ်)
+- Platform admin web panel (`/admin`) — owner accounts, payments, platform pricing/payment info စီမံ
+- Owner တစ်ဦးစီအတွက် public schedule link သီးသန့် (`/schedule/:publicId`)
+- App တစ်ခုတည်း၊ server တစ်ခုတည်း
 - တစ်ပွဲ = **၁ နာရီ** (slot တွေ နာရီပြည့်မှာ စ)
 - Data ကို ကိုယ်တိုင် manual ထည့်
 - Mobile app (Flutter) + Node.js API + MongoDB Atlas
 - Local storage = **SQLite** (encryption မသုံး)
 - Offline မှာလည်း အသုံးပြုနိုင်ရမည်၊ online ရလျှင် **auto sync**
-- PIN + recovery code + biometric နဲ့ ကာကွယ်ထားရမည်
+- PIN + recovery code + biometric နဲ့ device ကို ကာကွယ်ထားရမည် (local only)
+- ဈေးနှုန်းနှင့် လွှဲငွေအချက်အလက်ကို admin panel မှ နောက်မှ ပြင်နိုင်ရမည်; မသတ်မှတ်သေးလျှင် payment submit ပိတ်
 - UI ကို **မြန်မာ / English** ၂ ဘာသာ ရွေးနိုင်ရမည်
 - Customer တွေအတွက် **register/login မလို** public schedule web page (view-only) — အား/မအား slot နဲ့ owner ဖုန်းနံပါတ် ကြည့်နိုင်ရမည်
 
@@ -117,8 +123,8 @@
 **Acceptance Criteria**
 
 - ပထမဆုံး အသုံးပြုတဲ့အခါ PIN သတ်မှတ်ရမည်
-- PIN ကို device နဲ့ server နှစ်ခုလုံးမှာ hash လုပ်ပြီး သိမ်းရမည်
-- App ဖွင့်တိုင်း PIN တောင်းရမည်
+- PIN ကို device (Keychain/Keystore + SQLite mirror) မှာပဲ bcrypt hash လုပ်ပြီး သိမ်းရမည် — server ကို PIN/recovery code/hash လုံးဝ မပို့ရ
+- အကောင့်ဝင်ပြီး device PIN သတ်မှတ်ထားရင် app ဖွင့်တိုင်း PIN/biometric တောင်းရမည်
 - PIN မှားရင် ထပ်ကြိုးစားနိုင်ရမည် (ကန့်သတ်ချက် ရှိရမည်)
 - Recovery code (၁၂ လုံး) နဲ့ PIN အသစ် သတ်မှတ်နိုင်ရမည်
 - Recovery code ကို setup မှာ တစ်ခါပဲ ပြပြီး သုံးစွဲသူက သိမ်းထားရမည်
@@ -151,13 +157,65 @@
 
 **Acceptance Criteria**
 
-- Register/login/PIN မလိုဘဲ public web link (`/schedule`) ကို browser မှာ ဖွင့်နိုင်ရမည်
+- Register/login/PIN မလိုဘဲ owner ရဲ့ သီးသန့် public web link (`/schedule/:publicId`) ကို browser မှာ ဖွင့်နိုင်ရမည်
 - ဒီနေ့ + နောက် ၇ ရက်အတွက် slot တစ်ခုစီရဲ့ အား / မအား (ကုန်ဆုံးပြီး slot ပါ) ကို ကြည့်နိုင်ရမည်
 - `booked`/`completed` = မအား၊ `cancelled` = အား
 - Owner က Settings မှာ ထည့်ထားတဲ့ ဖုန်းနံပါတ်ကို ပြပြီး `tel:` နဲ့ တိုက်ရိုက် ဖုန်းဆက်နိုင်ရမည်
 - Customer က booking create/edit/cancel လုပ်လို့ မရရမည်
 - အသင်းနာမည်၊ booking ဖုန်း၊ ဈေးနှုန်း၊ deposit၊ note နဲ့ report data လုံးဝ မပြရ
 - Page UI က မြန်မာ / English ရွေးနိုင်ရမည်
+
+### US-12 — Owner Account (Register / Login / Sign out)
+
+**As an** owner, **I want to** ဖုန်းနံပါတ်နဲ့ စကားဝှက်သုံးပြီး အကောင့်ဖွင့်/ဝင်နိုင်ချင်တယ် **so that** ငါ့ရဲ့ data ကို သီးသန့်ထားပြီး device တွေအကြား ပြန်ရနိုင်မယ်။
+
+**Acceptance Criteria**
+
+- Register: ownerName၊ fieldName၊ phone၊ password (≥ ၆ လုံး) → ၇ ရက် free trial စတင်၊ unique `publicId` ၁၀ လုံး hex ရ
+- Login: phone + password မှန် → JWT ၆ လ + owner profile ရ
+- Cabinet/phone တူပြီးသား ရှိရင် `PHONE_TAKEN`; မှားရင် `INVALID_CREDENTIALS`
+- အကောင့်ချိတ်ပြီးမှ device PIN (၆ လုံး) + recovery code (၁၂ လုံး) သတ်မှတ်; PIN ရှိပြီးသား device ဆို unlock လုပ်ရုံ
+- Sign out → local bookings/expenses/outbox/sync state/account profile/PIN/recovery ဖျက်၊ ဘာသာစကား ကျန်
+- Legacy install (local data + PIN ရှိပြီး အကောင့်မရှိ) → account gate အရင်၊ အကောင့်ချိတ်ပြီး local data ကို sync တင်မည်
+
+### US-13 — Subscription, Trial & Manual Payment
+
+**As an** owner, **I want to** ဈေးနှုန်းနှင့် လွှဲငွေအချက်အလက် ကြည့်ပြီး ငွေပေးချေမှု အကြောင်းကြားနိုင်ချင်တယ် **so that** admin approve လုပ်ပြီး သက်တမ်းတိုးနိုင်မယ်။
+
+**Acceptance Criteria**
+
+- Subscription & billing screen: current plan/status/expiry၊ monthly/yearly ဈေးနှုန်း၊ KBZPay/WavePay/bank အချက်အလက်၊ instructions၊ payment history
+- Pricing မသတ်မှတ်ရသေးရင် (`monthlyPrice = yearlyPrice = 0`) message ပြ + submit ပိတ် (`PRICING_NOT_SET`)
+- Payment notice: plan (`monthly`/`yearly`)၊ method (`kbzpay`/`wavepay`/`bank`)၊ senderPhone၊ reference (optional)၊ note (optional)
+- Amount ကို server က platform pricing ကနေ derive လုပ်; client ပို့တဲ့ amount လက်မခံ
+- Plan: `trial` (၇ ရက်)၊ `monthly` (၃၀ ရက်)၊ `yearly` (၃၆၅ ရက်)
+- Admin approve → current expiry နဲ့ ယနေ့ထဲက ပိုနောက်ကျတဲ့အချိန်ကနေ ဆက်တိုး; reject → status rejected only
+- My payment notices list — pending/approved/rejected + admin note
+
+### US-14 — Read-only (Expired / Suspended)
+
+**As the** platform, **I want** သက်တမ်းကုန်/ပိတ်ထားတဲ့ အကောင့်ကို view-only လုပ်ထားချင်တယ် **so that** service ကို မလွတ်ကင်းသုံးနိုင်ရ။
+
+**Acceptance Criteria**
+
+- Expired/suspended ဖြစ်ရင် app မှာ read-only banner ပြ (expired vs suspended စာသားကွဲ)
+- Data ကြည့်/ရှာနိုင်ရမည် (bookings, expenses, reports, settings, payment history) — local/server data
+- Add/edit/complete/cancel booking၊ add/edit/delete expense၊ owner phone save၊ sync push ပိတ်/disable
+- Server writes အားလုံး 403 `SUBSCRIPTION_EXPIRED`/`ACCOUNT_SUSPENDED` (`{access, planExpiresAt}` ပါ)
+- Renew/activate ပြီး sync ရင် ပြန်သုံးနိုင်သည် (pending outbox ကို ဆက်တင်)
+
+### US-15 — Platform Admin Web Panel
+
+**As a** platform admin, **I want** browser ကနေ owner အကောင့်၊ payment နဲ့ ဈေးနှုန်း စီမံချင်တယ် **so that** manual billing ကို လွယ်ကူစွာ လုပ်နိုင်မယ်။
+
+**Acceptance Criteria**
+
+- `/admin` login (username/password — env `ADMIN_USERNAME`/`ADMIN_PASSWORD`); token ကို `sessionStorage` မှာ သိမ်း; sign out
+- Owners list + search (phone/owner/field/publicId) + filter status/access + paging; card မှာ plan/expiry/access/public link
+- Owner card: activate/suspend၊ extend 30 days (monthly) / 365 days (yearly)
+- Payments list (status filter + paging): approve (သက်တမ်းတိုး) / reject — review note ထည့်နိုင်; reviewed ကို repeat ရင် 409
+- Pricing & payment info edit: monthlyPrice, yearlyPrice, KBZPay/WavePay/bank အချက်အလက်, instructions — /public/platform မှာ ချက်ချင်းထင်ဟပ်
+- CDN မသုံး၊ responsive၊ CSP-safe (external JS/CSS self-hosted)
 
 ---
 
@@ -176,7 +234,7 @@
 | FR-09  | နှစ်စဉ် report (လအလိုက် breakdown) | Must |
 | FR-10  | ဝင်ငွေ = completed booking ကနေ auto တွက် | Must |
 | FR-11  | Deposit optional ထည့်နိုင်ခြင်း | Must |
-| FR-12  | PIN set / verify (device + server) | Must |
+| FR-12  | PIN set / verify (device local only) + owner account (phone/password) | Must |
 | FR-13  | PIN recovery (၁၂ လုံး recovery code) | Must |
 | FR-14  | Biometric unlock | Must |
 | FR-15  | Offline storage (SQLite) + auto sync | Must |
@@ -186,7 +244,14 @@
 | FR-19  | Report PDF/Excel export | Out of scope |
 | FR-20  | Booking reminder notification | Out of scope |
 | FR-21  | Public schedule web page — login မလို view-only (free/busy + past) | Must |
-| FR-22  | Public page မှာ owner phone ပြ + tap-to-call | Must |
+| FR-22  | Public page မှာ owner phone ပြ + tap-to-call (per-owner `publicId`) | Must |
+| FR-23  | Owner account register/login/refresh/logout; JWT ၆ လ | Must |
+| FR-24  | ၇ ရက် trial၊ plan monthly ၃၀ ရက်/yearly ၃၆၅ ရက်; expiry | Must |
+| FR-25  | Manual payment notice + history; admin approve/reject; amount derived server-side | Must |
+| FR-26  | Expired/suspended read-only (app + server write guard) | Must |
+| FR-27  | Multi-tenant isolation (`ownerId`, cross-tenant 404/`FORBIDDEN`) | Must |
+| FR-28  | Web admin panel (owners, payments, platform pricing/payment info) | Must |
+| FR-29  | Platform pricing/payment info configurable; `PRICING_NOT_SET` ကာကွယ် | Must |
 
 ---
 
@@ -208,13 +273,18 @@
 | BR-12 | ထွက်ငွေ အမျိုးအစား ၅ မျိုး ပုံသေ: မီးဖိုး၊ ရေဖိုး၊ ပြုပြင်ထိန်းသိမ်း၊ ဝန်ထမ်း၊ ဘောလုံးဖိုး။ |
 | BR-13 | Net = Total Income − Total Expense။ |
 | BR-14 | Booking ဖျက်တာ = status ကို `cancelled` ပြောင်း (မှတ်တမ်း မဖျက်)။ |
-| BR-15 | PIN ကို hash လုပ်ပြီးသာ သိမ်း၊ device + server နှစ်ခုလုံးမှာ ထား။ |
+| BR-15 | PIN/recovery code ကို bcrypt hash လုပ်ပြီး device local မှာပဲ သိမ်း (Keychain/Keystore + SQLite mirror)။ Server မပို့။ |
 | BR-16 | Recovery code (၁၂ လုံး) နဲ့ PIN ပြန်ထုတ်နိုင်၊ biometric unlock ပံ့ပိုးရမည်။ |
 | BR-17 | Online ရလာတာနဲ့ auto sync။ Sync မအောင်ရင် ထပ်ကြိုးစား၊ data မပျောက်ရ။ |
 | BR-18 | UI က မြန်မာ/English ၂ ဘာသာ ပံ့ပိုးရမည်။ |
 | BR-19 | Expense ဖျက်တာ = soft delete (`deletedAt` သတ်မှတ်)။ Report/query တွေမှာ ဖျက်ထားတာ မပါ။ |
 | BR-20 | Public schedule က view-only ဖြစ်ပြီး auth မလို။ `booked`/`completed` = မအား၊ `cancelled` = အား၊ အချိန်ကုန်ပြီး/အတိတ်ရက် = ကုန်ဆုံး။ Booking အသေးစိတ်နဲ့ ငွေရေးကြေးရေး လုံးဝ မပြ။ |
 | BR-21 | Owner phone ကို app Settings မှာ သိမ်း၊ sync လုပ်ပြီး public page မှာ ပြ။ မထည့်ထားရင် ဖုန်းနံပါတ် မပြဘဲ မထည့်ရသေးကြောင်း ပြ။ |
+| BR-22 | Owner တစ်ဦးစီမှာ `ownerId` သီးသန့်; booking/expense/settings/payment query အားလုံး owner-scoped။ Cross-tenant id → 404 (sync push → `FORBIDDEN`)။ |
+| BR-23 | Register = ၇ ရက် trial; monthly = ၃၀ ရက်၊ yearly = ၃၆၅ ရက်။ Extend/approve က `max(now, currentExpiry)` ကနေ တွက်။ |
+| BR-24 | Expired/suspended အကောင့် = read-only; write endpoints အားလုံး 403 (`SUBSCRIPTION_EXPIRED`/`ACCOUNT_SUSPENDED`)။ |
+| BR-25 | Payment amount ကို platform settings ကနေ derive; pricing ၀ ဖြစ်ရင် `PRICING_NOT_SET` (409)။ Payment တစ်ခုကို တစ်ခါပဲ approve/reject လုပ်နိုင် (`PAYMENT_ALREADY_REVIEWED` 409)။ |
+| BR-26 | Public schedule link က owner ရဲ့ unique `publicId` (၁၀ လုံး hex) နဲ့ `/schedule/:publicId`; JSON `/api/v1/public/schedule/:publicId`။ |
 
 ---
 
@@ -224,7 +294,7 @@
 | ------- | ---------- |
 | Offline | Read/write အားလုံး offline လုပ်နိုင်ရမည် (SQLite) |
 | Sync | Auto sync on connectivity + retry + status ပြ |
-| Security | PIN hash, device + server သိမ်း, recovery code, biometric, attempt limit |
+| Security | Account password bcrypt + JWT ၆ လ; PIN/recovery hash device local only + biometric + device lockout; tenant isolation; admin env creds; expired/suspended write guard |
 | Performance | List/report ကို ၁ စက္ကန့်အတွင်း ပြနိုင်ရမည် |
 | i18n | မြန်မာ / English |
 | Currency | MMK, thousands separator |
@@ -234,10 +304,10 @@
 
 ## 6. Out of Scope (MVP)
 
-- Customer online booking (create/edit/cancel) — public view-only သာ ရှိမည်
-- Online payment
-- Multi-user / roles
-- ကွင်းအများအပြား
+- Customer account / customer online booking (create/edit/cancel) — public view-only သာ ရှိမည်
+- Automatic payment gateway (manual transfer + admin approval သာ)
+- ကွင်းအများအပြား per owner
+- Admin role အများအပြား / granular permissions
 - PDF/Excel export
 - Email/SMS OTP (နောက်ပိုင်း)
 - Deposit တစ်စိတ်တစ်ပိုင်း ပြန်အမ်းခြင်း

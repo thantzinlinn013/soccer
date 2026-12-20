@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/network/connectivity_service.dart';
-import '../../data/remote/api_client.dart';
 import '../../data/sync/sync_engine.dart';
 import '../../providers.dart';
 
@@ -15,6 +14,7 @@ enum SyncStatus {
   offline,
   authRequired,
   error,
+  restricted,
 }
 
 class SyncUiState {
@@ -132,6 +132,7 @@ class SyncController extends Notifier<SyncUiState> {
 
   SyncStatus _statusForPending(SyncUiState state, int count) {
     if (state.isSyncing) return SyncStatus.syncing;
+    if (state.status == SyncStatus.restricted) return SyncStatus.restricted;
     if (count == 0) {
       return switch (state.status) {
         SyncStatus.error => SyncStatus.error,
@@ -143,11 +144,16 @@ class SyncController extends Notifier<SyncUiState> {
     return state.online ? SyncStatus.pending : SyncStatus.offline;
   }
 
-  /// Called after a successful PIN unlock/setup while the PIN is in memory.
-  Future<void> connect(String pin) async {
+  /// Called after unlock/setup to kick off a sync.
+  Future<void> connect() async {
     if (!ref.mounted) return;
 
-    final online = await _connectivity.isOnline();
+    var online = true;
+    try {
+      online = await _connectivity.isOnline();
+    } catch (_) {
+      // Treat unknown connectivity as online; syncNow handles failures.
+    }
     if (!ref.mounted) return;
 
     _patch(
@@ -157,27 +163,20 @@ class SyncController extends Notifier<SyncUiState> {
       ),
     );
     if (!online) return;
+    await syncNow();
+  }
 
-    try {
-      await _engine.ensureSession(pin: pin);
-      await syncNow();
-    } on ApiException catch (error) {
-      _patch(
-        (state) => state.copyWith(
-          status: error.isNetworkError
-              ? SyncStatus.offline
-              : SyncStatus.authRequired,
-          message: error.message,
-        ),
-      );
-    } catch (error) {
-      _patch(
-        (state) => state.copyWith(
-          status: SyncStatus.error,
-          message: error.toString(),
-        ),
-      );
-    }
+  /// Clears UI sync state after signing out.
+  void reset() {
+    _debounce?.cancel();
+    _patch(
+      (state) => state.copyWith(
+        status: SyncStatus.idle,
+        pendingCount: 0,
+        lastSyncedAt: null,
+        message: null,
+      ),
+    );
   }
 
   /// Runs immediately (manual retry / pull-to-refresh).
@@ -211,6 +210,7 @@ class SyncController extends Notifier<SyncUiState> {
           SyncOutcomePhase.offline => SyncStatus.offline,
           SyncOutcomePhase.authRequired => SyncStatus.authRequired,
           SyncOutcomePhase.error => SyncStatus.error,
+          SyncOutcomePhase.restricted => SyncStatus.restricted,
         },
         pendingCount: outcome.pendingCount,
         lastSyncedAt: outcome.lastSyncedAt,

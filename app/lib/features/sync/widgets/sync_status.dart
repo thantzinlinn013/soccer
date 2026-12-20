@@ -15,6 +15,7 @@ String syncStatusLabel(BuildContext context, SyncUiState sync) {
     SyncStatus.offline => l10n.syncOffline,
     SyncStatus.authRequired => l10n.syncAuthRequired,
     SyncStatus.error => l10n.syncError,
+    SyncStatus.restricted => l10n.syncRestricted,
     SyncStatus.idle => l10n.syncSynced,
   };
 }
@@ -27,6 +28,7 @@ IconData _syncIcon(SyncStatus status) {
     SyncStatus.offline => Icons.cloud_off_outlined,
     SyncStatus.authRequired => Icons.lock_outline,
     SyncStatus.error => Icons.sync_problem,
+    SyncStatus.restricted => Icons.visibility_outlined,
     SyncStatus.idle => Icons.cloud_outlined,
   };
 }
@@ -45,7 +47,9 @@ class SyncStatusBanner extends ConsumerWidget {
 
     final scheme = Theme.of(context).colorScheme;
     final isProblem =
-        sync.status == SyncStatus.error || sync.status == SyncStatus.offline;
+        sync.status == SyncStatus.error ||
+        sync.status == SyncStatus.offline ||
+        sync.status == SyncStatus.restricted;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
