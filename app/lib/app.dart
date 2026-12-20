@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/l10n/l10n.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'features/auth/auth_controller.dart';
 import 'features/auth/auth_gate.dart';
 import 'providers.dart';
 
@@ -25,6 +26,14 @@ class _SoccerAppState extends ConsumerState<SoccerApp> {
   @override
   Widget build(BuildContext context) {
     final language = ref.watch(languageProvider);
+
+    // Signing out should reset the router stack so the next sign-in starts on
+    // Home instead of the screen where the previous session signed out.
+    ref.listen(authControllerProvider, (previous, next) {
+      if (next.status == AuthStatus.needsAccount) {
+        ref.read(routerProvider).go('/');
+      }
+    });
 
     return MaterialApp.router(
       onGenerateTitle: (context) => context.l10n.appTitle,

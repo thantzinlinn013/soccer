@@ -12,6 +12,7 @@ import 'package:soccer/data/local/app_database.dart';
 import 'package:soccer/data/repositories/auth_repository.dart';
 import 'package:soccer/domain/models/app_settings.dart';
 import 'package:soccer/features/auth/account_screen.dart';
+import 'package:soccer/features/auth/auth_gate.dart';
 import 'package:soccer/features/auth/recovery_code_screen.dart';
 import 'package:soccer/features/auth/setup_screen.dart';
 import 'package:soccer/features/auth/unlock_screen.dart';
@@ -87,6 +88,46 @@ void main() {
     expect(find.text(_my.registerTitle), findsOneWidget);
     expect(find.byKey(const Key('accountOwnerNameField')), findsOneWidget);
     expect(find.byKey(const Key('accountFieldNameField')), findsOneWidget);
+  });
+
+  testWidgets('auth gate supplies an Overlay to auth screens', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          authRepositoryProvider.overrideWithValue(repository),
+          connectivityServiceProvider.overrideWithValue(
+            FixedConnectivityService(false),
+          ),
+          tokenStoreProvider.overrideWithValue(InMemoryTokenStore()),
+          syncApiProvider.overrideWithValue(FakeSyncApi()),
+          settingsProvider.overrideWith(
+            (ref) => Stream.value(AppSettings.defaults()),
+          ),
+        ],
+        child: MaterialApp(
+          locale: const Locale('my'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          builder: (context, child) =>
+              AuthGate(child: child ?? const SizedBox.shrink()),
+          home: const Scaffold(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AccountScreen), findsOneWidget);
+    await tester.tap(find.text(_my.registerTab));
+    await tester.pump();
+    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('setup screen validates PIN confirmation', (tester) async {

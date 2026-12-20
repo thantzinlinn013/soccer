@@ -20,12 +20,18 @@ class AuthGate extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authControllerProvider);
 
-    // Auth screens live in their own ScaffoldMessenger. When the gate swaps
-    // from an auth Scaffold to the router child, the messenger (and its
-    // registered Scaffolds) is disposed together instead of leaving a
-    // deactivated Scaffold in the root messenger that would make later
-    // SnackBars throw.
-    Widget scoped(Widget widget) => ScaffoldMessenger(child: widget);
+    // Auth screens live in their own ScaffoldMessenger + Navigator. The
+    // MaterialApp.builder runs above the router's Navigator, so auth screens
+    // need a local Navigator to provide an Overlay for Tooltips/dialogs.
+    // Swapping both together also avoids leaving a deactivated Scaffold in
+    // the root messenger that would make later SnackBars throw.
+    Widget scoped(Widget widget) => ScaffoldMessenger(
+      key: ValueKey(auth.status),
+      child: Navigator(
+        onGenerateRoute: (_) =>
+            MaterialPageRoute<void>(builder: (_) => widget),
+      ),
+    );
 
     return switch (auth.status) {
       AuthStatus.loading => scoped(const _SplashScreen()),
