@@ -1,0 +1,222 @@
+{
+  "@@locale": "my",
+  "appTitle": "ဘောလုံးကွင်း စာရင်း",
+  "today": "ဒီနေ့",
+  "daySchedule": "ပွဲစာရင်း",
+  "newBooking": "ပွဲအသစ်",
+  "newBookingTitle": "ပွဲအသစ် ထည့်",
+  "editBookingTitle": "ပွဲ ပြင်ဆင်",
+  "bookingDetails": "ပွဲ အသေးစိတ်",
+  "completed": "ကန်ပြီး",
+  "booked": "ဘွတ်ကင်",
+  "cancelled": "ဖျက်သိမ်း",
+  "income": "ဝင်ငွေ",
+  "totalMatches": "ပွဲ",
+  "remaining": "ကျန်",
+  "upcoming": "ကျန်ရှိ ပွဲများ",
+  "noMatches": "ပွဲ မရှိသေးပါ",
+  "free": "လွတ်နေသည်",
+  "teamName": "အသင်းနာမည်",
+  "phone": "ဖုန်းနံပါတ်",
+  "date": "ရက်စွဲ",
+  "startTime": "စတင်ချိန်",
+  "endTime": "ပြီးဆုံးချိန်",
+  "price": "ကွင်းခ (ကျပ်)",
+  "deposit": "ကြိုတင်ငွေ (ကျပ်)",
+  "note": "မှတ်ချက်",
+  "save": "သိမ်းမည်",
+  "close": "ပိတ်",
+  "discard": "မလုပ်တော့",
+  "deleteMatch": "ဖျက်သိမ်း",
+  "markCompleted": "ကန်ပြီးသား သတ်မှတ်",
+  "depositRefund": "ကြိုတင်ငွေ ပြန်အမ်းမည်",
+  "depositShort": "ကြိုတင်ငွေ",
+  "depositRefunded": "ကြိုတင်ငွေ ပြန်အမ်းပြီး",
+  "depositNotRefunded": "ကြိုတင်ငွေ မအမ်း",
+  "cancelQuestion": "ပွဲကို ဖျက်သိမ်းမလား?",
+  "cancelHint": "ဖျက်သိမ်းလိုက်ရင် ဝင်ငွေစာရင်းထဲ မပါတော့ပါ။",
+  "required": "ဖြည့်ရန် လိုအပ်ပါသည်",
+  "invalidNumber": "ဂဏန်း မှန်ကန်စွာ ထည့်ပါ",
+  "invalidPhone": "ဖုန်းနံပါတ် ပုံစံ မမှန်ပါ",
+  "teamTooLong": "အသင်းနာမည် ၁၀၀ လုံးထက် မကျော်ရ",
+  "depositTooLarge": "ကြိုတင်ငွေသည် ကွင်းခထက် မများရ",
+  "nonNegative": "၀ နှင့် အထက် ဖြစ်ရမည်",
+  "endAfterStart": "ပြီးဆုံးချိန်က စတင်ချိန်ထက် နောက်ကျရမည်",
+  "invalidDate": "ရက်စွဲ မမှန်ပါ",
+  "invalidTime": "အချိန် မမှန်ပါ",
+  "bookingSaved": "ပွဲ သိမ်းပြီးပါပြီ",
+  "bookingUpdated": "ပွဲ ပြင်ပြီးပါပြီ",
+  "bookingCompleted": "ကန်ပြီးသား သတ်မှတ်ပြီးပါပြီ",
+  "bookingCancelled": "ပွဲ ဖျက်သိမ်းပြီးပါပြီ",
+  "bookingNotFound": "ပွဲ မတွေ့ပါ",
+  "genericError": "အမှား ဖြစ်သွားပါသည်။ ထပ်စမ်းပါ။",
+  "loadFailed": "ဒေတာ မရယူနိုင်ပါ",
+  "retry": "ထပ်စမ်းပါ",
+  "oneHour": "၁ နာရီ",
+  "slotTaken": "ဒီအချိန်မှာ \"{team}\" ပွဲ ရှိပြီးသားပါ",
+  "@slotTaken": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelledCannotComplete": "ဖျက်သိမ်းထားတဲ့ ပွဲကို ကန်ပြီးသား မသတ်မှတ်နိုင်ပါ",
+  "slotTakenShort": "မအားပါ",
+  "expenses": "ထွက်ငွေ",
+  "expenseList": "ထွက်ငွေ စာရင်း",
+  "newExpense": "ထွက်ငွေ ထည့်",
+  "editExpense": "ထွက်ငွေ ပြင်ဆင်",
+  "category": "အမျိုးအစား",
+  "amount": "ပမာဏ (ကျပ်)",
+  "totalExpense": "စုစုပေါင်း ထွက်ငွေ",
+  "noExpenses": "ထွက်ငွေ မရှိသေးပါ",
+  "deleteExpense": "ဖျက်မည်",
+  "deleteExpenseQuestion": "ထွက်ငွေ ဖျက်မလား?",
+  "deleteExpenseHint": "မှတ်တမ်း ကျန်ပါမည် (soft delete)။ စာရင်း/report ထဲ မပါပါ။",
+  "amountPositive": "ပမာဏသည် ၀ ထက် ကြီးရမည်",
+  "noteTooLong": "မှတ်ချက် ၂၀၀ လုံးထက် မကျော်ရ",
+  "expenseSaved": "ထွက်ငွေ သိမ်းပြီးပါပြီ",
+  "expenseUpdated": "ထွက်ငွေ ပြင်ပြီးပါပြီ",
+  "expenseDeleted": "ထွက်ငွေ ဖျက်ပြီးပါပြီ",
+  "expenseNotFound": "ထွက်ငွေ မတွေ့ပါ",
+  "deletedCannotEdit": "ဖျက်ထားတဲ့ ထွက်ငွေကို မပြင်နိုင်ပါ",
+  "selectMonth": "လ ရွေးပါ",
+  "recordCount": "{count} မှတ်တမ်း",
+  "@recordCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reports": "Report",
+  "monthly": "လစဉ်",
+  "yearly": "နှစ်စဉ်",
+  "matchCount": "ပွဲအရေအတွက်",
+  "totalIncome": "စုစုပေါင်း ဝင်ငွေ",
+  "net": "အသားတင်",
+  "expenseByCategory": "ထွက်ငွေ အမျိုးအစားအလိုက်",
+  "monthlyBreakdown": "လအလိုက် အကျဉ်း",
+  "selectYear": "နှစ် ရွေးပါ",
+  "yearLabel": "{year} ခုနှစ်",
+  "@yearLabel": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "previousMonth": "ယခင် လ",
+  "nextMonth": "နောက် လ",
+  "previousYear": "ယခင် နှစ်",
+  "nextYear": "နောက် နှစ်",
+  "previousDay": "ယခင် နေ့",
+  "nextDay": "နောက် နေ့",
+  "matchCountValue": "{count} ပွဲ",
+  "@matchCountValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "categoryElectricity": "မီးဖိုး",
+  "categoryWater": "ရေဖိုး",
+  "categoryMaintenance": "ပြုပြင်ထိန်းသိမ်း",
+  "categoryStaff": "ဝန်ထမ်း",
+  "categoryFootball": "ဘောလုံးဖိုး",
+  "settings": "ဆက်တင်",
+  "security": "လုံခြုံရေး",
+  "language": "ဘာသာစကား",
+  "publicPage": "Public စာမျက်နှာ",
+  "publicPageHint": "ဒီလင့်ကို customer တွေကို မျှဝေပါ။ App သွင်းစရာ၊ login လုပ်စရာမလိုဘဲ အား/မအား အချိန်တွေကို ကြည့်ပြီး ဖုန်းဆက်နိုင်ပါမည်။",
+  "ownerPhone": "ကွင်းပိုင်ရှင် ဖုန်းနံပါတ်",
+  "ownerPhoneHint": "Customer တွေ ဖုန်းဆက်ပြီး ပွဲအချိန်ယူနိုင်ရန် public စာမျက်နှာမှာ ပြပါမည်",
+  "ownerPhoneSaved": "ဖုန်းနံပါတ် သိမ်းပြီးပါပြီ",
+  "ownerPhoneInvalid": "ဖုန်းနံပါတ် မမှန်ကန်ပါ",
+  "publicLink": "Public အချိန်ဇယား လင့်",
+  "copyLink": "လင့် ကူးယူ",
+  "linkCopied": "လင့် ကူးယူပြီးပါပြီ",
+  "myanmar": "မြန်မာ",
+  "english": "English",
+  "selectLanguage": "ဘာသာစကား ရွေးပါ",
+  "continueLabel": "ဆက်လုပ်",
+  "setupPinTitle": "PIN သတ်မှတ်",
+  "setupPinIntro": "အက်ပ် ဖွင့်တိုင်း ဒီ PIN ၆ လုံးကို ထည့်ရပါမည်။",
+  "enterPin": "PIN ၆ လုံး ထည့်ပါ",
+  "confirmPin": "PIN ကို ထပ်ထည့်ပါ",
+  "createPin": "PIN သတ်မှတ်မည်",
+  "pinFormat": "PIN သည် ဂဏန်း ၆ လုံး အတိအကျ ဖြစ်ရမည်",
+  "pinMismatch": "PIN နှစ်ခု မတူပါ",
+  "recoveryTitle": "Recovery code",
+  "recoveryShownOnce": "ဒီကုဒ်ကို တစ်ခါပဲ ပြပါမည်။ စာရွက်ပေါ် ရေးထားပါ သို့မဟုတ် password manager မှာ သိမ်းပါ။",
+  "recoveryLostWarning": "ဒီကုဒ် ပျောက်ရင် PIN ပြန်မသတ်မှတ်နိုင်ပါ။ ဒေတာ မပျက်ပါ။",
+  "iSavedIt": "သိမ်းထားပြီးပါပြီ",
+  "copyCode": "ကုဒ် ကူးယူ",
+  "codeCopied": "Recovery code ကူးယူပြီးပါပြီ",
+  "unlockTitle": "PIN ထည့်ပါ",
+  "unlock": "ဖွင့်မည်",
+  "wrongPinRemaining": "PIN မှားပါ။ ကျန် {count} ကြိမ်",
+  "@wrongPinRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lockedOut": "အကြိမ်ရေ ကျော်သွားပါပြီ။ {seconds} စက္ကန့် စောင့်ပါ။",
+  "@lockedOut": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "forgotPin": "PIN မေ့ပါသလား?",
+  "unlockWithBiometric": "Biometric နဲ့ ဖွင့်",
+  "biometricReason": "အက်ပ် ဖွင့်ရန် အတည်ပြုပါ",
+  "biometricFailed": "Biometric မအောင်မြင်ပါ။ PIN ထည့်ပါ။",
+  "recoveryEntryTitle": "Recovery code",
+  "recoveryEntryHint": "သိမ်းထားတဲ့ စာလုံး ၁၂ လုံး ကုဒ် ထည့်ပါ",
+  "verify": "စစ်ဆေး",
+  "invalidRecoveryCode": "Recovery code မမှန်ပါ",
+  "resetPinTitle": "PIN အသစ် သတ်မှတ်",
+  "saveNewPin": "PIN အသစ် သိမ်း",
+  "currentPin": "လက်ရှိ PIN",
+  "newPin": "PIN အသစ်",
+  "confirmNewPin": "PIN အသစ် ထပ်ထည့်",
+  "changePin": "PIN ပြောင်း",
+  "changePinHint": "PIN ပြောင်းရင် recovery code အသစ် ထုတ်ပါမည်။",
+  "pinChanged": "PIN ပြောင်းပြီးပါပြီ",
+  "currentPinWrong": "လက်ရှိ PIN မမှန်ပါ",
+  "biometric": "Biometric ဖွင့်ခြင်း",
+  "biometricHint": "လက်ဗွေ/မျက်နှာ နဲ့ ဖွင့်နိုင်",
+  "biometricUnavailable": "ဒီ device မှာ biometric မရပါ",
+  "newRecoveryTitle": "Recovery code အသစ်",
+  "newRecoveryReady": "PIN ပြောင်းပြီးပါပြီ။ ဒီကုဒ်အသစ်ကို သိမ်းထားပါ — ကုဒ်အဟောင်း မသုံးနိုင်တော့ပါ။",
+  "sync": "ချိတ်ဆက်မှု",
+  "syncNow": "ယခု ချိတ်ဆက်",
+  "syncSyncing": "ချိတ်ဆက်နေသည်…",
+  "syncSynced": "အားလုံး ချိတ်ဆက်ပြီးပါပြီ",
+  "syncPending": "ပြောင်းလဲမှု {count} ခု စောင့်နေသည်",
+  "@syncPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncOffline": "အော့ဖ်လိုင်း — အွန်လိုင်းရရင် ချိတ်ဆက်မည်",
+  "syncError": "ချိတ်ဆက်မှု မအောင်မြင်",
+  "syncAuthRequired": "အွန်လိုင်းရှိစဉ် PIN ဖွင့်ပြီး ချိတ်ဆက်ပါ",
+  "syncLastAt": "နောက်ဆုံး ချိတ်ဆက်ချိန် {time}",
+  "@syncLastAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "syncNever": "ချိတ်ဆက်ထားခြင်း မရှိသေး"
+}

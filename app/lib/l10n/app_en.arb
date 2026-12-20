@@ -1,0 +1,222 @@
+{
+  "@@locale": "en",
+  "appTitle": "Soccer Field Ledger",
+  "today": "Today",
+  "daySchedule": "Schedule",
+  "newBooking": "New match",
+  "newBookingTitle": "Add match",
+  "editBookingTitle": "Edit match",
+  "bookingDetails": "Match details",
+  "completed": "Completed",
+  "booked": "Booked",
+  "cancelled": "Cancelled",
+  "income": "Income",
+  "totalMatches": "matches",
+  "remaining": "Remaining",
+  "upcoming": "Upcoming matches",
+  "noMatches": "No matches yet",
+  "free": "Free",
+  "teamName": "Team name",
+  "phone": "Phone",
+  "date": "Date",
+  "startTime": "Start time",
+  "endTime": "End time",
+  "price": "Field fee (MMK)",
+  "deposit": "Deposit (MMK)",
+  "note": "Note",
+  "save": "Save",
+  "close": "Close",
+  "discard": "Discard",
+  "deleteMatch": "Cancel match",
+  "markCompleted": "Mark completed",
+  "depositRefund": "Refund deposit",
+  "depositShort": "Deposit",
+  "depositRefunded": "Deposit refunded",
+  "depositNotRefunded": "Deposit not refunded",
+  "cancelQuestion": "Cancel this match?",
+  "cancelHint": "A cancelled match no longer counts as income.",
+  "required": "This field is required",
+  "invalidNumber": "Enter a valid number",
+  "invalidPhone": "Invalid phone number format",
+  "teamTooLong": "Team name must be 100 characters or fewer",
+  "depositTooLarge": "Deposit cannot be larger than the field fee",
+  "nonNegative": "Must be zero or more",
+  "endAfterStart": "End time must be after the start time",
+  "invalidDate": "Invalid date",
+  "invalidTime": "Invalid time",
+  "bookingSaved": "Match saved",
+  "bookingUpdated": "Match updated",
+  "bookingCompleted": "Match marked completed",
+  "bookingCancelled": "Match cancelled",
+  "bookingNotFound": "Match not found",
+  "genericError": "Something went wrong. Please try again.",
+  "loadFailed": "Couldn't load your data",
+  "retry": "Try again",
+  "oneHour": "1 hour",
+  "slotTaken": "That slot is already taken by {team}",
+  "@slotTaken": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelledCannotComplete": "A cancelled match cannot be marked completed",
+  "slotTakenShort": "Taken",
+  "expenses": "Expenses",
+  "expenseList": "Expense list",
+  "newExpense": "Add expense",
+  "editExpense": "Edit expense",
+  "category": "Category",
+  "amount": "Amount (MMK)",
+  "totalExpense": "Total expenses",
+  "noExpenses": "No expenses yet",
+  "deleteExpense": "Delete",
+  "deleteExpenseQuestion": "Delete this expense?",
+  "deleteExpenseHint": "The record is kept (soft delete) but hidden from lists and reports.",
+  "amountPositive": "Amount must be greater than zero",
+  "noteTooLong": "Note must be 200 characters or fewer",
+  "expenseSaved": "Expense saved",
+  "expenseUpdated": "Expense updated",
+  "expenseDeleted": "Expense deleted",
+  "expenseNotFound": "Expense not found",
+  "deletedCannotEdit": "A deleted expense cannot be edited",
+  "selectMonth": "Select month",
+  "recordCount": "{count, plural, =1{1 record} other{{count} records}}",
+  "@recordCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reports": "Reports",
+  "monthly": "Monthly",
+  "yearly": "Yearly",
+  "matchCount": "Matches",
+  "totalIncome": "Total income",
+  "net": "Net",
+  "expenseByCategory": "Expenses by category",
+  "monthlyBreakdown": "Monthly breakdown",
+  "selectYear": "Select year",
+  "yearLabel": "{year}",
+  "@yearLabel": {
+    "placeholders": {
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "previousMonth": "Previous month",
+  "nextMonth": "Next month",
+  "previousYear": "Previous year",
+  "nextYear": "Next year",
+  "previousDay": "Previous day",
+  "nextDay": "Next day",
+  "matchCountValue": "{count, plural, =1{1 match} other{{count} matches}}",
+  "@matchCountValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "categoryElectricity": "Electricity",
+  "categoryWater": "Water",
+  "categoryMaintenance": "Maintenance",
+  "categoryStaff": "Staff",
+  "categoryFootball": "Football",
+  "settings": "Settings",
+  "security": "Security",
+  "language": "Language",
+  "publicPage": "Public page",
+  "publicPageHint": "Share this link with customers. They can check free/busy times and call you — no app or login needed.",
+  "ownerPhone": "Owner phone",
+  "ownerPhoneHint": "Shown on the public page so customers can call to book",
+  "ownerPhoneSaved": "Owner phone saved",
+  "ownerPhoneInvalid": "Enter a valid phone number",
+  "publicLink": "Public schedule link",
+  "copyLink": "Copy link",
+  "linkCopied": "Link copied",
+  "myanmar": "မြန်မာ",
+  "english": "English",
+  "selectLanguage": "Choose your language",
+  "continueLabel": "Continue",
+  "setupPinTitle": "Set a PIN",
+  "setupPinIntro": "You will enter this 6-digit PIN each time you open the app.",
+  "enterPin": "Enter a 6-digit PIN",
+  "confirmPin": "Confirm PIN",
+  "createPin": "Create PIN",
+  "pinFormat": "PIN must be exactly 6 digits",
+  "pinMismatch": "The two PINs do not match",
+  "recoveryTitle": "Recovery code",
+  "recoveryShownOnce": "This code is shown only once. Write it on paper or save it in a password manager.",
+  "recoveryLostWarning": "If you lose this code, you cannot reset your PIN. Your data will not be deleted.",
+  "iSavedIt": "I have saved it",
+  "copyCode": "Copy code",
+  "codeCopied": "Recovery code copied",
+  "unlockTitle": "Enter PIN",
+  "unlock": "Unlock",
+  "wrongPinRemaining": "Wrong PIN. {count} attempts left.",
+  "@wrongPinRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lockedOut": "Too many attempts. Try again in {seconds}s.",
+  "@lockedOut": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "forgotPin": "Forgot PIN?",
+  "unlockWithBiometric": "Unlock with biometrics",
+  "biometricReason": "Authenticate to open Soccer Field Ledger",
+  "biometricFailed": "Biometric failed. Please use your PIN.",
+  "recoveryEntryTitle": "Recovery code",
+  "recoveryEntryHint": "Enter the 12-character code you saved",
+  "verify": "Verify",
+  "invalidRecoveryCode": "Invalid recovery code",
+  "resetPinTitle": "Set a new PIN",
+  "saveNewPin": "Save new PIN",
+  "currentPin": "Current PIN",
+  "newPin": "New PIN",
+  "confirmNewPin": "Confirm new PIN",
+  "changePin": "Change PIN",
+  "changePinHint": "Changing your PIN generates a new recovery code.",
+  "pinChanged": "PIN changed",
+  "currentPinWrong": "Current PIN is incorrect",
+  "biometric": "Biometric unlock",
+  "biometricHint": "Unlock with fingerprint or face",
+  "biometricUnavailable": "Biometrics are not available on this device",
+  "newRecoveryTitle": "New recovery code",
+  "newRecoveryReady": "Your PIN was updated. Save this new recovery code — it replaces the old one.",
+  "sync": "Sync",
+  "syncNow": "Sync now",
+  "syncSyncing": "Synchronizing…",
+  "syncSynced": "All changes are synced",
+  "syncPending": "{count} changes waiting",
+  "@syncPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncOffline": "Offline — will sync when online",
+  "syncError": "Sync failed",
+  "syncAuthRequired": "Unlock while online to connect",
+  "syncLastAt": "Last synced {time}",
+  "@syncLastAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "syncNever": "Not synced yet"
+}

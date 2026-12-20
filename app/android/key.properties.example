@@ -1,0 +1,17 @@
+# Android release signing template.
+#
+# 1. Copy this file to android/key.properties (git-ignored).
+# 2. Generate a keystore once and keep it + the passwords in a safe place:
+#
+#    keytool -genkey -v -keystore ~/soccer-release.jks \
+#      -keyalg RSA -keysize 2048 -validity 10000 -alias soccer
+#
+# 3. Fill in the values below. Use an absolute path for storeFile.
+#
+# Without android/key.properties, release builds use the debug key so that
+# local/CI dry runs still work. Never upload a debug-signed build.
+
+storePassword=CHANGE_ME
+keyPassword=CHANGE_ME
+keyAlias=soccer
+storeFile=/absolute/path/to/soccer-release.jks

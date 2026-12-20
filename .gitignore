@@ -1,0 +1,26 @@
+# macOS
+.DS_Store
+
+# Editors
+.idea/
+.vscode/
+*.iml
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+dist/
+coverage/
+*.log
+npm-debug.log*
+
+# Flutter / Dart (app/.gitignore ကလည်း ဖုံးထားသည်)
+app/.dart_tool/
+app/build/
+
+# Misc
+*.local

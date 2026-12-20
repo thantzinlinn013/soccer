@@ -1,0 +1,244 @@
+# Requirements — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
+
+> **Status:** မူကြမ်း (Draft v0.6)
+> **Last updated:** 2026-12-16
+
+---
+
+## 1. Scope
+
+- ကွင်းပိုင်ရှင် **တစ်ဦးတည်း** အသုံးပြုမည် (single user)
+- ကွင်း **တစ်ကွင်းတည်း**
+- တစ်ပွဲ = **၁ နာရီ** (slot တွေ နာရီပြည့်မှာ စ)
+- Data ကို ကိုယ်တိုင် manual ထည့်
+- Mobile app (Flutter) + Node.js API + MongoDB Atlas
+- Local storage = **SQLite** (encryption မသုံး)
+- Offline မှာလည်း အသုံးပြုနိုင်ရမည်၊ online ရလျှင် **auto sync**
+- PIN + recovery code + biometric နဲ့ ကာကွယ်ထားရမည်
+- UI ကို **မြန်မာ / English** ၂ ဘာသာ ရွေးနိုင်ရမည်
+- Customer တွေအတွက် **register/login မလို** public schedule web page (view-only) — အား/မအား slot နဲ့ owner ဖုန်းနံပါတ် ကြည့်နိုင်ရမည်
+
+---
+
+## 2. User Stories
+
+### US-01 — Booking မှတ်တမ်းတင်ခြင်း
+
+**As an** owner, **I want to** ဘွတ်ကင် တစ်ခုကို မှတ်တမ်းတင်နိုင်ချင်တယ် **so that** ဘယ်အချိန်မှာ ဘယ်အသင်း ကန်မလဲ သိရမယ်။
+
+**Acceptance Criteria**
+
+- အသင်းနာမည်၊ ဖုန်းနံပါတ်၊ ရက်၊ စတင်ချိန်၊ ကြာချိန် (default 60 မိနစ်)၊ ဈေးနှုန်း ထည့်နိုင်ရမည်
+- ကြိုတင်ငွေ (deposit) ကို optional အနေနဲ့ ထည့်နိုင်ရမည်
+- တူညီတဲ့ ရက် + စတင်ချိန်မှာ active booking ရှိပြီးသားဆိုရင် သတိပေးရမည်
+- Internet မရှိလည်း သိမ်းနိုင်ရမည် (local မှာ သိမ်း၊ နောက် auto sync)
+- အသစ်ဖန်တီးတဲ့ booking ရဲ့ status = `booked`
+
+### US-02 — Booking ပြင်ဆင် / ဖျက်သိမ်း + Deposit Refund
+
+**As an** owner, **I want to** booking ကို ပြင်နိုင်/ဖျက်သိမ်းနိုင်ပြီး deposit ပြန်အမ်းတာ/မအမ်းတာ မှတ်နိုင်ချင်တယ် **so that** ငွေစာရင်း မှန်ကန်စေချင်တယ်။
+
+**Acceptance Criteria**
+
+- Booking အချက်အလက် ပြင်နိုင်ရမည်
+- ဖျက်သိမ်း (cancel) လုပ်တဲ့အခါ အတည်ပြုချက် တောင်းရမည်
+- မလာတဲ့ (no-show) booking ကို cancel အနေနဲ့ မှတ်နိုင်ရမည်
+- Deposit ရှိတဲ့ booking ကို cancel လုပ်ရင်:
+  - **အပြည့်အမ်း** သို့မဟုတ် **မအမ်း** ရွေးနိုင်ရမည်
+  - တစ်စိတ်တစ်ပိုင်း ပြန်အမ်းခြင်းကို မပံ့ပိုးပါ
+- Cancel လုပ်ထားတဲ့ booking က ပွဲအရေအတွက်နဲ့ ဝင်ငွေမှာ **မပါရ**
+- Cancel လုပ်ထားတာ မှတ်တမ်းအနေနဲ့ ကျန်နေရမည်
+
+### US-03 — ပွဲပြီးစီး မှတ်ချက် (Complete)
+
+**As an** owner, **I want to** ကန်ပြီးတဲ့ ပွဲကို completed သတ်မှတ်နိုင်ချင်တယ် **so that** ဝင်ငွေကို တကယ်ကန်ပြီးတဲ့ ပွဲတွေကနေပဲ တွက်နိုင်မယ်။
+
+**Acceptance Criteria**
+
+- Booking ရဲ့ ပွဲချိန် (endTime) ကုန်ဆုံးပြီးရင် `completed` ဖြစ်ရမည် (အလိုအလျောက်)
+- လိုအပ်ရင် owner ကိုယ်တိုင် completed သတ်မှတ်နိုင် / ပြင်နိုင်ရမည်
+- `completed` booking သာ ဝင်ငွေနဲ့ ပွဲအရေအတွက် report ထဲ ပါမည်
+- `booked` (မကန်ရသေး) booking က ဝင်ငွေထဲ မပါ
+
+### US-04 — နေ့စဉ် ပွဲအရေအတွက် ကြည့်ခြင်း
+
+**As an** owner, **I want to** ရွေးထားတဲ့ ရက်အတွက် ပွဲအရေအတွက်နဲ့ အချိန်ဇယား ကြည့်နိုင်ချင်တယ် **so that** နေ့စဉ် လုပ်ငန်းကို စီမံနိုင်မယ်။
+
+**Acceptance Criteria**
+
+- ရက် ရွေးနိုင်ရမည် (default = ဒီနေ့)
+- အချိန်အလိုက် စီထားတဲ့ booking စာရင်း ပြရမည်
+- ထိုရက်အတွက် ပြရမည်:
+  - ကန်ပြီး (completed) ပွဲအရေအတွက်
+  - ကျန်ရှိ (booked) ပွဲအရေအတွက်
+  - ဖျက်သိမ်း (cancelled) စာရင်း (သီးသန့်)
+- ဝင်ငွေက completed ပွဲတွေကနေပဲ တွက်မည်
+
+### US-05 — ထွက်ငွေ မှတ်တမ်းတင်ခြင်း
+
+**As an** owner, **I want to** ကွင်းစရိတ်တွေ မှတ်တမ်းတင်နိုင်ချင်တယ် **so that** အမြတ်အစွန်း တွက်နိုင်မယ်။
+
+**Acceptance Criteria**
+
+- ရက်၊ အမျိုးအစား၊ ပမာဏ၊ မှတ်ချက် ထည့်နိုင်ရမည်
+- အမျိုးအစားတွေ: မီးဖိုး၊ ရေဖိုး၊ ပြုပြင်ထိန်းသိမ်း၊ ဝန်ထမ်း၊ ဘောလုံးဖိုး
+- ပမာဏက ၀ ထက် ကြီးရမည်
+- Internet မရှိလည်း သိမ်းနိုင်ရမည်
+- ဖျက်တဲ့အခါ soft delete (မှတ်တမ်း ကျန်၊ report မှာ မပါ)
+
+### US-06 — လစဉ် Report
+
+**As an** owner, **I want to** တစ်လအတွင်း ပွဲအရေအတွက်နဲ့ ငွေစာရင်း ကြည့်နိုင်ချင်တယ် **so that** လစဉ် အခြေအနေ သိရမယ်။
+
+**Acceptance Criteria**
+
+- လ ရွေးနိုင်ရမည်
+- ပြရမည်:
+  - ပွဲအရေအတွက် (completed only)
+  - စုစုပေါင်းဝင်ငွေ
+  - ထွက်ငွေ — အမျိုးအစားတစ်ခုချင်းစီရဲ့ ပမာဏ (၅ မျိုးစလုံး၊ 0 ဖြစ်လည်း ပြ)
+  - စုစုပေါင်းထွက်ငွေ
+  - အသားတင် (net) = ဝင်ငွေ − ထွက်ငွေ
+
+### US-07 — နှစ်စဉ် Report
+
+**As an** owner, **I want to** တစ်နှစ်တာ အနှစ်ချုပ် ကြည့်နိုင်ချင်တယ် **so that** တစ်နှစ်တာ တိုးတက်မှုကို သိရမယ်။
+
+**Acceptance Criteria**
+
+- နှစ် ရွေးနိုင်ရမည်
+- တစ်နှစ်တာ စုစုပေါင်း (ပွဲအရေအတွက်၊ ဝင်ငွေ၊ ထွက်ငွေ၊ net) ပြရမည်
+- လ ၁၂ လအတွက် breakdown ပြရမည်
+
+### US-08 — PIN + Recovery + Biometric
+
+**As an** owner, **I want to** app ကို PIN နဲ့ ကာကွယ်ထားပြီး မေ့သွားရင် ပြန်ထုတ်နိုင်ချင်တယ် **so that** စာရင်းတွေ မပျောက်စေရ။
+
+**Acceptance Criteria**
+
+- ပထမဆုံး အသုံးပြုတဲ့အခါ PIN သတ်မှတ်ရမည်
+- PIN ကို device နဲ့ server နှစ်ခုလုံးမှာ hash လုပ်ပြီး သိမ်းရမည်
+- App ဖွင့်တိုင်း PIN တောင်းရမည်
+- PIN မှားရင် ထပ်ကြိုးစားနိုင်ရမည် (ကန့်သတ်ချက် ရှိရမည်)
+- Recovery code (၁၂ လုံး) နဲ့ PIN အသစ် သတ်မှတ်နိုင်ရမည်
+- Recovery code ကို setup မှာ တစ်ခါပဲ ပြပြီး သုံးစွဲသူက သိမ်းထားရမည်
+- Device မှာ biometric ရှိရင် fingerprint/face နဲ့ unlock လုပ်နိုင်ရမည်
+
+### US-09 — Offline + Auto Sync
+
+**As an** owner, **I want to** Internet မရှိလည်း သုံးနိုင်ပြီး ရလာတာနဲ့ အလိုအလျောက် sync ဖြစ်ချင်တယ် **so that** ကွင်းမှာ signal မကောင်းလည်း အလုပ်မရပ်စေရ။
+
+**Acceptance Criteria**
+
+- Booking/expense ထည့်၊ ပြင်၊ ကြည့် — အားလုံး offline လုပ်နိုင်ရမည်
+- Online ရလာတာနဲ့ auto sync ဖြစ်ရမည်
+- Sync status (pending / synced / error) ကို ပြရမည်
+- Sync မအောင်မြင်ရင် ထပ်ကြိုးစားရမည်၊ data မပျောက်ရ
+
+### US-10 — ဘာသာစကား ရွေးချယ်ခြင်း
+
+**As an** owner, **I want to** app ကို မြန်မာ သို့မဟုတ် English ရွေးသုံးနိုင်ချင်တယ် **so that** ကိုယ်အဆင်ပြေတဲ့ ဘာသာနဲ့ သုံးနိုင်မယ်။
+
+**Acceptance Criteria**
+
+- Settings မှာ မြန်မာ / English ရွေးနိုင်ရမည်
+- ရွေးထားတဲ့ ဘာသာကို သိမ်းထားရမည်
+- ငွေပမာဏက MMK format (thousands separator) ဖြစ်ရမည်
+
+### US-11 — Customer Public Schedule (view-only)
+
+**As a** customer, **I want to** register/login မလုပ်ဘဲ ကွင်းရဲ့ အား/မအား အချိန်ဇယားနဲ့ ကွင်းပိုင်ရှင် ဖုန်းနံပါတ်ကို ကြည့်ချင်တယ် **so that** ဖုန်းဆက်ပြီး ပွဲအချိန် ယူနိုင်မယ်။
+
+**Acceptance Criteria**
+
+- Register/login/PIN မလိုဘဲ public web link (`/schedule`) ကို browser မှာ ဖွင့်နိုင်ရမည်
+- ဒီနေ့ + နောက် ၇ ရက်အတွက် slot တစ်ခုစီရဲ့ အား / မအား (ကုန်ဆုံးပြီး slot ပါ) ကို ကြည့်နိုင်ရမည်
+- `booked`/`completed` = မအား၊ `cancelled` = အား
+- Owner က Settings မှာ ထည့်ထားတဲ့ ဖုန်းနံပါတ်ကို ပြပြီး `tel:` နဲ့ တိုက်ရိုက် ဖုန်းဆက်နိုင်ရမည်
+- Customer က booking create/edit/cancel လုပ်လို့ မရရမည်
+- အသင်းနာမည်၊ booking ဖုန်း၊ ဈေးနှုန်း၊ deposit၊ note နဲ့ report data လုံးဝ မပြရ
+- Page UI က မြန်မာ / English ရွေးနိုင်ရမည်
+
+---
+
+## 3. Functional Requirements
+
+| ID     | Requirement | Priority |
+| ------ | ----------- | -------- |
+| FR-01  | Booking create / edit | Must |
+| FR-02  | Booking cancel + deposit အမ်း/မအမ်း မှတ်တမ်း | Must |
+| FR-03  | Booking overlap ကာကွယ်ခြင်း | Must |
+| FR-04  | Booking auto/manual complete | Must |
+| FR-05  | No-show ကို cancel အနေနဲ့ မှတ်ခြင်း | Must |
+| FR-06  | နေ့စဉ် booking list + ပွဲအရေအတွက် (completed / booked / cancelled) | Must |
+| FR-07  | Expense create / edit / soft delete | Must |
+| FR-08  | လစဉ် report (အမျိုးအစားအလိုက် ထွက်ငွေပါ) | Must |
+| FR-09  | နှစ်စဉ် report (လအလိုက် breakdown) | Must |
+| FR-10  | ဝင်ငွေ = completed booking ကနေ auto တွက် | Must |
+| FR-11  | Deposit optional ထည့်နိုင်ခြင်း | Must |
+| FR-12  | PIN set / verify (device + server) | Must |
+| FR-13  | PIN recovery (၁၂ လုံး recovery code) | Must |
+| FR-14  | Biometric unlock | Must |
+| FR-15  | Offline storage (SQLite) + auto sync | Must |
+| FR-16  | မြန်မာ / English i18n | Must |
+| FR-17  | MMK ငွေကြေး format | Must |
+| FR-18  | Sync status indicator + retry | Must |
+| FR-19  | Report PDF/Excel export | Out of scope |
+| FR-20  | Booking reminder notification | Out of scope |
+| FR-21  | Public schedule web page — login မလို view-only (free/busy + past) | Must |
+| FR-22  | Public page မှာ owner phone ပြ + tap-to-call | Must |
+
+---
+
+## 4. Business Rules
+
+| ID    | Rule |
+| ----- | ---- |
+| BR-01 | တစ်ပွဲ = ၁ နာရီ။ Slot တွေ နာရီပြည့်မှ စတယ်။ |
+| BR-02 | တူညီရက် + တူညီစတင်ချိန်မှာ `booked`/`completed` booking ၂ ခု မရှိရ။ |
+| BR-03 | Status lifecycle: `booked` → `completed` (ပွဲချိန်ကုန်) သို့မဟုတ် `cancelled`။ No-show ကို `cancelled` သတ်မှတ်။ |
+| BR-04 | ဝင်ငွေ = `completed` booking ရဲ့ `price` စုစုပေါင်း။ `booked` မပါ။ |
+| BR-05 | `cancelled` booking က ပွဲအရေအတွက်/ဝင်ငွေမှာ မပါ။ |
+| BR-06 | Deposit က optional၊ ဈေးနှုန်းထဲက တစ်စိတ်တစ်ပိုင်း (အပိုဝင်ငွေ မဟုတ်)။ |
+| BR-07 | Cancel လုပ်ရင် deposit ကို အမ်း/မအမ်း မှတ်ရမည်။ |
+| BR-08 | Deposit ပြန်အမ်းတာက income/expense/net ကို မထိခိုက်စေ။ |
+| BR-09 | Deposit က ဈေးနှုန်းထက် မကျော်ရ။ ပြန်အမ်းတဲ့အခါ အပြည့်အမ်း / မအမ်း ၂ မျိုးပဲ။ |
+| BR-10 | ငွေပမာဏအားလုံး MMK၊ ကိန်းပြည့်။ အနုတ်မရ။ |
+| BR-11 | Report က Myanmar time (UTC+6:30) အလိုက် နေ့/လ/နှစ် ခွဲ။ |
+| BR-12 | ထွက်ငွေ အမျိုးအစား ၅ မျိုး ပုံသေ: မီးဖိုး၊ ရေဖိုး၊ ပြုပြင်ထိန်းသိမ်း၊ ဝန်ထမ်း၊ ဘောလုံးဖိုး။ |
+| BR-13 | Net = Total Income − Total Expense။ |
+| BR-14 | Booking ဖျက်တာ = status ကို `cancelled` ပြောင်း (မှတ်တမ်း မဖျက်)။ |
+| BR-15 | PIN ကို hash လုပ်ပြီးသာ သိမ်း၊ device + server နှစ်ခုလုံးမှာ ထား။ |
+| BR-16 | Recovery code (၁၂ လုံး) နဲ့ PIN ပြန်ထုတ်နိုင်၊ biometric unlock ပံ့ပိုးရမည်။ |
+| BR-17 | Online ရလာတာနဲ့ auto sync။ Sync မအောင်ရင် ထပ်ကြိုးစား၊ data မပျောက်ရ။ |
+| BR-18 | UI က မြန်မာ/English ၂ ဘာသာ ပံ့ပိုးရမည်။ |
+| BR-19 | Expense ဖျက်တာ = soft delete (`deletedAt` သတ်မှတ်)။ Report/query တွေမှာ ဖျက်ထားတာ မပါ။ |
+| BR-20 | Public schedule က view-only ဖြစ်ပြီး auth မလို။ `booked`/`completed` = မအား၊ `cancelled` = အား၊ အချိန်ကုန်ပြီး/အတိတ်ရက် = ကုန်ဆုံး။ Booking အသေးစိတ်နဲ့ ငွေရေးကြေးရေး လုံးဝ မပြ။ |
+| BR-21 | Owner phone ကို app Settings မှာ သိမ်း၊ sync လုပ်ပြီး public page မှာ ပြ။ မထည့်ထားရင် ဖုန်းနံပါတ် မပြဘဲ မထည့်ရသေးကြောင်း ပြ။ |
+
+---
+
+## 5. Non-functional Requirements
+
+| အပိုင်း | လိုအပ်ချက် |
+| ------- | ---------- |
+| Offline | Read/write အားလုံး offline လုပ်နိုင်ရမည် (SQLite) |
+| Sync | Auto sync on connectivity + retry + status ပြ |
+| Security | PIN hash, device + server သိမ်း, recovery code, biometric, attempt limit |
+| Performance | List/report ကို ၁ စက္ကန့်အတွင်း ပြနိုင်ရမည် |
+| i18n | မြန်မာ / English |
+| Currency | MMK, thousands separator |
+| Data integrity | Overlap မရှိ၊ ပမာဏ မှန်ကန်၊ sync ပြီးနောက် မကွဲလွဲ |
+
+---
+
+## 6. Out of Scope (MVP)
+
+- Customer online booking (create/edit/cancel) — public view-only သာ ရှိမည်
+- Online payment
+- Multi-user / roles
+- ကွင်းအများအပြား
+- PDF/Excel export
+- Email/SMS OTP (နောက်ပိုင်း)
+- Deposit တစ်စိတ်တစ်ပိုင်း ပြန်အမ်းခြင်း
+- အခြား device များနဲ့ တစ်ပြိုင်နက် အသုံးပြုခြင်း

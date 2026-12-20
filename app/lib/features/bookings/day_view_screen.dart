@@ -1,0 +1,179 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/l10n/l10n.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/utils/mm_time.dart';
+import '../../core/widgets/error_state.dart';
+import '../../domain/models/booking.dart';
+import '../../domain/models/day_stats.dart';
+import '../../providers.dart';
+import 'widgets/booking_tile.dart';
+import 'widgets/day_stats_bar.dart';
+
+class DayViewScreen extends ConsumerStatefulWidget {
+  const DayViewScreen({super.key, required this.date});
+
+  final String date;
+
+  @override
+  ConsumerState<DayViewScreen> createState() => _DayViewScreenState();
+}
+
+class _DayViewScreenState extends ConsumerState<DayViewScreen> {
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(
+      () => ref.read(bookingRepositoryProvider).autoCompletePast(),
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant DayViewScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.date != widget.date) {
+      Future.microtask(
+        () => ref.read(bookingRepositoryProvider).autoCompletePast(),
+      );
+    }
+  }
+
+  Future<void> _pickDate() async {
+    final initial = MmtTime.parseDateTime(widget.date, '00:00');
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial ?? DateTime.utc(2026),
+      firstDate: DateTime.utc(2020),
+      lastDate: DateTime.utc(2035),
+      helpText: context.l10n.date,
+    );
+    if (picked == null || !mounted) return;
+    _openDate(MmtTime.dateString(picked));
+  }
+
+  void _openDate(String date) {
+    if (date == widget.date) return;
+    context.pushReplacement('/day/$date');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bookingsAsync = ref.watch(dayBookingsProvider(widget.date));
+    final bookings = bookingsAsync.value ?? const <Booking>[];
+    final stats = DayStats.fromBookings(bookings);
+    final slots = MmtTime.hourlySlots();
+    final theme = Theme.of(context);
+    final l10n = context.l10n;
+    final locale = Localizations.localeOf(context).languageCode;
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.daySchedule)),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.push('/bookings/new?date=${widget.date}'),
+        icon: const Icon(Icons.add),
+        label: Text(l10n.newBooking),
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: l10n.previousDay,
+                  onPressed: () => _openDate(shiftDate(widget.date, -1)),
+                  icon: const Icon(Icons.chevron_left),
+                ),
+                Expanded(
+                  child: TextButton.icon(
+                    onPressed: _pickDate,
+                    icon: const Icon(Icons.calendar_month),
+                    label: Text(formatDayLabel(widget.date, locale: locale)),
+                  ),
+                ),
+                IconButton(
+                  tooltip: l10n.nextDay,
+                  onPressed: () => _openDate(shiftDate(widget.date, 1)),
+                  icon: const Icon(Icons.chevron_right),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: DayStatsBar(stats: stats),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: bookingsAsync.isLoading && !bookingsAsync.hasValue
+                ? const Center(child: CircularProgressIndicator())
+                : bookingsAsync.hasError && !bookingsAsync.hasValue
+                ? Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: ErrorState(
+                      onRetry: () =>
+                          ref.invalidate(dayBookingsProvider(widget.date)),
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+                    itemCount: slots.length,
+                    itemBuilder: (context, index) {
+                      final slot = slots[index];
+                      final booking = _bookingAt(bookings, slot);
+
+                      if (booking != null) {
+                        return BookingTile(
+                          booking: booking,
+                          onTap: () =>
+                              context.push('/bookings/${booking.id}/edit'),
+                        );
+                      }
+
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        elevation: 0,
+                        color: theme.colorScheme.surfaceContainerHighest
+                            .withValues(alpha: 0.4),
+                        child: ListTile(
+                          onTap: () => context.push(
+                            '/bookings/new?date=${widget.date}&start=$slot',
+                          ),
+                          leading: SizedBox(
+                            width: 52,
+                            child: Text(
+                              slot,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                color: theme.colorScheme.outline,
+                              ),
+                            ),
+                          ),
+                          title: Text(
+                            l10n.free,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.outline,
+                            ),
+                          ),
+                          trailing: const Icon(Icons.add_circle_outline),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Booking? _bookingAt(List<Booking> bookings, String slot) {
+    for (final booking in bookings) {
+      if (booking.startTime == slot) return booking;
+    }
+    return null;
+  }
+}

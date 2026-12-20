@@ -1,0 +1,482 @@
+// Named constructor parameters cannot start with an underscore, so the
+// credential/biometric fields cannot use `this._field` initializing formals.
+// ignore_for_file: prefer_initializing_formals
+
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:drift/drift.dart';
+
+import '../../core/security/biometric_service.dart';
+import '../../core/security/credential_store.dart';
+import '../../core/security/pin.dart';
+import '../../core/security/recovery_code.dart';
+import '../../domain/models/app_settings.dart';
+import '../local/app_database.dart';
+
+class PinValidationException implements Exception {
+  PinValidationException(this.code);
+
+  final String code;
+}
+
+class PinAlreadyConfiguredException implements Exception {}
+
+class PinNotConfiguredException implements Exception {}
+
+class InvalidRecoveryCodeException implements Exception {}
+
+class InvalidCurrentPinException implements Exception {}
+
+class BiometricUnavailableException implements Exception {}
+
+/// Hashes + timestamps needed to provision/mirror the server copy.
+class CredentialSnapshot {
+  const CredentialSnapshot({
+    required this.pinHash,
+    required this.pinSalt,
+    required this.recoveryCodeHash,
+    required this.recoveryCodeSalt,
+    required this.pinUpdatedAt,
+    required this.recoveryCodeCreatedAt,
+  });
+
+  final String pinHash;
+  final String pinSalt;
+  final String recoveryCodeHash;
+  final String recoveryCodeSalt;
+  final DateTime? pinUpdatedAt;
+  final DateTime? recoveryCodeCreatedAt;
+
+  Map<String, dynamic> toJson(DateTime now) => {
+    'pinHash': pinHash,
+    'pinSalt': pinSalt,
+    'recoveryCodeHash': recoveryCodeHash,
+    'recoveryCodeSalt': recoveryCodeSalt,
+    'pinUpdatedAt': (pinUpdatedAt ?? now).toUtc().toIso8601String(),
+    'recoveryCodeCreatedAt': (recoveryCodeCreatedAt ?? now)
+        .toUtc()
+        .toIso8601String(),
+  };
+}
+
+sealed class UnlockResult {
+  const UnlockResult();
+}
+
+class UnlockSuccess extends UnlockResult {
+  const UnlockSuccess();
+}
+
+class UnlockWrongPin extends UnlockResult {
+  const UnlockWrongPin(this.remainingAttempts);
+
+  final int remainingAttempts;
+}
+
+class UnlockLocked extends UnlockResult {
+  const UnlockLocked(this.until);
+
+  final DateTime until;
+}
+
+/// PIN/recovery credential store.
+///
+/// Hashes live in the platform secure store (source of truth) and are
+/// mirrored in the `settings` row for server provisioning in Phase 5.
+/// Failed attempts + lockout are persisted in the same row.
+class AuthRepository {
+  AuthRepository(
+    this._db, {
+    required CredentialStore credentials,
+    required BiometricService biometrics,
+    PinHasher? hasher,
+    DateTime Function()? clock,
+    Random? random,
+  }) : _credentials = credentials,
+       _biometrics = biometrics,
+       _hasher = hasher ?? const PinHasher(),
+       _clock = clock ?? DateTime.now,
+       _random = random ?? Random.secure();
+
+  static const String _settingsId = 'app-settings';
+  static const int maxAttempts = 5;
+  static const int lockSeconds = 30;
+
+  final AppDatabase _db;
+  final CredentialStore _credentials;
+  final BiometricService _biometrics;
+  final PinHasher _hasher;
+  final DateTime Function() _clock;
+  final Random _random;
+
+  Stream<AppSettings> watchSettings() {
+    final query = _db.select(_db.settings)
+      ..where((table) => table.id.equals(_settingsId));
+
+    return query.watchSingleOrNull().map(_toDomain);
+  }
+
+  Future<AppSettings> getSettings() async {
+    return _toDomain(await _row());
+  }
+
+  Future<bool> isBiometricAvailable() => _biometrics.isAvailable();
+
+  /// Creates the PIN and returns the formatted recovery code exactly once.
+  Future<String> setupPin(String pin) async {
+    final validation = PinValidator.validate(pin);
+    if (validation != null) throw PinValidationException(validation);
+
+    final existing = await _ensureRow();
+    if (existing.pinHash != null) throw PinAlreadyConfiguredException();
+
+    final now = _clock().toUtc();
+    final recoveryCode = RecoveryCode.generate(random: _random);
+    final credentials = _newCredentials(pin, recoveryCode, now);
+
+    await _saveRow(
+      existing.copyWith(
+        pinHash: Value(credentials.pinHash),
+        pinSalt: Value(credentials.pinSalt),
+        pinUpdatedAt: Value(now),
+        recoveryCodeHash: Value(credentials.recoveryHash),
+        recoveryCodeSalt: Value(credentials.recoverySalt),
+        recoveryCodeCreatedAt: Value(now),
+        failedAttempts: 0,
+        lockUntil: const Value(null),
+        updatedAt: now,
+      ),
+    );
+    await _mirrorToSecureStorage(credentials);
+
+    return RecoveryCode.format(recoveryCode);
+  }
+
+  /// Reads the current hashes for first-run server provisioning.
+  Future<CredentialSnapshot?> readCredentialsForSync() async {
+    final row = await _row();
+    if (row?.pinHash == null) return null;
+
+    final credentials = await _readCredentials(row!);
+    if (credentials == null) return null;
+
+    return CredentialSnapshot(
+      pinHash: credentials.pinHash,
+      pinSalt: credentials.pinSalt,
+      recoveryCodeHash: credentials.recoveryHash,
+      recoveryCodeSalt: credentials.recoverySalt,
+      pinUpdatedAt: row.pinUpdatedAt,
+      recoveryCodeCreatedAt: row.recoveryCodeCreatedAt,
+    );
+  }
+
+  Future<UnlockResult> unlock(String pin) async {
+    final row = await _ensureRow();
+    if (row.pinHash == null) throw PinNotConfiguredException();
+
+    final now = _clock().toUtc();
+    final lockUntil = row.lockUntil;
+    if (lockUntil != null && lockUntil.isAfter(now)) {
+      return UnlockLocked(lockUntil);
+    }
+
+    final credentials = await _readCredentials(row);
+    if (credentials == null) throw PinNotConfiguredException();
+
+    final valid =
+        PinValidator.validate(pin) == null &&
+        _hasher.verify(pin, credentials.pinHash);
+
+    if (valid) {
+      await _saveRow(
+        row.copyWith(
+          failedAttempts: 0,
+          lockUntil: const Value(null),
+          updatedAt: now,
+        ),
+      );
+      return const UnlockSuccess();
+    }
+
+    final attempts = row.failedAttempts + 1;
+    DateTime? nextLock;
+    if (attempts % maxAttempts == 0) {
+      nextLock = now.add(
+        Duration(seconds: lockSeconds * (attempts ~/ maxAttempts)),
+      );
+    }
+
+    await _saveRow(
+      row.copyWith(
+        failedAttempts: attempts,
+        lockUntil: Value(nextLock),
+        updatedAt: now,
+      ),
+    );
+
+    if (nextLock != null) return UnlockLocked(nextLock);
+    return UnlockWrongPin(maxAttempts - (attempts % maxAttempts));
+  }
+
+  Future<bool> verifyRecoveryCode(String code) async {
+    final row = await _row();
+    if (row == null || row.recoveryCodeHash == null) return false;
+    if (!RecoveryCode.isWellFormed(code)) return false;
+
+    final credentials = await _readCredentials(row);
+    if (credentials == null) return false;
+
+    return _hasher.verify(
+      RecoveryCode.normalize(code),
+      credentials.recoveryHash,
+    );
+  }
+
+  /// Verifies the recovery code, sets a new PIN and rotates the code.
+  Future<String> resetPinWithRecovery({
+    required String recoveryCode,
+    required String newPin,
+  }) async {
+    if (!await verifyRecoveryCode(recoveryCode)) {
+      throw InvalidRecoveryCodeException();
+    }
+    return _replaceCredentials(newPin);
+  }
+
+  /// Verifies the current PIN, sets a new one and rotates the recovery code.
+  Future<String> changePin({
+    required String currentPin,
+    required String newPin,
+  }) async {
+    final row = await _ensureRow();
+    if (row.pinHash == null) throw PinNotConfiguredException();
+
+    final credentials = await _readCredentials(row);
+    if (credentials == null) throw PinNotConfiguredException();
+
+    final valid =
+        PinValidator.validate(currentPin) == null &&
+        _hasher.verify(currentPin, credentials.pinHash);
+    if (!valid) throw InvalidCurrentPinException();
+
+    return _replaceCredentials(newPin);
+  }
+
+  Future<void> setBiometricEnabled(bool enabled) async {
+    if (enabled && !await _biometrics.isAvailable()) {
+      throw BiometricUnavailableException();
+    }
+
+    final row = await _ensureRow();
+    await _saveRow(
+      row.copyWith(biometricEnabled: enabled, updatedAt: _clock().toUtc()),
+    );
+  }
+
+  Future<void> setLanguage(String language) async {
+    if (language != 'my' && language != 'en') {
+      throw ArgumentError.value(language, 'language');
+    }
+
+    final row = await _ensureRow();
+    await _saveRow(
+      row.copyWith(language: language, updatedAt: _clock().toUtc()),
+    );
+  }
+
+  /// Saves the owner contact number and queues it for the public schedule.
+  Future<void> setOwnerPhone(String? phone) async {
+    final trimmed = phone?.trim();
+    final value = trimmed == null || trimmed.isEmpty ? null : trimmed;
+
+    await _ensureRow();
+    final now = _clock().toUtc();
+    await _db.transaction(() async {
+      // A companion is used so clearing the phone writes an explicit NULL
+      // (`insertOnConflictUpdate` skips null columns).
+      await (_db.update(_db.settings)
+            ..where((table) => table.id.equals(_settingsId)))
+          .write(
+            SettingsCompanion(
+              ownerPhone: Value(value),
+              updatedAt: Value(now),
+            ),
+          );
+      await _enqueueSettings({'ownerPhone': value});
+    });
+  }
+
+  /// Re-hashes a new PIN + brand-new recovery code.
+  Future<String> _replaceCredentials(String newPin) async {
+    final validation = PinValidator.validate(newPin);
+    if (validation != null) throw PinValidationException(validation);
+
+    final row = await _ensureRow();
+    final now = _clock().toUtc();
+    final recoveryCode = RecoveryCode.generate(random: _random);
+    final credentials = _newCredentials(newPin, recoveryCode, now);
+
+    await _db.transaction(() async {
+      await _saveRow(
+        row.copyWith(
+          pinHash: Value(credentials.pinHash),
+          pinSalt: Value(credentials.pinSalt),
+          pinUpdatedAt: Value(now),
+          recoveryCodeHash: Value(credentials.recoveryHash),
+          recoveryCodeSalt: Value(credentials.recoverySalt),
+          recoveryCodeCreatedAt: Value(now),
+          failedAttempts: 0,
+          lockUntil: const Value(null),
+          updatedAt: now,
+        ),
+      );
+      await _enqueueCredentials(credentials, now);
+    });
+    await _mirrorToSecureStorage(credentials);
+
+    return RecoveryCode.format(recoveryCode);
+  }
+
+  PinCredentials _newCredentials(
+    String pin,
+    String recoveryCode,
+    DateTime now,
+  ) {
+    final pinSalt = _hasher.newSalt();
+    final recoverySalt = _hasher.newSalt();
+
+    return PinCredentials(
+      pinHash: _hasher.hash(pin, pinSalt),
+      pinSalt: pinSalt,
+      recoveryHash: _hasher.hash(
+        RecoveryCode.normalize(recoveryCode),
+        recoverySalt,
+      ),
+      recoverySalt: recoverySalt,
+      recoveryCreatedAt: now,
+    );
+  }
+
+  Future<PinCredentials?> _readCredentials(AppSetting row) async {
+    try {
+      final stored = await _credentials.read();
+      if (stored != null) {
+        final mirrorCreatedAt = row.recoveryCodeCreatedAt;
+        // A failed secure-store write can leave an older copy behind. The
+        // SQLite mirror is written first, so prefer whichever is newer.
+        if (mirrorCreatedAt == null ||
+            !mirrorCreatedAt.isAfter(stored.recoveryCreatedAt)) {
+          return stored;
+        }
+      }
+    } catch (_) {
+      // Fall back to the SQLite mirror when the platform store is missing.
+    }
+
+    if (row.pinHash == null) return null;
+
+    return PinCredentials(
+      pinHash: row.pinHash!,
+      pinSalt: row.pinSalt ?? '',
+      recoveryHash: row.recoveryCodeHash ?? '',
+      recoverySalt: row.recoveryCodeSalt ?? '',
+      recoveryCreatedAt: row.recoveryCodeCreatedAt ?? _clock().toUtc(),
+    );
+  }
+
+  Future<void> _mirrorToSecureStorage(PinCredentials credentials) async {
+    try {
+      await _credentials.write(credentials);
+    } catch (_) {
+      // The SQLite mirror still allows unlock; sync/setup can retry later.
+    }
+  }
+
+  AppSettings _toDomain(AppSetting? row) {
+    if (row == null) return AppSettings.defaults();
+
+    return AppSettings(
+      pinConfigured: row.pinHash != null,
+      recoveryConfigured: row.recoveryCodeHash != null,
+      biometricEnabled: row.biometricEnabled,
+      language: row.language,
+      ownerPhone: row.ownerPhone,
+      failedAttempts: row.failedAttempts,
+      lockUntil: row.lockUntil,
+    );
+  }
+
+  Future<AppSetting?> _row() {
+    final query = _db.select(_db.settings)
+      ..where((table) => table.id.equals(_settingsId));
+    return query.getSingleOrNull();
+  }
+
+  Future<AppSetting> _ensureRow() async {
+    final existing = await _row();
+    if (existing != null) return existing;
+
+    final now = _clock().toUtc();
+    final row = AppSetting(
+      id: _settingsId,
+      biometricEnabled: false,
+      failedAttempts: 0,
+      currency: 'MMK',
+      slotMinutes: 60,
+      language: 'my',
+      schemaVersion: 1,
+      updatedAt: now,
+    );
+    await _db.into(_db.settings).insert(row);
+    return row;
+  }
+
+  Future<void> _saveRow(AppSetting row) {
+    return _db.into(_db.settings).insertOnConflictUpdate(row);
+  }
+
+  /// Queues non-credential settings changes (e.g. owner phone) for the server.
+  Future<void> _enqueueSettings(Map<String, dynamic> changes) {
+    final now = _clock().toUtc();
+    return _db
+        .into(_db.syncOutbox)
+        .insert(
+          SyncOutboxCompanion.insert(
+            entity: 'settings',
+            entityId: _settingsId,
+            op: 'update',
+            payload: jsonEncode(changes),
+            createdAt: now,
+          ),
+        );
+  }
+
+  /// Queues the new bcrypt hashes (never the raw PIN/code) so the server
+  /// copy can be updated on the next online sync.
+  Future<void> _enqueueCredentials(
+    PinCredentials credentials,
+    DateTime now,
+  ) {
+    return _db
+        .into(_db.syncOutbox)
+        .insert(
+          SyncOutboxCompanion.insert(
+            entity: 'credentials',
+            entityId: _settingsId,
+            op: 'update',
+            payload: jsonEncode({
+              'pinHash': credentials.pinHash,
+              'pinSalt': credentials.pinSalt,
+              'recoveryCodeHash': credentials.recoveryHash,
+              'recoveryCodeSalt': credentials.recoverySalt,
+              'pinUpdatedAt': now.toUtc().toIso8601String(),
+              'recoveryCodeCreatedAt': credentials.recoveryCreatedAt
+                  .toUtc()
+                  .toIso8601String(),
+            }),
+            createdAt: now,
+          ),
+        );
+  }
+}

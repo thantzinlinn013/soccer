@@ -1,0 +1,44 @@
+import 'booking.dart';
+import 'booking_status.dart';
+
+class DayStats {
+  const DayStats({
+    required this.completedCount,
+    required this.bookedCount,
+    required this.cancelledCount,
+    required this.income,
+  });
+
+  factory DayStats.fromBookings(Iterable<Booking> bookings) {
+    var completed = 0;
+    var booked = 0;
+    var cancelled = 0;
+    var income = 0;
+
+    for (final booking in bookings) {
+      switch (booking.status) {
+        case BookingStatus.completed:
+          completed++;
+          income += booking.price;
+        case BookingStatus.booked:
+          booked++;
+        case BookingStatus.cancelled:
+          cancelled++;
+      }
+    }
+
+    return DayStats(
+      completedCount: completed,
+      bookedCount: booked,
+      cancelledCount: cancelled,
+      income: income,
+    );
+  }
+
+  final int completedCount;
+  final int bookedCount;
+  final int cancelledCount;
+  final int income;
+
+  int get totalCount => completedCount + bookedCount + cancelledCount;
+}

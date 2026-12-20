@@ -1,0 +1,508 @@
+# Implementation Plan — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
+
+> **Status:** မူကြမ်း (Draft v0.6)
+> **Last updated:** 2026-12-16
+> **အခြေခံ docs:** `README.md`, `docs/requirements.md`, `docs/data-model.md`, `docs/security.md`, `docs/api.md`, `docs/ui-flow.md`
+> **မှတ်ချက်:** ဒီ doc က အစီအစဉ်ပဲ ဖြစ်တယ်။ Code ကို သုံးစွဲသူ ခွင့်ပြုမှသာ ရေးမည်။
+
+---
+
+## 0. Progress
+
+| Phase | Status |
+| ----- | ------ |
+| Phase 0 — Foundation | 🟡 Scaffold ပြီး၊ Atlas + CI run ကျန် |
+| Phase 1 — Local core | ✅ drift SQLite + booking flow + day view |
+| Phase 2 — Expenses | ✅ expense list/form + soft delete |
+| Phase 3 — Reports | ✅ နေ့/လ/နှစ် report + tests (49 pass) |
+| Phase 4 — PIN + i18n | ✅ PIN/setup/unlock/recovery/biometric + ARB `my`/`en` (71 tests) |
+| Phase 5 — Backend API | ✅ auth/settings/bookings/expenses/reports + 32 tests |
+| Phase 6 — Sync | ✅ outbox + push/pull + credential mirror (server 42 tests, app 91 tests) |
+| Phase 7 — Polish & QA | ✅ error/empty states, slot picker, i18n+edge tests (app 110 tests) |
+| Phase 8 — Release | 🟡 package id/signing/Docker/CI + emulator sync QA ပြီး (real device/store/backup ကျန်) |
+| Phase 9 — Public schedule | ✅ auth မလို `/schedule` web page + public API + owner phone sync (server 47 / app 113 tests) |
+
+---
+
+## 1. လုပ်ဆောင်မှု မူဝါဒ (Principles)
+
+1. **Offline-first** — App ရဲ့ အဓိက data source က local SQLite။ Internet မရှိလည်း feature အားလုံး အလုပ်လုပ်ရမည်။
+2. **Vertical slice** — တစ် phase ပြီးတိုင်း အသုံးပြုလို့ရတဲ့ အပိုင်းတစ်ခု ရရမည်။
+3. **Docs က source of truth** — ကွဲလွဲရင် doc ကို အရင် update လုပ်၊ ပြီးမှ code။
+4. **Test နဲ့အတူ** — phase တစ်ခုချင်းစီမှာ unit/integration test ပါရမည်။
+5. **Single user** — auth/permission ကို ရိုးရှင်းထားမည် (roles မလို)။
+
+---
+
+## 2. Tech Decisions (အကြံပြု ရွေးချယ်မှုများ)
+
+> Phase 0 မစခင် အတည်ပြုနိုင်သည်။ ပြောင်းလည်း ရသည်။
+
+| အပိုင်း | ရွေးချယ်မှု | အကြောင်းရင်း |
+| ------- | ---------- | ------------- |
+| Flutter state | Riverpod | Test လွယ်၊ async state ကို ကိုင်တွယ်လွယ် |
+| Routing | go_router | Named route + deep link |
+| Local DB | SQLite + **drift** | Type-safe query၊ migration လွယ် |
+| HTTP | package:http + custom retry/refresh wrapper | ရိုးရှင်း၊ token refresh ကို ကိုယ်တိုင်ထိန်း |
+| Secure storage | flutter_secure_storage | PIN hash/token သိမ်း |
+| Biometric | local_auth | Fingerprint/Face |
+| i18n | flutter_localizations + intl (ARB) | my/en |
+| Backend | Node.js + TypeScript + Express | ရိုးရှင်း၊ ecosystem ကြီး |
+| ODM | Mongoose | MongoDB schema |
+| Validation | Zod | Request validation |
+| Auth | JWT (၆ လ) + bcrypt/argon2 | PIN hash + token |
+| Server test | Jest + Supertest + mongodb-memory-server | API integration |
+| Flutter test | flutter_test + integration_test | Widget/flow |
+| CI | GitHub Actions | Lint + test |
+| Hosting | Render / Railway / Fly.io / VPS | Node API |
+| DB | MongoDB Atlas (M0 စ) | Managed, backup |
+
+> မှတ်ချက်: local DB ကို drift မသုံးချင်ရင် `sqflite` နဲ့ အစားထိုးနိုင်။
+
+---
+
+## 3. Repository Layout (ရည်မှန်း)
+
+```
+soccer/
+├── README.md
+├── docs/
+│   ├── requirements.md
+│   ├── data-model.md
+│   ├── security.md
+│   ├── api.md
+│   ├── ui-flow.md
+│   └── implementation-plan.md
+├── app/                     # Flutter
+│   ├── lib/
+│   │   ├── core/            # config, theme, i18n, utils
+│   │   ├── data/            # SQLite, API client, sync
+│   │   ├── domain/          # models, validators, report logic
+│   │   └── features/        # auth, bookings, expenses, reports, settings
+│   ├── test/
+│   └── integration_test/
+├── server/                  # Node.js + TypeScript
+│   ├── src/
+│   │   ├── config/
+│   │   ├── middleware/      # auth, error, rate limit
+│   │   ├── modules/         # auth, settings, bookings, expenses, reports, sync
+│   │   ├── db/
+│   │   └── utils/
+│   └── test/
+└── .github/workflows/       # CI (optional)
+```
+
+---
+
+## 4. Build Order (ဘာကြောင့် ဒီအစီအစဉ်)
+
+1. **Local core အရင်** — app ကို offline မှာ ချက်ချင်း အသုံးပြုနိုင်ရန်။ Backend နောက်မှ ဆောက်လည်း app မရပ်ဘူး။
+2. **Reports ကို local မှာ တွက်** — offline မှာ လည်း မှန်ကန်ရမည်။
+3. **PIN local အရင်၊ server auth နောက်မှ** — ပထမဆုံး ဖွင့်တဲ့အခါ offline ဖြစ်လည်း သုံးနိုင်ရမည်။
+4. **Sync ကို နောက်ဆုံး** — local data model နဲ့ UI တည်ငြိမ်ပြီးမှ sync ချိတ်။
+
+---
+
+## 5. Phases & Tasks
+
+### Phase 0 — Foundation (ခန့်မှန်း ၂–၃ ရက်)
+
+**ရည်မှန်းချက်:** Project အခြေခံ၊ environment၊ CI အဆင်သင့်။
+
+- [x] Git repo + `.gitignore` (env, build artifacts)
+- [x] `app/` Flutter scaffold + API base URL config (native flavors နောက်မှ)
+- [x] `server/` Node + TypeScript scaffold (lint, format)
+- [ ] MongoDB Atlas cluster + DB user + network access — သင့် Atlas account လိုအပ်
+- [x] Env config: server `.env.example`, app API base URL (dart-define)
+- [x] CI workflow ရေးပြီး (GitHub push မှ run မည်)
+- [x] README run instructions
+
+**Done (local):** App blank screen run နိုင်၊ `/health` ပြနိုင်၊ server lint/typecheck/test/build pass၊ Flutter analyze/test pass။
+**ကျန်:** Atlas cluster ဖန်တီးပြီး `MONGODB_URI` ထည့်ခြင်း + GitHub push ပြီး CI pass စစ်ခြင်း။
+
+---
+
+### Phase 1 — Local Core: SQLite + Bookings (ခန့်မှန်း ၆–၈ ရက်)
+
+**ရည်မှန်းချက်:** Offline မှာ booking အပြည့်အစုံ သုံးနိုင်။
+
+- [x] SQLite schema: `bookings`, `expenses`, `settings`, `sync_outbox` (drift)
+- [x] Migration setup (version 1) + active-slot partial unique index
+- [x] UUID generation + `syncStatus` local fields
+- [x] Booking DAO: create / update / list by date / get by id
+- [x] Overlap check (date + time range, status booked/completed)
+- [x] Status lifecycle: booked → completed / cancelled
+- [x] Auto-complete logic: endTime ကုန်ရင် completed (app open/sync ချိန်)
+- [x] Booking form (validation: teamName, phone, date, time, price, deposit)
+- [x] Day view + date picker + hourly slot list
+- [x] Today dashboard (completed/booked/cancelled counts, income)
+- [x] Outbox write (create/update) ကို transaction ထဲမှာ အတူရေး
+- [x] Unit tests: overlap, validation, auto-complete, cancel/deposit, outbox
+
+**Done:** Internet မလိုဘဲ booking ထည့်/ပြင်/cancel/complete လုပ်နိုင်၊ overlap မဖြစ်။
+**မှတ်ချက်:** UI က လက်ရှိ ၁ နာရီ slot ပုံသေ (business rule)။ Report နဲ့ expense က Phase 2–3။
+**စစ်ဆေးပြီး:** `flutter analyze` clean၊ `flutter test` 40 pass။ Real device run မလုပ်ရသေး။
+
+---
+
+### Phase 2 — Expenses + Soft Delete (ခန့်မှန်း ၃–၄ ရက်)
+
+- [x] Expense DAO: create / update / soft delete
+- [x] Category enum (၅ မျိုး)
+- [x] `deletedAt` filter ကို query အားလုံးမှာ ထည့်
+- [x] Expense list (month filter) + form
+- [x] Delete confirm + soft delete
+- [x] Validation: amount > 0
+- [x] Tests: soft delete ပြီး report/list မှာ မပါ
+
+**Done:** Expense စာရင်း ထည့်/ပြင်/ဖျက် (soft) လုပ်နိုင်။
+**စစ်ဆေးပြီး:** `flutter analyze` clean၊ `flutter test` 40 pass (10 expense tests)။
+
+---
+
+### Phase 3 — Reports (ခန့်မှန်း ၄–၅ ရက်)
+
+- [x] Daily summary: completed count, booked count, cancelled count, income
+- [x] Monthly report: completed count, income, expense by category (၅ မျိုး), total expense, net
+- [x] Yearly report: တစ်နှစ်တာ စုစုပေါင်း + လ ၁၂ လ breakdown
+- [x] Date range ကို MMT (UTC+6:30) အတိုင်း တွက် (date string compare)
+- [x] Soft-deleted expense မပါ
+- [x] Report screens (tabs, month/year picker)
+- [x] Unit tests: manual calculation နဲ့ တိုက်စစ်
+
+**Done:** နေ့/လ/နှစ် report ကို offline မှာ မှန်ကန်စွာ ပြနိုင်။
+**စစ်ဆေးပြီး:** `flutter analyze` clean၊ `flutter test` 49 pass (report tests ၇ ခု + widget tests ၃ ခု)။
+
+---
+
+### Phase 4 — PIN + Biometric + i18n (ခန့်မှန်း ၄–၅ ရက်) — ✅ code + tests
+
+- [x] PIN setup (first launch) + bcrypt hash + secure storage (SQLite mirror ပါ)
+- [x] PIN unlock + attempt limit (၅ ကြိမ် → 30s cooldown၊ ထပ်မှား → တိုး)
+- [x] Biometric unlock + PIN fallback
+- [x] Recovery code ၁၂ လုံး generate + hash (secure store + server provisioning အတွက် mirror)
+- [x] Forgot PIN flow (offline: local hash verify)
+- [x] Change PIN + recovery code အသစ် rotate
+- [x] i18n: ARB (`app_my.arb` / `app_en.arb`) + language setting
+- [x] MMK + date/time formatting (locale အလိုက်)
+- [x] Tests: PIN flows, lockout, recovery, biometric toggle, language, auth screens
+
+**အကောင်အထည်ဖော်မှု:**
+- `settings` table schema v2 — `failedAttempts`, `lockUntil`.
+- PIN/recovery hashes ကို Keychain/Keystore (`flutter_secure_storage`) မှာ အဓိကသိမ်း၊
+  မရရင် SQLite mirror ကို fallback + Phase 5 server provisioning အတွက် အသုံးပြု။
+- Lockout state ကို settings row မှာ persist (app restart လုပ်လည်း ဆက်ရှိ)။
+- Android: `FlutterFragmentActivity`, `USE_BIOMETRIC`, minSdk 24; iOS: `NSFaceIDUsageDescription`.
+
+**Done:** App lock/unlock/recovery အားလုံး offline မှာ အလုပ်လုပ်။
+
+> **ကျန်:** တကယ့် device မှာ biometric prompt / Keychain / Keystore ကို လက်တွေ့စမ်းရန် လိုသေးသည်
+> (emulator/Xcode setup မပြည့်စုံသေး)။
+>
+> **စစ်ဆေးပြီး:** `flutter analyze` errors/warnings မရှိ (style info ၂ ခုသာ)၊ `flutter test` 71 pass။
+
+---
+
+### Phase 5 — Backend API + Auth (ခန့်မှန်း ၆–၈ ရက်) — ✅ code + tests
+
+- [x] Express + TypeScript + Mongoose setup
+- [x] Error format + validation middleware (Zod)
+- [x] `settings` singleton + first-run setup endpoint
+- [x] Auth: login, refresh, recovery, change-pin, logout
+- [x] Rate limit + JWT (၆ လ)
+- [x] Bookings endpoints + overlap unique index
+- [x] Expenses endpoints (soft delete)
+- [x] Reports endpoints (daily/monthly/yearly)
+- [x] Health endpoint
+- [x] API tests (Supertest + in-memory Mongo)
+
+**အကောင်အထည်ဖော်မှု:**
+- Mongoose 9 / MongoDB driver 7.10 + Zod 4 (audit clean for production deps)။
+- PIN/recovery = bcryptjs; wrong PIN ၅ ကြိမ် → 30s lockout (settings row မှာ persist)။
+- JWT ၆ လ + `jti`; refresh/logout က token အဟောင်းကို revoke (TTL collection)။
+- Setup ကို server မှာ settings မရှိမှသာ ခွင့်ပြု; `SETUP_TOKEN` ထည့်ထားရင် `x-setup-token` header လိုအပ်။
+  Offline-first အတွက် client ရဲ့ bcrypt hashes ကို တိုက်ရိုက် လက်ခံ; online-first အတွက် raw PIN/recovery ကို server မှာ hash လုပ်။
+- Booking overlap ကို time range နဲ့ စစ် + `{date,startTime}` partial unique index။
+- `endTime` ကို `startTime + durationMinutes` ကနေ server မှာ derive။
+- ကုန်ဆုံးသွားတဲ့ `booked` booking ကို list/get/report ဖတ်ချိန်မှာ `completed` auto ပြောင်း (Myanmar time)။
+- Expense delete = soft delete; query/report အားလုံး `deletedAt: null`။
+- Report ကို bookings + expenses ကနေ တွက်; yearly မှာ လ ၁၂ လ breakdown ပါ။
+
+**စစ်ဆေးပြီး:** `npm run lint` / `npm run typecheck` / `npm run build` clean၊ `npm test` **32 pass**၊
+`npm audit --omit=dev` — 0 vulnerabilities။
+
+> Dev-only `npm audit` (19 moderate) က jest 29 → glob ကြောင့် ဖြစ်ပြီး production bundle မပါ။
+> jest 30 upgrade ကို သီးသန့် maintenance အလုပ်အဖြစ် ချန်ထားသည် (လက်ရှိ test အားလုံး pass)။
+
+> **ပြီး:** MongoDB Atlas cluster + `MONGODB_URI` ချိတ်ဆက်ပြီး (`npm run db:check`၊ 2026-12-15)၊ local server smoke test အောင်မြင်။ **ကျန်:** production deploy host။
+> Test မှာ `mongodb-memory-server` သုံးထားသည်။
+
+---
+
+### Phase 6 — Sync Engine (ခန့်မှန်း ၆–၈ ရက်) — ✅ code + tests
+
+- [x] Outbox: create/update/delete operations ကို local မှာ queue (`sync_outbox`)
+- [x] Push: batch upload (100), idempotent (UUID), per-item results
+- [x] Pull: `since` cursor + `hasMore`/`nextSince` paging
+- [x] Auto trigger: app start + connectivity ပြောင်း + local write (1.5s debounce)
+- [x] Retry + error state (network/auth/conflict) + manual "Sync now"
+- [x] Conflict: last-write-wins (`updatedAt`) + server `data` ကို local မှာ အစားထိုး
+- [x] Soft delete tombstone sync (`op: delete`, `deletedAt`)
+- [x] Sync status UI (home banner + settings tile; pending/syncing/synced/offline/error)
+- [x] Server expired-booking auto-complete (pull/get/report ဖတ်ချိန်)
+- [x] Offline PIN/recovery change → credential outbox → `POST /auth/credentials` mirror
+- [x] SyncState table (deviceId, lastSyncedAt, lastError) + migration v3
+- [x] Scenario tests:
+  - offline create → online push
+  - offline edits collapse → newest change push
+  - conflict → server copy applied
+  - pull create + expense tombstone
+  - credential hash mirror (raw secret မပါ)
+  - retry/idempotent + setup → login fallback
+
+**လက်ရှိ test:** server **42 pass / 6 suites** (sync 10), app **91 pass** (sync engine 7, API client 5, sync UI/controller 8)။
+**ပြီး:** MongoDB Atlas + Android emulator နဲ့ sync စမ်းပြီး (အောက် Phase 8 emulator QA)။ **ကျန်:** real-device/iOS sync၊ CI/GitHub push။
+
+**Done:** Internet ပြတ်တောင်း/ပြန်ရတဲ့အခါ data မပျောက်၊ မထပ်၊ မကွဲ။
+
+---
+
+### Phase 7 — Polish & QA (ခန့်မှန်း ၃–၅ ရက်) — ✅ code + tests
+
+- [x] Empty states (home/day/expense) + loading indicators
+- [x] Error states with retry (home, day view, expense list, reports)
+- [x] Offline banner + sync indicator (Phase 6)
+- [x] Form UX: ရှိပြီးသား slot တွေကို picker မှာ disable + `Taken` label + validate
+- [x] Money fields digit-only၊ validation messages အားလုံး my/en
+- [x] Performance: ၁ နှစ်စာ (၂၄၀ ပွဲ + ၁၂ ထွက်ငွေ) report < ၁ စက္ကန့် (automated test)
+- [x] Accessibility: text scale 1.4× / ၃၂၀px width မှာ overflow မရှိ (booking tile ကို responsive ပြင်)
+- [x] i18n parity test — `my`/`en` key အားလုံး တူ၊ ဗလာ translation မရှိ
+- [x] Edge cases: လ/နှစ် ကူးချိန်၊ leap day (2028-02-29)၊ သန်းခေါင်ကူး အချိန်
+- [ ] Manual QA matrix — device-specific rows ကျန် (အောက်တွင်)
+
+**Manual QA matrix**
+
+| # | Scenario | Automated | Device/Manual |
+| - | -------- | --------- | ------------- |
+| 1 | ပထမဆုံး PIN setup → recovery code → ပြန် unlock | ✅ | ✅ Android emulator (setup + server sync) |
+| 2 | PIN ၅ ကြိမ်မှား → 30s lock → ပြန်ဝင် | ✅ | ⏳ |
+| 3 | Biometric unlock (Fingerprint/Face) | – | ⏳ emulator မှာ biometric မရှိ |
+| 4 | Booking create/edit/cancel + deposit refund | ✅ | ✅ emulator (create/cancel/refund)၊ edit save ⏳ |
+| 5 | Expense create/edit/soft delete | ✅ | ✅ emulator (create + soft delete) |
+| 6 | Offline booking → online auto push | ✅ | ✅ emulator (offline expense → auto push) |
+| 7 | Offline expense delete → server tombstone | ✅ | ✅ emulator (`deletedAt` server မှာ စစ်) |
+| 8 | Conflict (server newer) → server copy ပြ | ✅ | ⏳ |
+| 9 | ရက်/လ/နှစ် report totals + ၅ category | ✅ | ✅ emulator (3 ပွဲ/75,000/7,000/68,000) |
+| 10 | my ⇄ en switch (restart ပြီးလည်း မှတ်ထား) | ✅ | ✅ emulator (live switch) |
+| 11 | Large font (system text scale) | ✅ (1.4×) | ⏳ |
+| 12 | Dark/light contrast | – | ⏳ |
+| 13 | လ/နှစ် ကူး၊ leap day data | ✅ | ⏳ |
+| 14 | Airplane mode → ပြန် online → no duplicates | ✅ | ✅ emulator (airplane mode → reconnect auto sync) |
+
+**လက်ရှိ test:** app **113 pass**၊ server **47 pass**။
+**ကျန်:** real device (Keychain/Keystore, biometric) နဲ့ စမ်းရန်။
+
+---
+
+### Phase 8 — Testing & Release (ခန့်မှန်း ၅–၇ ရက်) — 🟡 release config + emulator QA ပြီး၊ real device/store/backup ကျန်
+
+- [x] Full test suite pass (unit + integration + widget) — app 110 / server 42
+- [x] Package identity: `com.soccerfieldledger.app`, display name “Soccer Field Ledger”
+- [x] Android release signing config (`key.properties`, debug fallback for CI) — throwaway keystore နဲ့ verified
+- [x] iOS bundle id ကို Android နှင့် ညှိ
+- [x] App build config: APK/AAB commands documented (`docs/release.md`) + local APK/AAB build verified
+- [x] Server deploy files: `Dockerfile`, `.dockerignore`, env/secrets guide
+- [x] CI: server test + Docker build၊ app test + release APK build
+- [x] Monitoring/backup/release-notes runbook (`docs/release.md`)
+- [x] Android emulator QA (headless Pixel_8a) + Atlas + local server — booking/expense/soft-delete/offline sync/report/i18n
+- [x] Atlas cluster + `MONGODB_URI` connection (`npm run db:check`)
+- [ ] Real device testing (Android + iOS) — iOS အတွက် Xcode + simulator runtime လိုအပ်
+- [ ] PIN recovery test (offline/online) on device
+- [ ] Atlas backup/monitoring ဖွင့်
+- [ ] Server deploy (HTTPS, env secrets) — host လိုအပ်
+- [ ] Store upload (keystore + store account လိုအပ်)
+
+**Emulator QA ရလဒ် (2026-12-15, Android emulator + Node server `10.0.2.2:3000` + Atlas):**
+- Setup → recovery code → unlock → `settings` collection server ရောက်; token refresh/login မှန်။
+- Booking ၃ ပွဲ ဖန်တီး၊ တားထားတဲ့ slot picker မှာ disable (`19:00/21:00 · မအားပါ`); creator cancel + deposit refund toggle မှန်; income = completed booking သာ (cancelled ၂၀,၀၀၀ မပါ)။
+- Expense ဖန်တီး + soft delete — local list/report မပါ၊ server document က `deletedAt` tombstone ဖြင့် ကျန်။
+- Airplane mode: အော့ဖ်လိုင်း banner + local save; ပြန် online → auto push (server 2 expenses)၊ ထပ်မတင်ဘူး။
+- Report: ၃ ပွဲ / ဝင်ငွေ 75,000 / ထွက်ငွေ 7,000 (deleted 12,000 မပါ) / net 68,000 / category ၅ မျိုး (0 ပါ)။
+- Settings မှာ sync status/last synced/now button, my ⇄ en live switch။
+- QA အတွင်း တွေ့ပြီး ပြင်ခဲ့သော bug ၂ ခု:
+  1. `pinUpdatedAt`/`recoveryCodeCreatedAt` ကို local time (Z မပါ) ပို့လို့ server setup validation reject → `toUtc()` + test ထည့်။
+  2. Auth gate ကနေ home သို့ ကူးချိန် root `ScaffoldMessenger` မှာ deactivated Scaffold ကျန်၍ SnackBar throw → auth screens ကို ကိုယ်ပိုင် `ScaffoldMessenger` ထဲ ထည့်။
+
+**Done:** MVP ကို ကိုယ်တိုင် အသုံးပြုနိုင်တဲ့ အနေအထား။
+အသေးစိတ်: `docs/release.md`။
+
+---
+
+### Phase 9 — Public Customer Schedule (view-only) (ခန့်မှန်း ၂–၃ ရက်) — ✅ code + tests
+
+- [x] Server: `GET /api/v1/public/schedule?date=YYYY-MM-DD` (auth မလို၊ rate limit 120/min/IP) — `booked`/`completed` = busy၊ `cancelled` = free၊ past flag၊ `days` = ဒီနေ့ + နောက် ၇ ရက်
+- [x] Server: `/schedule` public HTML/CSS/JS page — date chips, အား/မအား/ကုန်ဆုံး, my/en toggle, ၆၀ စက္ကန့် auto refresh, `tel:` call button
+- [x] Public payload မှာ အသင်းနာမည်/booking ဖုန်း/ဈေးနှုန်း/deposit/note/report data လုံးဝ မပါ
+- [x] Owner phone: server `settings.ownerPhone` + app SQLite migration v4 + `AppSettings.ownerPhone` + Settings screen field + public link copy
+- [x] Offline-first sync: `settings` outbox row → SyncEngine `_pushSettings()` → `PATCH /settings`
+- [x] Tests: server public endpoint (no auth, busy → free after cancel, past date, invalid date, owner phone, auth guard) — server 47 pass; app repository outbox + sync push + settings widget — app 113 pass
+- [x] Docs: `docs/api.md` §8, `docs/ui-flow.md` §3.12, `docs/requirements.md` US-11 / FR-21–22 / BR-20–21
+- [x] Dockerfile copies `public/` asset folder
+- [ ] Public HTTPS deploy (Render/Railway/VPS) → customer တွေ ရောက်နိုင်တဲ့ link ရရန်
+- [ ] (optional) Custom domain / QR code for sharing
+
+**Security note:** public page/API က read-only ဖြစ်ပြီး ကွင်းပိုင်ရှင် ဖုန်းနံပါတ်နဲ့ free/busy interval ပဲ ပြသည်။ Customer က booking create/edit/cancel လုပ်လို့ မရ။
+
+---
+
+## 6. Estimate Summary
+
+| Phase | ခန့်မှန်း (ရက်) |
+| ----- | --------------- |
+| 0 — Foundation | ၂–၃ |
+| 1 — Local core (bookings) | ၆–၈ |
+| 2 — Expenses + soft delete | ၃–၄ |
+| 3 — Reports | ၄–၅ |
+| 4 — PIN + biometric + i18n | ၄–၅ |
+| 5 — Backend API + auth | ၆–၈ |
+| 6 — Sync | ၆–၈ |
+| 7 — Polish & QA | ၃–၅ |
+| 8 — Testing & release | ၅–၇ |
+| 9 — Public schedule (view-only) | ၂–၃ |
+| **စုစုပေါင်း** | **၄၁–၅၆ ရက် (≈ ၈–၁၁ ပတ်)** |
+
+> တစ်ဦးတည်း full-time လုပ်ရင် ခန့်မှန်း။ Part-time ဆိုရင် ပိုကြာမည်။ Estimate က အကြမ်းဖျဉ်းပဲ။
+
+---
+
+## 7. Data & Sync Flow (အနှစ်ချုပ်)
+
+```
+User action
+   ▼
+UI → local SQLite (ချက်ချင်း ရေး)
+   ▼
+Outbox ထဲ operation ထည့်
+   ▼
+Online ရှိ? ── မရှိ → စောင့် (pending)
+   │ ရှိ
+   ▼
+Push (batch) → Server က apply
+   ▼
+Pull (since lastSync) → local ကို update
+   ▼
+Synced
+```
+
+- **Source of truth (UI):** local SQLite
+- **Cloud:** backup + multi-device အနာဂတ်အတွက်
+- **Reports:** local မှာ တွက် (offline အတွက်)
+- **Auto-complete:** app open / sync မတိုင်မီ local မှာ status ပြောင်း
+
+---
+
+## 8. Testing Plan
+
+| အဆင့် | ဘာစစ်မလဲ |
+| ----- | -------- |
+| Unit (server) | validation, report aggregation, auth |
+| Integration (server) | API + DB (in-memory), overlap 409, soft delete |
+| Unit (app) | validators, formatters, report logic, sync queue |
+| Widget (app) | forms, reports, PIN screens |
+| Integration (app) | booking → report flow, offline → sync |
+| Manual | real device, offline/online, language, PIN recovery |
+
+**Manual QA Matrix**
+
+| Scenario | စစ်ရန် |
+| -------- | ----- |
+| Offline booking create | local save + pending badge |
+| Online ပြန်ရ | auto sync + synced |
+| Overlap | error ပြ |
+| Cancel + deposit | refund state မှန် |
+| No-show | cancel ပြီး report မပါ |
+| Soft delete expense | list/report မပါ |
+| Month/year boundary | report မှန် |
+| PIN မေ့ | recovery code နဲ့ reset |
+| Biometric | unlock + fallback |
+| Language switch | UI အားလုံး ပြောင်း |
+| Token expire | auto refresh |
+
+---
+
+## 9. Environments & Config
+
+| အပိုင်း | လိုအပ်ချက် |
+| ------ | ---------- |
+| MongoDB Atlas | dev/prod cluster (သို့) dev = local Mongo |
+| Server env | `MONGODB_URI`, `JWT_SECRET`, `PORT`, `SETUP_TOKEN` (optional) |
+| App config | API base URL (dev/prod) — dart-define |
+| Secrets | repo ထဲ မထည့်၊ CI secrets |
+| HTTPS | production မှာ မဖြစ်မနေ |
+| Backup | Atlas backup ဖွင့် |
+
+---
+
+## 10. Risks & Mitigations
+
+| Risk | သက်ရောက်မှု | ဖြေရှင်းနည်း |
+| ---- | ----------- | ------------ |
+| Offline sync conflict | data ကွဲ | single device + LWW + tombstone + tests |
+| Auto-complete က no-show ကို မှားယူ | income မှား | owner cancel လုပ်နိုင်၊ completed → cancelled ပြင်နိုင် |
+| Token ၆ လ ရှည် | ဖုန်းပျောက်ရင် အန္တရာယ် | HTTPS + secure storage + revoke + device lock |
+| Local DB encryption မရှိ | data ဖတ်နိုင် | device lock၊ app PIN၊ root/jailbreak မလုပ် |
+| Atlas/Internet ပြတ် | sync ရပ် | offline-first၊ outbox + retry |
+| Slot ထပ် (race) | booking နှစ်ခု | local check + server unique partial index |
+| Timezone မှား | report မှား | MMT fixed +6:30၊ date string သိမ်း |
+| App uninstall | local data ပျက် | sync ကို အမြဲဖွင့်၊ ပထမ sync မပြီးမချင်း သတိပေး |
+| Setup endpoint အလွဲသုံး | account takeover | deploy ပြီးချင်း setup၊ optional setup token |
+
+---
+
+## 11. Definition of Done (MVP)
+
+- [ ] User story US-01 → US-10 အားလုံး ပြည့်မီ
+- [ ] Offline မှာ အဓိက flow အားလုံး အလုပ်လုပ်
+- [ ] Sync မှာ data မပျောက်/မထပ်
+- [ ] PIN + recovery + biometric အလုပ်လုပ်
+- [ ] မြန်မာ/English နှစ်ဘာသာ ပြည့်စုံ
+- [ ] Report ကို manual တွက်ချက်နဲ့ တိုက်စစ်ပြီး
+- [ ] Test suite pass
+- [ ] Real device မှာ တည်ငြိမ်
+
+---
+
+## 12. Release Checklist
+
+- [ ] Atlas prod cluster + backup
+- [ ] Server deploy + HTTPS + env secrets
+- [ ] First-run setup ပြီး
+- [ ] App signing (Android keystore / iOS)
+- [ ] Version + build number
+- [ ] Privacy/data note (local storage + cloud sync)
+- [ ] Offline/online final test
+- [ ] PIN recovery final test
+- [ ] Backup/restore အခြေအနေ စစ်
+
+---
+
+## 13. Out of Scope / Future
+
+- Email/SMS OTP
+- Report export (PDF/Excel)
+- Multi-field / multi-user
+- Reminder notification
+- Charts
+- Local DB encryption
+- Multi-device concurrent use
+
+---
+
+## 14. Next Step
+
+1. **Deploy server (public HTTPS):** Render/Railway/VPS ပေါ် Dockerfile နဲ့ တင်၊ `MONGODB_URI`/`JWT_SECRET` ထည့် → customer link `https://<host>/schedule` ရမည်။ App ကို `--dart-define=API_BASE_URL=https://<host>/api/v1` (နဲ့ optional `PUBLIC_BASE_URL`) နဲ့ build
+2. **Owner phone:** App Settings → Public page → ဖုန်းနံပါတ်ထည့် → sync → browser မှာ `/schedule` စမ်း
+3. **Keystore:** `keytool` နဲ့ release keystore ဖန်တီးပြီး `app/android/key.properties` ဖြည့် (`docs/release.md` §2)
+4. **Device QA:** emulator rows ပြီး။ ကျန် real device ⏳ rows — iOS (Xcode လိုအပ်)၊ biometric, PIN recovery, conflict, Keystore/Keychain
+5. **Store:** AAB upload + iOS archive (store account လိုအပ်)၊ release notes ထုတ်
+6. Commit/push → GitHub Actions CI ပထမဆုံး run စစ်

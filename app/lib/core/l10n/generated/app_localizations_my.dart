@@ -1,0 +1,523 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Burmese (`my`).
+class AppLocalizationsMy extends AppLocalizations {
+  AppLocalizationsMy([String locale = 'my']) : super(locale);
+
+  @override
+  String get appTitle => 'ဘောလုံးကွင်း စာရင်း';
+
+  @override
+  String get today => 'ဒီနေ့';
+
+  @override
+  String get daySchedule => 'ပွဲစာရင်း';
+
+  @override
+  String get newBooking => 'ပွဲအသစ်';
+
+  @override
+  String get newBookingTitle => 'ပွဲအသစ် ထည့်';
+
+  @override
+  String get editBookingTitle => 'ပွဲ ပြင်ဆင်';
+
+  @override
+  String get bookingDetails => 'ပွဲ အသေးစိတ်';
+
+  @override
+  String get completed => 'ကန်ပြီး';
+
+  @override
+  String get booked => 'ဘွတ်ကင်';
+
+  @override
+  String get cancelled => 'ဖျက်သိမ်း';
+
+  @override
+  String get income => 'ဝင်ငွေ';
+
+  @override
+  String get totalMatches => 'ပွဲ';
+
+  @override
+  String get remaining => 'ကျန်';
+
+  @override
+  String get upcoming => 'ကျန်ရှိ ပွဲများ';
+
+  @override
+  String get noMatches => 'ပွဲ မရှိသေးပါ';
+
+  @override
+  String get free => 'လွတ်နေသည်';
+
+  @override
+  String get teamName => 'အသင်းနာမည်';
+
+  @override
+  String get phone => 'ဖုန်းနံပါတ်';
+
+  @override
+  String get date => 'ရက်စွဲ';
+
+  @override
+  String get startTime => 'စတင်ချိန်';
+
+  @override
+  String get endTime => 'ပြီးဆုံးချိန်';
+
+  @override
+  String get price => 'ကွင်းခ (ကျပ်)';
+
+  @override
+  String get deposit => 'ကြိုတင်ငွေ (ကျပ်)';
+
+  @override
+  String get note => 'မှတ်ချက်';
+
+  @override
+  String get save => 'သိမ်းမည်';
+
+  @override
+  String get close => 'ပိတ်';
+
+  @override
+  String get discard => 'မလုပ်တော့';
+
+  @override
+  String get deleteMatch => 'ဖျက်သိမ်း';
+
+  @override
+  String get markCompleted => 'ကန်ပြီးသား သတ်မှတ်';
+
+  @override
+  String get depositRefund => 'ကြိုတင်ငွေ ပြန်အမ်းမည်';
+
+  @override
+  String get depositShort => 'ကြိုတင်ငွေ';
+
+  @override
+  String get depositRefunded => 'ကြိုတင်ငွေ ပြန်အမ်းပြီး';
+
+  @override
+  String get depositNotRefunded => 'ကြိုတင်ငွေ မအမ်း';
+
+  @override
+  String get cancelQuestion => 'ပွဲကို ဖျက်သိမ်းမလား?';
+
+  @override
+  String get cancelHint => 'ဖျက်သိမ်းလိုက်ရင် ဝင်ငွေစာရင်းထဲ မပါတော့ပါ။';
+
+  @override
+  String get required => 'ဖြည့်ရန် လိုအပ်ပါသည်';
+
+  @override
+  String get invalidNumber => 'ဂဏန်း မှန်ကန်စွာ ထည့်ပါ';
+
+  @override
+  String get invalidPhone => 'ဖုန်းနံပါတ် ပုံစံ မမှန်ပါ';
+
+  @override
+  String get teamTooLong => 'အသင်းနာမည် ၁၀၀ လုံးထက် မကျော်ရ';
+
+  @override
+  String get depositTooLarge => 'ကြိုတင်ငွေသည် ကွင်းခထက် မများရ';
+
+  @override
+  String get nonNegative => '၀ နှင့် အထက် ဖြစ်ရမည်';
+
+  @override
+  String get endAfterStart => 'ပြီးဆုံးချိန်က စတင်ချိန်ထက် နောက်ကျရမည်';
+
+  @override
+  String get invalidDate => 'ရက်စွဲ မမှန်ပါ';
+
+  @override
+  String get invalidTime => 'အချိန် မမှန်ပါ';
+
+  @override
+  String get bookingSaved => 'ပွဲ သိမ်းပြီးပါပြီ';
+
+  @override
+  String get bookingUpdated => 'ပွဲ ပြင်ပြီးပါပြီ';
+
+  @override
+  String get bookingCompleted => 'ကန်ပြီးသား သတ်မှတ်ပြီးပါပြီ';
+
+  @override
+  String get bookingCancelled => 'ပွဲ ဖျက်သိမ်းပြီးပါပြီ';
+
+  @override
+  String get bookingNotFound => 'ပွဲ မတွေ့ပါ';
+
+  @override
+  String get genericError => 'အမှား ဖြစ်သွားပါသည်။ ထပ်စမ်းပါ။';
+
+  @override
+  String get loadFailed => 'ဒေတာ မရယူနိုင်ပါ';
+
+  @override
+  String get retry => 'ထပ်စမ်းပါ';
+
+  @override
+  String get oneHour => '၁ နာရီ';
+
+  @override
+  String slotTaken(String team) {
+    return 'ဒီအချိန်မှာ \"$team\" ပွဲ ရှိပြီးသားပါ';
+  }
+
+  @override
+  String get cancelledCannotComplete =>
+      'ဖျက်သိမ်းထားတဲ့ ပွဲကို ကန်ပြီးသား မသတ်မှတ်နိုင်ပါ';
+
+  @override
+  String get slotTakenShort => 'မအားပါ';
+
+  @override
+  String get expenses => 'ထွက်ငွေ';
+
+  @override
+  String get expenseList => 'ထွက်ငွေ စာရင်း';
+
+  @override
+  String get newExpense => 'ထွက်ငွေ ထည့်';
+
+  @override
+  String get editExpense => 'ထွက်ငွေ ပြင်ဆင်';
+
+  @override
+  String get category => 'အမျိုးအစား';
+
+  @override
+  String get amount => 'ပမာဏ (ကျပ်)';
+
+  @override
+  String get totalExpense => 'စုစုပေါင်း ထွက်ငွေ';
+
+  @override
+  String get noExpenses => 'ထွက်ငွေ မရှိသေးပါ';
+
+  @override
+  String get deleteExpense => 'ဖျက်မည်';
+
+  @override
+  String get deleteExpenseQuestion => 'ထွက်ငွေ ဖျက်မလား?';
+
+  @override
+  String get deleteExpenseHint =>
+      'မှတ်တမ်း ကျန်ပါမည် (soft delete)။ စာရင်း/report ထဲ မပါပါ။';
+
+  @override
+  String get amountPositive => 'ပမာဏသည် ၀ ထက် ကြီးရမည်';
+
+  @override
+  String get noteTooLong => 'မှတ်ချက် ၂၀၀ လုံးထက် မကျော်ရ';
+
+  @override
+  String get expenseSaved => 'ထွက်ငွေ သိမ်းပြီးပါပြီ';
+
+  @override
+  String get expenseUpdated => 'ထွက်ငွေ ပြင်ပြီးပါပြီ';
+
+  @override
+  String get expenseDeleted => 'ထွက်ငွေ ဖျက်ပြီးပါပြီ';
+
+  @override
+  String get expenseNotFound => 'ထွက်ငွေ မတွေ့ပါ';
+
+  @override
+  String get deletedCannotEdit => 'ဖျက်ထားတဲ့ ထွက်ငွေကို မပြင်နိုင်ပါ';
+
+  @override
+  String get selectMonth => 'လ ရွေးပါ';
+
+  @override
+  String recordCount(int count) {
+    return '$count မှတ်တမ်း';
+  }
+
+  @override
+  String get reports => 'Report';
+
+  @override
+  String get monthly => 'လစဉ်';
+
+  @override
+  String get yearly => 'နှစ်စဉ်';
+
+  @override
+  String get matchCount => 'ပွဲအရေအတွက်';
+
+  @override
+  String get totalIncome => 'စုစုပေါင်း ဝင်ငွေ';
+
+  @override
+  String get net => 'အသားတင်';
+
+  @override
+  String get expenseByCategory => 'ထွက်ငွေ အမျိုးအစားအလိုက်';
+
+  @override
+  String get monthlyBreakdown => 'လအလိုက် အကျဉ်း';
+
+  @override
+  String get selectYear => 'နှစ် ရွေးပါ';
+
+  @override
+  String yearLabel(int year) {
+    return '$year ခုနှစ်';
+  }
+
+  @override
+  String get previousMonth => 'ယခင် လ';
+
+  @override
+  String get nextMonth => 'နောက် လ';
+
+  @override
+  String get previousYear => 'ယခင် နှစ်';
+
+  @override
+  String get nextYear => 'နောက် နှစ်';
+
+  @override
+  String get previousDay => 'ယခင် နေ့';
+
+  @override
+  String get nextDay => 'နောက် နေ့';
+
+  @override
+  String matchCountValue(int count) {
+    return '$count ပွဲ';
+  }
+
+  @override
+  String get categoryElectricity => 'မီးဖိုး';
+
+  @override
+  String get categoryWater => 'ရေဖိုး';
+
+  @override
+  String get categoryMaintenance => 'ပြုပြင်ထိန်းသိမ်း';
+
+  @override
+  String get categoryStaff => 'ဝန်ထမ်း';
+
+  @override
+  String get categoryFootball => 'ဘောလုံးဖိုး';
+
+  @override
+  String get settings => 'ဆက်တင်';
+
+  @override
+  String get security => 'လုံခြုံရေး';
+
+  @override
+  String get language => 'ဘာသာစကား';
+
+  @override
+  String get publicPage => 'Public စာမျက်နှာ';
+
+  @override
+  String get publicPageHint =>
+      'ဒီလင့်ကို customer တွေကို မျှဝေပါ။ App သွင်းစရာ၊ login လုပ်စရာမလိုဘဲ အား/မအား အချိန်တွေကို ကြည့်ပြီး ဖုန်းဆက်နိုင်ပါမည်။';
+
+  @override
+  String get ownerPhone => 'ကွင်းပိုင်ရှင် ဖုန်းနံပါတ်';
+
+  @override
+  String get ownerPhoneHint =>
+      'Customer တွေ ဖုန်းဆက်ပြီး ပွဲအချိန်ယူနိုင်ရန် public စာမျက်နှာမှာ ပြပါမည်';
+
+  @override
+  String get ownerPhoneSaved => 'ဖုန်းနံပါတ် သိမ်းပြီးပါပြီ';
+
+  @override
+  String get ownerPhoneInvalid => 'ဖုန်းနံပါတ် မမှန်ကန်ပါ';
+
+  @override
+  String get publicLink => 'Public အချိန်ဇယား လင့်';
+
+  @override
+  String get copyLink => 'လင့် ကူးယူ';
+
+  @override
+  String get linkCopied => 'လင့် ကူးယူပြီးပါပြီ';
+
+  @override
+  String get myanmar => 'မြန်မာ';
+
+  @override
+  String get english => 'English';
+
+  @override
+  String get selectLanguage => 'ဘာသာစကား ရွေးပါ';
+
+  @override
+  String get continueLabel => 'ဆက်လုပ်';
+
+  @override
+  String get setupPinTitle => 'PIN သတ်မှတ်';
+
+  @override
+  String get setupPinIntro => 'အက်ပ် ဖွင့်တိုင်း ဒီ PIN ၆ လုံးကို ထည့်ရပါမည်။';
+
+  @override
+  String get enterPin => 'PIN ၆ လုံး ထည့်ပါ';
+
+  @override
+  String get confirmPin => 'PIN ကို ထပ်ထည့်ပါ';
+
+  @override
+  String get createPin => 'PIN သတ်မှတ်မည်';
+
+  @override
+  String get pinFormat => 'PIN သည် ဂဏန်း ၆ လုံး အတိအကျ ဖြစ်ရမည်';
+
+  @override
+  String get pinMismatch => 'PIN နှစ်ခု မတူပါ';
+
+  @override
+  String get recoveryTitle => 'Recovery code';
+
+  @override
+  String get recoveryShownOnce =>
+      'ဒီကုဒ်ကို တစ်ခါပဲ ပြပါမည်။ စာရွက်ပေါ် ရေးထားပါ သို့မဟုတ် password manager မှာ သိမ်းပါ။';
+
+  @override
+  String get recoveryLostWarning =>
+      'ဒီကုဒ် ပျောက်ရင် PIN ပြန်မသတ်မှတ်နိုင်ပါ။ ဒေတာ မပျက်ပါ။';
+
+  @override
+  String get iSavedIt => 'သိမ်းထားပြီးပါပြီ';
+
+  @override
+  String get copyCode => 'ကုဒ် ကူးယူ';
+
+  @override
+  String get codeCopied => 'Recovery code ကူးယူပြီးပါပြီ';
+
+  @override
+  String get unlockTitle => 'PIN ထည့်ပါ';
+
+  @override
+  String get unlock => 'ဖွင့်မည်';
+
+  @override
+  String wrongPinRemaining(int count) {
+    return 'PIN မှားပါ။ ကျန် $count ကြိမ်';
+  }
+
+  @override
+  String lockedOut(int seconds) {
+    return 'အကြိမ်ရေ ကျော်သွားပါပြီ။ $seconds စက္ကန့် စောင့်ပါ။';
+  }
+
+  @override
+  String get forgotPin => 'PIN မေ့ပါသလား?';
+
+  @override
+  String get unlockWithBiometric => 'Biometric နဲ့ ဖွင့်';
+
+  @override
+  String get biometricReason => 'အက်ပ် ဖွင့်ရန် အတည်ပြုပါ';
+
+  @override
+  String get biometricFailed => 'Biometric မအောင်မြင်ပါ။ PIN ထည့်ပါ။';
+
+  @override
+  String get recoveryEntryTitle => 'Recovery code';
+
+  @override
+  String get recoveryEntryHint => 'သိမ်းထားတဲ့ စာလုံး ၁၂ လုံး ကုဒ် ထည့်ပါ';
+
+  @override
+  String get verify => 'စစ်ဆေး';
+
+  @override
+  String get invalidRecoveryCode => 'Recovery code မမှန်ပါ';
+
+  @override
+  String get resetPinTitle => 'PIN အသစ် သတ်မှတ်';
+
+  @override
+  String get saveNewPin => 'PIN အသစ် သိမ်း';
+
+  @override
+  String get currentPin => 'လက်ရှိ PIN';
+
+  @override
+  String get newPin => 'PIN အသစ်';
+
+  @override
+  String get confirmNewPin => 'PIN အသစ် ထပ်ထည့်';
+
+  @override
+  String get changePin => 'PIN ပြောင်း';
+
+  @override
+  String get changePinHint => 'PIN ပြောင်းရင် recovery code အသစ် ထုတ်ပါမည်။';
+
+  @override
+  String get pinChanged => 'PIN ပြောင်းပြီးပါပြီ';
+
+  @override
+  String get currentPinWrong => 'လက်ရှိ PIN မမှန်ပါ';
+
+  @override
+  String get biometric => 'Biometric ဖွင့်ခြင်း';
+
+  @override
+  String get biometricHint => 'လက်ဗွေ/မျက်နှာ နဲ့ ဖွင့်နိုင်';
+
+  @override
+  String get biometricUnavailable => 'ဒီ device မှာ biometric မရပါ';
+
+  @override
+  String get newRecoveryTitle => 'Recovery code အသစ်';
+
+  @override
+  String get newRecoveryReady =>
+      'PIN ပြောင်းပြီးပါပြီ။ ဒီကုဒ်အသစ်ကို သိမ်းထားပါ — ကုဒ်အဟောင်း မသုံးနိုင်တော့ပါ။';
+
+  @override
+  String get sync => 'ချိတ်ဆက်မှု';
+
+  @override
+  String get syncNow => 'ယခု ချိတ်ဆက်';
+
+  @override
+  String get syncSyncing => 'ချိတ်ဆက်နေသည်…';
+
+  @override
+  String get syncSynced => 'အားလုံး ချိတ်ဆက်ပြီးပါပြီ';
+
+  @override
+  String syncPending(int count) {
+    return 'ပြောင်းလဲမှု $count ခု စောင့်နေသည်';
+  }
+
+  @override
+  String get syncOffline => 'အော့ဖ်လိုင်း — အွန်လိုင်းရရင် ချိတ်ဆက်မည်';
+
+  @override
+  String get syncError => 'ချိတ်ဆက်မှု မအောင်မြင်';
+
+  @override
+  String get syncAuthRequired => 'အွန်လိုင်းရှိစဉ် PIN ဖွင့်ပြီး ချိတ်ဆက်ပါ';
+
+  @override
+  String syncLastAt(String time) {
+    return 'နောက်ဆုံး ချိတ်ဆက်ချိန် $time';
+  }
+
+  @override
+  String get syncNever => 'ချိတ်ဆက်ထားခြင်း မရှိသေး';
+}

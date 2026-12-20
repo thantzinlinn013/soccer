@@ -1,0 +1,490 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/l10n/error_messages.dart';
+import '../../core/l10n/l10n.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/utils/mm_time.dart';
+import '../../domain/models/booking.dart';
+import '../../domain/models/booking_input.dart';
+import '../../domain/models/booking_status.dart';
+import '../../data/repositories/booking_repository.dart';
+import '../../providers.dart';
+import 'widgets/status_chip.dart';
+
+class BookingFormScreen extends ConsumerStatefulWidget {
+  const BookingFormScreen({
+    super.key,
+    this.bookingId,
+    this.initialDate,
+    this.initialStartTime,
+  });
+
+  final String? bookingId;
+  final String? initialDate;
+  final String? initialStartTime;
+
+  @override
+  ConsumerState<BookingFormScreen> createState() => _BookingFormScreenState();
+}
+
+class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final TextEditingController _teamController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _priceController = TextEditingController();
+  final TextEditingController _depositController = TextEditingController();
+  final TextEditingController _noteController = TextEditingController();
+  final TextEditingController _dateController = TextEditingController();
+
+  late String _date;
+  late String _startTime;
+  Booking? _existing;
+  bool _loading = false;
+  bool _saving = false;
+
+  String get _endTime {
+    final duration = _existing?.durationMinutes ?? 60;
+    return MmtTime.addMinutes(_startTime, duration) ?? _startTime;
+  }
+
+  List<String> get _slotOptions {
+    return <String>{...MmtTime.hourlySlots(), _startTime}.toList()..sort();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _date = widget.initialDate ?? MmtTime.today();
+    _startTime = widget.initialStartTime ?? '19:00';
+    _dateController.text = _date;
+
+    final bookingId = widget.bookingId;
+    if (bookingId != null) {
+      _loading = true;
+      _load(bookingId);
+    }
+  }
+
+  @override
+  void dispose() {
+    _teamController.dispose();
+    _phoneController.dispose();
+    _priceController.dispose();
+    _depositController.dispose();
+    _noteController.dispose();
+    _dateController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load(String bookingId) async {
+    final booking = await ref
+        .read(bookingRepositoryProvider)
+        .getById(bookingId);
+
+    if (!mounted) return;
+
+    if (booking == null) {
+      setState(() => _loading = false);
+      _showMessage(context.l10n.bookingNotFound);
+      _close(MmtTime.today());
+      return;
+    }
+
+    setState(() {
+      _existing = booking;
+      _date = booking.date;
+      _startTime = booking.startTime;
+      _dateController.text = booking.date;
+      _teamController.text = booking.teamName;
+      _phoneController.text = booking.phone ?? '';
+      _priceController.text = booking.price.toString();
+      _depositController.text = booking.deposit?.toString() ?? '';
+      _noteController.text = booking.note ?? '';
+      _loading = false;
+    });
+  }
+
+  Future<void> _pickDate() async {
+    final initial = MmtTime.parseDateTime(_date, '00:00');
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial ?? DateTime.utc(2026),
+      firstDate: DateTime.utc(2020),
+      lastDate: DateTime.utc(2035),
+      helpText: context.l10n.date,
+    );
+
+    if (picked == null) return;
+    setState(() {
+      _date = MmtTime.dateString(picked);
+      _dateController.text = _date;
+    });
+  }
+
+  Future<void> _save() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    final l10n = context.l10n;
+    final price = int.tryParse(_priceController.text.trim());
+    if (price == null) return;
+
+    final depositText = _depositController.text.trim();
+    final deposit = depositText.isEmpty ? null : int.tryParse(depositText);
+    if (depositText.isNotEmpty && deposit == null) return;
+
+    final input = BookingInput(
+      teamName: _teamController.text,
+      phone: _phoneController.text,
+      date: _date,
+      startTime: _startTime,
+      endTime: _endTime,
+      price: price,
+      deposit: deposit,
+      note: _noteController.text,
+    );
+
+    setState(() => _saving = true);
+
+    try {
+      final repository = ref.read(bookingRepositoryProvider);
+      final isNew = _existing == null;
+
+      if (isNew) {
+        await repository.createBooking(input);
+      } else {
+        await repository.updateBooking(current: _existing!, input: input);
+      }
+
+      _showMessage(isNew ? l10n.bookingSaved : l10n.bookingUpdated);
+      _close(_date);
+    } on BookingValidationException catch (error) {
+      _showMessage(localizedErrorOf(l10n, error.errors.values.first));
+    } on SlotOverlapException catch (error) {
+      _showMessage(l10n.slotTaken(error.existing.teamName));
+    } on BookingNotFoundException {
+      _showMessage(l10n.bookingNotFound);
+    } on BookingStateException catch (error) {
+      _showMessage(localizedErrorOf(l10n, error.message));
+    } catch (_) {
+      _showMessage(l10n.genericError);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _markCompleted() async {
+    final booking = _existing;
+    if (booking == null) return;
+    final l10n = context.l10n;
+
+    setState(() => _saving = true);
+    try {
+      final updated = await ref
+          .read(bookingRepositoryProvider)
+          .markCompleted(booking.id);
+      if (!mounted) return;
+      setState(() {
+        _existing = updated;
+        _saving = false;
+      });
+      _showMessage(l10n.bookingCompleted);
+    } on BookingStateException catch (error) {
+      _showMessage(localizedErrorOf(l10n, error.message));
+    } catch (_) {
+      _showMessage(l10n.genericError);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _cancelBooking() async {
+    final booking = _existing;
+    if (booking == null) return;
+    final l10n = context.l10n;
+
+    var refundDeposit = false;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: Text(context.l10n.cancelQuestion),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(context.l10n.cancelHint),
+                  if (booking.hasDeposit) ...[
+                    const SizedBox(height: 12),
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(context.l10n.depositRefund),
+                      value: refundDeposit,
+                      onChanged: (value) =>
+                          setDialogState(() => refundDeposit = value),
+                    ),
+                  ],
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: Text(context.l10n.discard),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  child: Text(context.l10n.deleteMatch),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (confirmed != true) return;
+
+    setState(() => _saving = true);
+    try {
+      final updated = await ref
+          .read(bookingRepositoryProvider)
+          .cancelBooking(booking.id, refundDeposit: refundDeposit);
+      if (!mounted) return;
+      setState(() {
+        _existing = updated;
+        _saving = false;
+      });
+      _showMessage(l10n.bookingCancelled);
+    } on BookingStateException catch (error) {
+      _showMessage(localizedErrorOf(l10n, error.message));
+    } catch (_) {
+      _showMessage(l10n.genericError);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _close(String date) {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/day/$date');
+    }
+  }
+
+  String _depositLabel(Booking booking) {
+    if (!booking.hasDeposit) return '';
+    final amount = formatMmk(booking.deposit!);
+
+    if (booking.status == BookingStatus.cancelled) {
+      return booking.depositRefunded == true
+          ? '${context.l10n.depositRefunded} · $amount'
+          : '${context.l10n.depositNotRefunded} · $amount';
+    }
+    return '${context.l10n.depositShort} · $amount';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final booking = _existing;
+    final theme = Theme.of(context);
+    final l10n = context.l10n;
+    final dayBookings =
+        ref.watch(dayBookingsProvider(_date)).value ?? const <Booking>[];
+    final takenSlots = <String>{
+      for (final other in dayBookings)
+        if (other.id != booking?.id && other.status.blocksSlot) other.startTime,
+    };
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          booking == null ? l10n.newBookingTitle : l10n.editBookingTitle,
+        ),
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : Form(
+              key: _formKey,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                children: [
+                  if (booking != null) ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          StatusChip(status: booking.status),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              _depositLabel(booking),
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  TextFormField(
+                    controller: _teamController,
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(labelText: l10n.teamName),
+                    validator: (value) {
+                      final teamName = (value ?? '').trim();
+                      if (teamName.isEmpty) return l10n.required;
+                      if (teamName.length > 100) return l10n.teamTooLong;
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _phoneController,
+                    keyboardType: TextInputType.phone,
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(labelText: l10n.phone),
+                    validator: (value) {
+                      final phone = (value ?? '').trim();
+                      if (phone.isEmpty) return null;
+                      final valid = RegExp(r'^[0-9+\-\s()]{6,20}$')
+                          .hasMatch(phone);
+                      return valid ? null : l10n.invalidPhone;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _dateController,
+                    readOnly: true,
+                    onTap: _pickDate,
+                    decoration: InputDecoration(
+                      labelText: l10n.date,
+                      suffixIcon: const Icon(Icons.calendar_today),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    initialValue: _startTime,
+                    decoration: InputDecoration(labelText: l10n.startTime),
+                    items: _slotOptions.map((slot) {
+                      final taken = takenSlots.contains(slot);
+                      return DropdownMenuItem<String>(
+                        value: slot,
+                        enabled: !taken,
+                        child: Text(
+                          taken ? '$slot · ${l10n.slotTakenShort}' : slot,
+                          style: taken
+                              ? TextStyle(color: theme.colorScheme.outline)
+                              : null,
+                        ),
+                      );
+                    }).toList(),
+                    validator: (value) {
+                      if (value != null && takenSlots.contains(value)) {
+                        return l10n.slotTakenShort;
+                      }
+                      return null;
+                    },
+                    onChanged: (value) {
+                      if (value == null) return;
+                      setState(() => _startTime = value);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  InputDecorator(
+                    decoration: InputDecoration(labelText: l10n.endTime),
+                    child: Text('$_endTime · ${l10n.oneHour}'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _priceController,
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.next,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: InputDecoration(labelText: l10n.price),
+                    validator: (value) {
+                      final price = int.tryParse((value ?? '').trim());
+                      if (price == null) return l10n.invalidNumber;
+                      if (price < 0) return l10n.nonNegative;
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _depositController,
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.next,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    decoration: InputDecoration(labelText: l10n.deposit),
+                    validator: (value) {
+                      final text = (value ?? '').trim();
+                      if (text.isEmpty) return null;
+                      final deposit = int.tryParse(text);
+                      if (deposit == null) return l10n.invalidNumber;
+                      if (deposit < 0) return l10n.nonNegative;
+                      final price =
+                          int.tryParse(_priceController.text.trim()) ?? 0;
+                      if (deposit > price) return l10n.depositTooLarge;
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _noteController,
+                    maxLines: 3,
+                    decoration: InputDecoration(
+                      labelText: l10n.note,
+                      alignLabelWithHint: true,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  FilledButton(
+                    onPressed: _saving ? null : _save,
+                    child: _saving
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(l10n.save),
+                  ),
+                  if (booking != null &&
+                      booking.status != BookingStatus.cancelled) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: _saving ? null : _markCompleted,
+                      icon: const Icon(Icons.check_circle_outline),
+                      label: Text(l10n.markCompleted),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: _saving ? null : _cancelBooking,
+                      icon: const Icon(Icons.event_busy),
+                      label: Text(l10n.deleteMatch),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: theme.colorScheme.error,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+    );
+  }
+}

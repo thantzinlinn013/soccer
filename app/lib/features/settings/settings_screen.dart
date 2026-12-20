@@ -1,0 +1,328 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/config/app_config.dart';
+import '../../core/l10n/error_messages.dart';
+import '../../core/l10n/l10n.dart';
+import '../../data/repositories/auth_repository.dart';
+import '../../providers.dart';
+import '../auth/auth_controller.dart';
+import '../auth/widgets/language_selector.dart';
+import '../auth/widgets/pin_field.dart';
+import '../sync/widgets/sync_status.dart';
+
+/// Language, biometric unlock and PIN change.
+class SettingsScreen extends ConsumerStatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  final _changePinKey = GlobalKey<FormState>();
+  final _currentController = TextEditingController();
+  final _newController = TextEditingController();
+  final _confirmController = TextEditingController();
+  final _phoneController = TextEditingController();
+
+  bool _changingPin = false;
+  bool _updatingBiometric = false;
+  bool _savingPhone = false;
+  bool _phoneInitialized = false;
+  String? _pinError;
+
+  @override
+  void dispose() {
+    _currentController.dispose();
+    _newController.dispose();
+    _confirmController.dispose();
+    _phoneController.dispose();
+    super.dispose();
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _toggleBiometric(bool enabled) async {
+    if (_updatingBiometric) return;
+    final l10n = context.l10n;
+    setState(() => _updatingBiometric = true);
+
+    try {
+      await ref
+          .read(authControllerProvider.notifier)
+          .setBiometricEnabled(enabled: enabled, reason: l10n.biometricReason);
+    } on BiometricAuthFailedException {
+      _showMessage(l10n.biometricFailed);
+    } on BiometricUnavailableException {
+      _showMessage(l10n.biometricUnavailable);
+    } catch (_) {
+      _showMessage(l10n.genericError);
+    } finally {
+      if (mounted) setState(() => _updatingBiometric = false);
+    }
+  }
+
+  String? _validatePin(String? value) {
+    if (!RegExp(r'^\d{6}$').hasMatch(value ?? '')) {
+      return context.l10n.pinFormat;
+    }
+    return null;
+  }
+
+  Future<void> _saveOwnerPhone() async {
+    if (_savingPhone) return;
+    final l10n = context.l10n;
+    final value = _phoneController.text.trim();
+
+    if (value.isNotEmpty &&
+        !RegExp(r'^[0-9+\-\s()]{6,30}$').hasMatch(value)) {
+      _showMessage(l10n.ownerPhoneInvalid);
+      return;
+    }
+
+    setState(() => _savingPhone = true);
+    try {
+      await ref
+          .read(authControllerProvider.notifier)
+          .setOwnerPhone(value.isEmpty ? null : value);
+      _showMessage(l10n.ownerPhoneSaved);
+      unawaited(ref.read(syncControllerProvider.notifier).syncNow());
+    } catch (_) {
+      _showMessage(l10n.genericError);
+    } finally {
+      if (mounted) setState(() => _savingPhone = false);
+    }
+  }
+
+  Future<void> _copyPublicLink() async {
+    final message = context.l10n.linkCopied;
+    await Clipboard.setData(
+      ClipboardData(text: AppConfig.publicScheduleUrl),
+    );
+    _showMessage(message);
+  }
+
+  Future<void> _changePin() async {
+    if (_changingPin || !_changePinKey.currentState!.validate()) return;
+
+    final l10n = context.l10n;
+    setState(() {
+      _changingPin = true;
+      _pinError = null;
+    });
+
+    try {
+      await ref
+          .read(authControllerProvider.notifier)
+          .changePin(
+            currentPin: _currentController.text,
+            newPin: _newController.text,
+          );
+    } on InvalidCurrentPinException {
+      if (mounted) setState(() => _pinError = l10n.currentPinWrong);
+    } on PinValidationException catch (error) {
+      if (mounted) {
+        setState(() => _pinError = localizedError(context, error.code));
+      }
+    } catch (_) {
+      if (mounted) setState(() => _pinError = l10n.genericError);
+    } finally {
+      if (mounted) setState(() => _changingPin = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final l10n = context.l10n;
+    final auth = ref.watch(authControllerProvider);
+    final settings = ref.watch(settingsProvider).value;
+
+    if (!_phoneInitialized && settings != null) {
+      if (_phoneController.text.isEmpty) {
+        _phoneController.text = settings.ownerPhone ?? '';
+      }
+      _phoneInitialized = true;
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.settings)),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 32),
+        children: [
+          _SectionHeader(title: l10n.language),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: const LanguageSelector(),
+            ),
+          ),
+          Divider(color: scheme.outlineVariant),
+          _SectionHeader(title: l10n.publicPage),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Text(
+              l10n.publicPageHint,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: TextField(
+              key: const Key('ownerPhoneField'),
+              controller: _phoneController,
+              keyboardType: TextInputType.phone,
+              decoration: InputDecoration(
+                labelText: l10n.ownerPhone,
+                helperText: l10n.ownerPhoneHint,
+                helperMaxLines: 3,
+                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.phone_outlined),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.icon(
+                key: const Key('saveOwnerPhone'),
+                onPressed: _savingPhone ? null : _saveOwnerPhone,
+                icon: _savingPhone
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.save_outlined),
+                label: Text(l10n.save),
+              ),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.link),
+            title: Text(l10n.publicLink),
+            subtitle: SelectableText(AppConfig.publicScheduleUrl),
+            trailing: IconButton(
+              icon: const Icon(Icons.copy),
+              tooltip: l10n.copyLink,
+              onPressed: _copyPublicLink,
+            ),
+          ),
+          Divider(color: scheme.outlineVariant),
+          _SectionHeader(title: l10n.sync),
+          const SyncSettingsTile(),
+          Divider(color: scheme.outlineVariant),
+          _SectionHeader(title: l10n.security),
+          SwitchListTile.adaptive(
+            value: auth.biometricEnabled,
+            onChanged: auth.biometricAvailable && !_updatingBiometric
+                ? _toggleBiometric
+                : null,
+            title: Text(l10n.biometric),
+            subtitle: Text(
+              auth.biometricAvailable
+                  ? l10n.biometricHint
+                  : l10n.biometricUnavailable,
+            ),
+          ),
+          ExpansionTile(
+            leading: const Icon(Icons.password),
+            title: Text(l10n.changePin),
+            subtitle: Text(l10n.changePinHint),
+            childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Form(
+                key: _changePinKey,
+                child: Column(
+                  children: [
+                    PinField(
+                      controller: _currentController,
+                      label: l10n.currentPin,
+                      textInputAction: TextInputAction.next,
+                      validator: _validatePin,
+                    ),
+                    const SizedBox(height: 12),
+                    PinField(
+                      controller: _newController,
+                      label: l10n.newPin,
+                      textInputAction: TextInputAction.next,
+                      validator: _validatePin,
+                    ),
+                    const SizedBox(height: 12),
+                    PinField(
+                      controller: _confirmController,
+                      label: l10n.confirmNewPin,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _changePin(),
+                      validator: (value) {
+                        final formatError = _validatePin(value);
+                        if (formatError != null) return formatError;
+                        if (value != _newController.text) {
+                          return l10n.pinMismatch;
+                        }
+                        return null;
+                      },
+                    ),
+                    if (_pinError != null) ...[
+                      const SizedBox(height: 8),
+                      Text(_pinError!, style: TextStyle(color: scheme.error)),
+                    ],
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: _changingPin ? null : _changePin,
+                      child: _changingPin
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(l10n.changePin),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
+      child: Text(
+        title,
+        style: theme.textTheme.labelLarge?.copyWith(
+          color: theme.colorScheme.primary,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
+}

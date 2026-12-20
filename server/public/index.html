@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="my">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0b6b3a" />
+    <meta
+      name="description"
+      content="ဘောလုံးကွင်း အားနေတဲ့ အချိန်များ — ဖုန်းဆက်ပြီး ပွဲအချိန် ယူပါ"
+    />
+    <title>ဘောလုံးကွင်း အချိန်ဇယား</title>
+    <link rel="stylesheet" href="/public/schedule.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">⚽</span>
+        <div class="brand-text">
+          <h1 data-i18n="title">ဘောလုံးကွင်း အချိန်ဇယား</h1>
+          <p data-i18n="subtitle">
+            အားနေတဲ့ အချိန်ကို ကြည့်ပြီး ဖုန်းဆက်ယူပါ
+          </p>
+        </div>
+      </div>
+      <button id="lang" class="lang" type="button" aria-label="Language">
+        EN
+      </button>
+    </header>
+
+    <main class="page">
+      <section class="panel">
+        <h2 class="panel-title" data-i18n="chooseDate">ရက်ရွေးပါ</h2>
+        <div
+          id="dates"
+          class="dates"
+          role="tablist"
+          aria-label="Dates"
+        ></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title" data-i18n="schedule">အချိန်ဇယား</h2>
+          <div class="legend">
+            <span class="legend-item"
+              ><i class="dot free"></i
+              ><span data-i18n="available">အား</span></span
+            >
+            <span class="legend-item"
+              ><i class="dot busy"></i
+              ><span data-i18n="busy">မအား</span></span
+            >
+            <span class="legend-item"
+              ><i class="dot past"></i
+              ><span data-i18n="past">ကုန်ဆုံး</span></span
+            >
+          </div>
+        </div>
+        <div id="slots" class="slots" aria-live="polite">
+          <p class="state" data-i18n="loading">ခဏစောင့်ပါ…</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="callbar">
+      <div class="call-info">
+        <span class="call-label" data-i18n="callLabel"
+          >ဖုန်းဆက်ပြီး အချိန်ယူရန်</span
+        >
+        <a id="phone" class="phone" href="tel:">—</a>
+      </div>
+      <a id="call" class="call-btn" href="tel:" data-i18n="callNow"
+        >ဖုန်းဆက်မည်</a
+      >
+    </footer>
+
+    <noscript>
+      <p class="noscript">
+        JavaScript ဖွင့်ထားမှ အချိန်ဇယား ကြည့်နိုင်ပါမည်။
+      </p>
+    </noscript>
+
+    <script src="/public/schedule.js" defer></script>
+  </body>
+</html>

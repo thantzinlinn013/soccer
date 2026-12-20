@@ -1,0 +1,430 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { ApiError } from '../errors';
+import { requireAuth } from '../middleware/auth';
+import {
+  BOOKING_STATUSES,
+  BookingModel,
+  type Booking,
+  type BookingStatus,
+} from '../models/booking';
+import { EXPENSE_CATEGORIES, ExpenseModel, type Expense } from '../models/expense';
+import { autoCompleteExpiredBookings, findConflictingBooking } from '../services/bookings';
+import { addMinutes, isValidDate, isValidTime } from '../utils/time';
+import { parse } from '../utils/validation';
+
+const dateSchema = z.string().refine(isValidDate, 'Use a valid YYYY-MM-DD date');
+const timeSchema = z.string().refine(isValidTime, 'Use a valid HH:mm time');
+const phoneSchema = z.string().trim().max(20).nullable().optional();
+const noteSchema = z.string().trim().max(500).nullable().optional();
+const isoDateSchema = z.string().datetime();
+
+const bookingDataSchema = z
+  .object({
+    _id: z.string().uuid().optional(),
+    teamName: z.string().trim().min(1).max(100),
+    phone: phoneSchema,
+    date: dateSchema,
+    startTime: timeSchema,
+    durationMinutes: z
+      .number()
+      .int()
+      .positive()
+      .max(24 * 60),
+    price: z.number().int().min(0),
+    deposit: z.number().int().min(0).nullable().optional(),
+    depositRefunded: z.boolean().nullable().optional(),
+    status: z.enum(BOOKING_STATUSES),
+    completedAt: isoDateSchema.nullable().optional(),
+    cancelledAt: isoDateSchema.nullable().optional(),
+    note: noteSchema,
+    createdAt: isoDateSchema.optional(),
+  })
+  .strict()
+  .superRefine((body, context) => {
+    if (body.deposit !== null && body.deposit !== undefined && body.deposit > body.price) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['deposit'],
+        message: 'Deposit cannot exceed the price',
+      });
+    }
+  });
+
+const expenseDataSchema = z
+  .object({
+    _id: z.string().uuid().optional(),
+    date: dateSchema,
+    category: z.enum(EXPENSE_CATEGORIES),
+    amount: z.number().int().positive(),
+    note: noteSchema,
+    deletedAt: isoDateSchema.nullable().optional(),
+    createdAt: isoDateSchema.optional(),
+  })
+  .strict();
+
+const changeSchema = z
+  .object({
+    collection: z.enum(['bookings', 'expenses']),
+    op: z.enum(['create', 'update', 'delete']),
+    id: z.string().uuid(),
+    data: z.record(z.string(), z.unknown()).default({}),
+    updatedAt: isoDateSchema,
+  })
+  .strict();
+
+const pushSchema = z
+  .object({
+    deviceId: z.string().trim().min(1).max(200),
+    changes: z.array(changeSchema).min(1).max(200),
+  })
+  .strict();
+
+const pullSchema = z
+  .object({
+    since: isoDateSchema.optional(),
+    deviceId: z.string().trim().min(1).max(200),
+    limit: z.coerce.number().int().min(1).max(1000).default(500),
+  })
+  .strict();
+
+interface ChangeResult {
+  collection: 'bookings' | 'expenses';
+  id: string;
+  ok: boolean;
+  status?: 'applied';
+  code?: string;
+  message?: string;
+  details?: unknown;
+  serverUpdatedAt?: string;
+  data?: Record<string, unknown>;
+}
+
+function nullIfBlank(value: string | null | undefined): string | null {
+  if (value === undefined || value === null) return null;
+  const trimmed = value.trim();
+  return trimmed.length === 0 ? null : trimmed;
+}
+
+function endTimeFor(startTime: string, durationMinutes: number): string {
+  const endTime = addMinutes(startTime, durationMinutes);
+  if (!endTime) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid booking time', [
+      { field: 'durationMinutes', message: 'Booking must end on the same day' },
+    ]);
+  }
+  return endTime;
+}
+
+function jsonDate(value: Date | null | undefined): string | null {
+  return value ? value.toISOString() : null;
+}
+
+function bookingToData(booking: Booking): Record<string, unknown> {
+  return {
+    _id: booking._id,
+    teamName: booking.teamName,
+    phone: booking.phone,
+    date: booking.date,
+    startTime: booking.startTime,
+    durationMinutes: booking.durationMinutes,
+    endTime: booking.endTime,
+    price: booking.price,
+    deposit: booking.deposit,
+    depositRefunded: booking.depositRefunded,
+    status: booking.status,
+    completedAt: jsonDate(booking.completedAt),
+    cancelledAt: jsonDate(booking.cancelledAt),
+    note: booking.note,
+    createdAt: booking.createdAt.toISOString(),
+    updatedAt: booking.updatedAt.toISOString(),
+  };
+}
+
+function expenseToData(expense: Expense): Record<string, unknown> {
+  return {
+    _id: expense._id,
+    date: expense.date,
+    category: expense.category,
+    amount: expense.amount,
+    note: expense.note,
+    deletedAt: jsonDate(expense.deletedAt),
+    createdAt: expense.createdAt.toISOString(),
+    updatedAt: expense.updatedAt.toISOString(),
+  };
+}
+
+function conflictResult(
+  collection: 'bookings' | 'expenses',
+  id: string,
+  existing: Booking | Expense,
+): ChangeResult {
+  return {
+    collection,
+    id,
+    ok: false,
+    code: 'CONFLICT',
+    message: 'The server copy is newer',
+    serverUpdatedAt: existing.updatedAt.toISOString(),
+    data:
+      collection === 'bookings'
+        ? bookingToData(existing as Booking)
+        : expenseToData(existing as Expense),
+  };
+}
+
+function validationResult(
+  collection: 'bookings' | 'expenses',
+  id: string,
+  error: z.ZodError,
+): ChangeResult {
+  return {
+    collection,
+    id,
+    ok: false,
+    code: 'VALIDATION_ERROR',
+    message: 'Invalid sync payload',
+    details: error.issues,
+  };
+}
+
+async function applyBookingChange(change: z.infer<typeof changeSchema>): Promise<ChangeResult> {
+  const parsed = bookingDataSchema.safeParse(change.data);
+  if (!parsed.success) return validationResult('bookings', change.id, parsed.error);
+
+  const data = parsed.data;
+  const incomingUpdatedAt = new Date(change.updatedAt);
+  const existing = await BookingModel.findById(change.id);
+
+  if (existing) {
+    if (existing.updatedAt.getTime() > incomingUpdatedAt.getTime()) {
+      return conflictResult('bookings', change.id, existing);
+    }
+    if (existing.updatedAt.getTime() === incomingUpdatedAt.getTime()) {
+      return { collection: 'bookings', id: change.id, ok: true, status: 'applied' };
+    }
+  }
+
+  const status: BookingStatus = data.status;
+  const endTime = endTimeFor(data.startTime, data.durationMinutes);
+
+  if (status !== 'cancelled') {
+    const conflict = await findConflictingBooking(
+      { date: data.date, startTime: data.startTime, endTime },
+      change.id,
+    );
+    if (conflict) {
+      return {
+        collection: 'bookings',
+        id: change.id,
+        ok: false,
+        code: 'SLOT_TAKEN',
+        message: 'This time slot is already booked',
+        details: {
+          id: conflict._id,
+          startTime: conflict.startTime,
+          endTime: conflict.endTime,
+        },
+      };
+    }
+  }
+
+  const fields = {
+    teamName: data.teamName,
+    phone: nullIfBlank(data.phone),
+    date: data.date,
+    startTime: data.startTime,
+    durationMinutes: data.durationMinutes,
+    endTime,
+    price: data.price,
+    deposit: data.deposit ?? null,
+    depositRefunded: data.depositRefunded ?? null,
+    status,
+    completedAt: data.completedAt ? new Date(data.completedAt) : null,
+    cancelledAt: data.cancelledAt ? new Date(data.cancelledAt) : null,
+    note: nullIfBlank(data.note),
+    updatedAt: incomingUpdatedAt,
+  };
+
+  try {
+    if (existing) {
+      existing.set(fields);
+      await existing.save({ timestamps: false });
+    } else {
+      const created = new BookingModel({
+        _id: change.id,
+        ...fields,
+        createdAt: data.createdAt ? new Date(data.createdAt) : incomingUpdatedAt,
+      });
+      await created.save({ timestamps: false });
+    }
+  } catch (error) {
+    if (isDuplicateSlot(error)) {
+      return {
+        collection: 'bookings',
+        id: change.id,
+        ok: false,
+        code: 'SLOT_TAKEN',
+        message: 'This time slot is already booked',
+      };
+    }
+    throw error;
+  }
+
+  return { collection: 'bookings', id: change.id, ok: true, status: 'applied' };
+}
+
+async function applyExpenseChange(change: z.infer<typeof changeSchema>): Promise<ChangeResult> {
+  const parsed = expenseDataSchema.safeParse(change.data);
+  if (!parsed.success) return validationResult('expenses', change.id, parsed.error);
+
+  const data = parsed.data;
+  const incomingUpdatedAt = new Date(change.updatedAt);
+  const existing = await ExpenseModel.findById(change.id);
+
+  if (existing) {
+    if (existing.updatedAt.getTime() > incomingUpdatedAt.getTime()) {
+      return conflictResult('expenses', change.id, existing);
+    }
+    if (existing.updatedAt.getTime() === incomingUpdatedAt.getTime()) {
+      return { collection: 'expenses', id: change.id, ok: true, status: 'applied' };
+    }
+  }
+
+  const deletedAt =
+    change.op === 'delete'
+      ? new Date(data.deletedAt ?? change.updatedAt)
+      : data.deletedAt
+        ? new Date(data.deletedAt)
+        : null;
+
+  const fields = {
+    date: data.date,
+    category: data.category,
+    amount: data.amount,
+    note: nullIfBlank(data.note),
+    deletedAt,
+    updatedAt: incomingUpdatedAt,
+  };
+
+  if (existing) {
+    existing.set(fields);
+    await existing.save({ timestamps: false });
+  } else {
+    const created = new ExpenseModel({
+      _id: change.id,
+      ...fields,
+      createdAt: data.createdAt ? new Date(data.createdAt) : incomingUpdatedAt,
+    });
+    await created.save({ timestamps: false });
+  }
+
+  return { collection: 'expenses', id: change.id, ok: true, status: 'applied' };
+}
+
+function isDuplicateSlot(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: unknown }).code === 11000
+  );
+}
+
+export const syncRouter = Router();
+
+syncRouter.use(requireAuth);
+
+/**
+ * Applies queued local changes. Last-write-wins on `updatedAt`; a retry with
+ * the same timestamp is idempotent. Conflict responses carry the server copy
+ * so the client can overwrite its local row in the same pass.
+ */
+syncRouter.post('/push', async (request, response) => {
+  const body = parse(pushSchema, request.body);
+  const results: ChangeResult[] = [];
+
+  for (const change of body.changes) {
+    if (change.collection === 'bookings' && change.op === 'delete') {
+      results.push({
+        collection: change.collection,
+        id: change.id,
+        ok: false,
+        code: 'VALIDATION_ERROR',
+        message: 'Bookings are cancelled, never deleted',
+      });
+      continue;
+    }
+
+    results.push(
+      change.collection === 'bookings'
+        ? await applyBookingChange(change)
+        : await applyExpenseChange(change),
+    );
+  }
+
+  response.json({
+    results,
+    serverTime: new Date().toISOString(),
+    deviceId: body.deviceId,
+  });
+});
+
+/**
+ * Returns every booking/expense changed after `since`. Deleted expenses are
+ * returned as `delete` tombstones. `updatedAt` is the cursor; the client keeps
+ * the newest one it has applied and asks again with it.
+ */
+syncRouter.get('/pull', async (request, response) => {
+  const query = parse(pullSchema, request.query);
+  await autoCompleteExpiredBookings();
+
+  const since = query.since ? new Date(query.since) : new Date(0);
+  const [bookings, expenses] = await Promise.all([
+    BookingModel.find({ updatedAt: { $gt: since } })
+      .sort({ updatedAt: 1 })
+      .limit(query.limit)
+      .lean<Booking[]>(),
+    ExpenseModel.find({ updatedAt: { $gt: since } })
+      .sort({ updatedAt: 1 })
+      .limit(query.limit)
+      .lean<Expense[]>(),
+  ]);
+
+  const changes = [
+    ...bookings.map((booking) => ({
+      collection: 'bookings' as const,
+      op: booking.createdAt > since ? ('create' as const) : ('update' as const),
+      id: booking._id,
+      data: bookingToData(booking),
+      updatedAt: booking.updatedAt.toISOString(),
+    })),
+    ...expenses.map((expense) => ({
+      collection: 'expenses' as const,
+      op: expense.deletedAt
+        ? ('delete' as const)
+        : expense.createdAt > since
+          ? ('create' as const)
+          : ('update' as const),
+      id: expense._id,
+      data: expenseToData(expense),
+      updatedAt: expense.updatedAt.toISOString(),
+    })),
+  ].sort((left, right) => left.updatedAt.localeCompare(right.updatedAt));
+
+  let take = Math.min(changes.length, query.limit);
+  while (take < changes.length && changes[take].updatedAt === changes[take - 1].updatedAt) {
+    take += 1;
+  }
+
+  const page = changes.slice(0, take);
+  const hasMore = take < changes.length;
+
+  response.json({
+    changes: page,
+    hasMore,
+    nextSince: page.length > 0 ? page[page.length - 1].updatedAt : (query.since ?? null),
+    serverTime: new Date().toISOString(),
+    deviceId: query.deviceId,
+  });
+});

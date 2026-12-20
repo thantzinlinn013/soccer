@@ -1,0 +1,152 @@
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:soccer/core/network/connectivity_service.dart';
+import 'package:soccer/core/l10n/l10n.dart';
+import 'package:soccer/core/security/biometric_service.dart';
+import 'package:soccer/core/security/credential_store.dart';
+import 'package:soccer/core/security/pin.dart';
+import 'package:soccer/core/security/token_store.dart';
+import 'package:soccer/data/local/app_database.dart';
+import 'package:soccer/data/repositories/auth_repository.dart';
+import 'package:soccer/domain/models/app_settings.dart';
+import 'package:soccer/features/auth/recovery_code_screen.dart';
+import 'package:soccer/features/auth/setup_screen.dart';
+import 'package:soccer/features/auth/unlock_screen.dart';
+import 'package:soccer/features/settings/settings_screen.dart';
+import 'package:soccer/providers.dart';
+
+final _my = lookupAppLocalizations(const Locale('my'));
+
+void main() {
+  late AppDatabase database;
+  late AuthRepository repository;
+
+  setUp(() {
+    database = AppDatabase(NativeDatabase.memory());
+    repository = AuthRepository(
+      database,
+      credentials: InMemoryCredentialStore(),
+      biometrics: FakeBiometricService(available: false),
+      hasher: const PinHasher(logRounds: 4),
+    );
+  });
+
+  tearDown(() => database.close());
+
+  Widget wrap(Widget child) {
+    return ProviderScope(
+      overrides: [
+        databaseProvider.overrideWithValue(database),
+        authRepositoryProvider.overrideWithValue(repository),
+        connectivityServiceProvider.overrideWithValue(
+          FixedConnectivityService(false),
+        ),
+        tokenStoreProvider.overrideWithValue(InMemoryTokenStore()),
+        settingsProvider.overrideWith(
+          (ref) => Stream.value(AppSettings.defaults()),
+        ),
+      ],
+      child: MaterialApp(
+        locale: const Locale('my'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: child,
+      ),
+    );
+  }
+
+  testWidgets('setup screen validates PIN confirmation', (tester) async {
+    await tester.pumpWidget(wrap(const SetupScreen()));
+    await tester.pump();
+
+    expect(find.text(_my.setupPinTitle), findsOneWidget);
+    expect(find.text(_my.selectLanguage), findsOneWidget);
+
+    final fields = find.byType(TextFormField);
+    expect(fields, findsNWidgets(2));
+    await tester.enterText(fields.at(0), '123456');
+    await tester.enterText(fields.at(1), '654321');
+    await tester.tap(find.widgetWithText(FilledButton, _my.createPin));
+    await tester.pump();
+
+    expect(find.text(_my.pinMismatch), findsOneWidget);
+  });
+
+  testWidgets('recovery screen requires the save checkbox', (tester) async {
+    await tester.pumpWidget(
+      wrap(const RecoveryCodeScreen(code: 'ABCD-EFGH-JKLM')),
+    );
+    await tester.pump();
+
+    expect(find.text('ABCD-EFGH-JKLM'), findsOneWidget);
+    expect(find.text(_my.recoveryShownOnce), findsOneWidget);
+
+    FilledButton button() => tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, _my.continueLabel),
+    );
+    expect(button().onPressed, isNull);
+
+    await tester.tap(find.text(_my.iSavedIt));
+    await tester.pump();
+    expect(button().onPressed, isNotNull);
+  });
+
+  testWidgets('unlock screen opens the forgot-PIN flow', (tester) async {
+    await tester.pumpWidget(wrap(const UnlockScreen()));
+    await tester.pump();
+
+    expect(find.text(_my.unlockTitle), findsOneWidget);
+    expect(find.text(_my.forgotPin), findsOneWidget);
+
+    await tester.tap(find.text(_my.forgotPin));
+    await tester.pump();
+
+    expect(find.text(_my.resetPinTitle), findsOneWidget);
+    expect(find.text(_my.recoveryEntryTitle), findsOneWidget);
+    expect(find.byType(TextFormField), findsNWidgets(3));
+  });
+
+  testWidgets('settings shows language, security and change-PIN', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(wrap(const SettingsScreen()));
+    await tester.pump();
+
+    expect(find.text(_my.settings), findsOneWidget);
+    expect(find.text(_my.language), findsOneWidget);
+    expect(find.text(_my.publicPage), findsOneWidget);
+    expect(find.text(_my.ownerPhone), findsOneWidget);
+    expect(find.text(_my.publicLink), findsOneWidget);
+    expect(find.text(_my.security), findsOneWidget);
+    expect(find.text(_my.changePin), findsOneWidget);
+    expect(find.text(_my.biometricUnavailable), findsOneWidget);
+  });
+
+  testWidgets('settings saves the owner phone', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await repository.setupPin('123456');
+
+    await tester.pumpWidget(wrap(const SettingsScreen()));
+    await tester.pump();
+
+    await tester.enterText(
+      find.byKey(const Key('ownerPhoneField')),
+      '09 987 654 321',
+    );
+    await tester.tap(find.byKey(const Key('saveOwnerPhone')));
+    await tester.pump();
+    await tester.pump();
+
+    expect((await repository.getSettings()).ownerPhone, '09 987 654 321');
+  });
+}

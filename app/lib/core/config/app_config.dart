@@ -1,0 +1,22 @@
+class AppConfig {
+  const AppConfig._();
+
+  /// Dev: `flutter run --dart-define=API_BASE_URL=http://localhost:3000/api/v1`
+  static const String apiBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://localhost:3000/api/v1',
+  );
+
+  /// Public web origin used for shared links. Defaults to the API origin.
+  static const String publicBaseUrl = String.fromEnvironment(
+    'PUBLIC_BASE_URL',
+  );
+
+  /// Login-free schedule page customers open to see free/busy slots.
+  static String get publicScheduleUrl {
+    final base = publicBaseUrl.isNotEmpty
+        ? publicBaseUrl
+        : apiBaseUrl.replaceFirst(RegExp(r'/api/v1/?$'), '');
+    return '${base.replaceFirst(RegExp(r'/+$'), '')}/schedule';
+  }
+}

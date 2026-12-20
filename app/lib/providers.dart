@@ -1,0 +1,134 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
+
+import 'core/network/connectivity_service.dart';
+import 'core/security/biometric_service.dart';
+import 'core/security/credential_store.dart';
+import 'core/security/token_store.dart';
+import 'core/utils/mm_time.dart';
+import 'data/local/app_database.dart';
+import 'data/remote/api_client.dart';
+import 'data/repositories/auth_repository.dart';
+import 'data/repositories/booking_repository.dart';
+import 'data/repositories/expense_repository.dart';
+import 'data/repositories/report_repository.dart';
+import 'data/sync/sync_engine.dart';
+import 'domain/models/app_settings.dart';
+import 'domain/models/booking.dart';
+import 'domain/models/expense.dart';
+import 'domain/models/report.dart';
+import 'features/auth/auth_controller.dart';
+import 'features/sync/sync_controller.dart';
+
+final databaseProvider = Provider<AppDatabase>((ref) {
+  final database = AppDatabase();
+  ref.onDispose(database.close);
+  return database;
+});
+
+final bookingRepositoryProvider = Provider<BookingRepository>((ref) {
+  return BookingRepository(ref.watch(databaseProvider));
+});
+
+final expenseRepositoryProvider = Provider<ExpenseRepository>((ref) {
+  return ExpenseRepository(ref.watch(databaseProvider));
+});
+
+final reportRepositoryProvider = Provider<ReportRepository>((ref) {
+  return ReportRepository(ref.watch(databaseProvider));
+});
+
+final credentialStoreProvider = Provider<CredentialStore>((ref) {
+  return FlutterCredentialStore();
+});
+
+final biometricServiceProvider = Provider<BiometricService>((ref) {
+  return LocalAuthBiometricService();
+});
+
+final authRepositoryProvider = Provider<AuthRepository>((ref) {
+  return AuthRepository(
+    ref.watch(databaseProvider),
+    credentials: ref.watch(credentialStoreProvider),
+    biometrics: ref.watch(biometricServiceProvider),
+  );
+});
+
+final tokenStoreProvider = Provider<TokenStore>((ref) {
+  return SecureTokenStore();
+});
+
+final syncHttpClientProvider = Provider<http.Client>((ref) {
+  final client = http.Client();
+  ref.onDispose(client.close);
+  return client;
+});
+
+final syncApiProvider = Provider<SyncApi>((ref) {
+  return ApiClient(
+    ref.watch(tokenStoreProvider),
+    client: ref.watch(syncHttpClientProvider),
+  );
+});
+
+final connectivityServiceProvider = Provider<ConnectivityService>((ref) {
+  return PlatformConnectivityService();
+});
+
+final syncEngineProvider = Provider<SyncEngine>((ref) {
+  return SyncEngine(
+    ref.watch(databaseProvider),
+    ref.watch(syncApiProvider),
+    ref.watch(authRepositoryProvider),
+    ref.watch(tokenStoreProvider),
+  );
+});
+
+final syncControllerProvider = NotifierProvider<SyncController, SyncUiState>(
+  SyncController.new,
+);
+
+/// Settings row; defaults are used until the first setup writes it.
+final settingsProvider = StreamProvider<AppSettings>((ref) {
+  return ref.watch(authRepositoryProvider).watchSettings();
+});
+
+/// Active UI language (`my` | `en`). Defaults to Myanmar on first launch.
+final languageProvider = Provider<String>((ref) {
+  final language = ref.watch(settingsProvider).value?.language;
+  return language == 'en' ? 'en' : 'my';
+});
+
+final authControllerProvider = NotifierProvider<AuthController, AuthState>(
+  AuthController.new,
+);
+
+final todayDateProvider = Provider<String>((ref) => MmtTime.today());
+
+final dayBookingsProvider = StreamProvider.family<List<Booking>, String>((
+  ref,
+  date,
+) {
+  return ref.watch(bookingRepositoryProvider).watchByDate(date);
+});
+
+final monthExpensesProvider = StreamProvider.family<List<Expense>, String>((
+  ref,
+  month,
+) {
+  return ref.watch(expenseRepositoryProvider).watchByMonth(month);
+});
+
+final monthlyReportProvider = StreamProvider.family<MonthlyReport, String>((
+  ref,
+  month,
+) {
+  return ref.watch(reportRepositoryProvider).watchMonthlyReport(month);
+});
+
+final yearlyReportProvider = StreamProvider.family<YearlyReport, int>((
+  ref,
+  year,
+) {
+  return ref.watch(reportRepositoryProvider).watchYearlyReport(year);
+});

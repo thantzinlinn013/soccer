@@ -1,0 +1,302 @@
+# ⚽ Soccer — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
+
+> **Status:** Draft v1.4 (docs + Phase 0–9: release config, emulator sync QA, public customer schedule page; real device QA / store upload / public deploy ကျန်)
+> **Last updated:** 2026-12-16
+
+---
+
+## 1. Project အကြောင်း (Overview)
+
+ဘောလုံးကွင်း **တစ်ကွင်းတည်း** ပိုင်ဆိုင်တဲ့ ပိုင်ရှင်တစ်ဦးအတွက် ဘွတ်ကင် စာရင်း၊ ပွဲအရေအတွက် နဲ့ ဝင်ငွေ/ထွက်ငွေ ကို **နေ့စဉ် / လစဉ် / နှစ်စဉ်** မှတ်တမ်းတင်ကြည့်ရှုနိုင်တဲ့ mobile application ဖြစ်ပါတယ်။
+
+လက်ရှိ လုပ်နေတဲ့ နည်းလမ်းက ဘောလုံးလာကန်မယ့်သူတွေ အချိန်လာမေးတဲ့အခါ စာရင်းမှတ်ထားပြီး နေ့စဉ် ဘယ်နှပွဲကန်လဲ ရေတွက်နေရတာဖြစ်ပါတယ်။ ဒီ app က အဲဒီလုပ်ငန်းစဉ်ကို အစားထိုးပေးမှာပါ။
+
+**အဓိက သတ်မှတ်ချက်:** တစ်ပွဲ = **၁ နာရီ** (ဥပမာ 6:00–7:00, 7:00–8:00)။
+
+---
+
+## 2. ရည်ရွယ်ချက် (Goals)
+
+- [ ] အချိန်မေးလာသူတွေရဲ့ **ဘွတ်ကင်** ကို စနစ်တကျ မှတ်တမ်းတင်နိုင်ရန်
+- [ ] **နေ့စဉ် ကန်တဲ့ပွဲအရေအတွက်** ကို ချက်ချင်း သိရှိနိုင်ရန်
+- [ ] **လစဉ် / နှစ်စဉ်** ပွဲအရေအတွက်၊ ဝင်ငွေ၊ ထွက်ငွေ (အမျိုးအစားအလိုက်) နဲ့ အသားတင် (net) ကို ကြည့်နိုင်ရန်
+- [ ] လက်ရေးစာရင်း / notebook အစား တစ်နေရာတည်းမှာ သိမ်းဆည်းထားနိုင်ရန်
+- [ ] Internet မရှိတဲ့အခါလည်း ဆက်သုံးနိုင်ရန်
+
+---
+
+## 3. Target User (အသုံးပြုမည့်သူ)
+
+| User Type | ဘာအတွက် အသုံးပြုမလဲ |
+| --------- | --------------------- |
+| ကွင်းပိုင်ရှင် (Owner) — ကိုယ်တိုင်တစ်ဦးတည်း | ဘွတ်ကင်၊ ပွဲအရေအတွက်၊ ဝင်ငွေ/ထွက်ငွေ စာရင်း ထည့်သွင်း/ကြည့်ရှု |
+
+> Customer သီးသန့် account မရှိပါ။ **Single-user app** ဖြစ်ပြီး PIN နဲ့ ကာကွယ်ထားမည်။
+
+---
+
+## 4. Core Features (MVP)
+
+| #   | Feature | ဖော်ပြချက် | Priority |
+| --- | ------- | ---------- | -------- |
+| 1   | Booking စာရင်း | အသင်းနာမည်၊ ဖုန်း၊ ရက်၊ အချိန်၊ ကြာချိန်၊ ဈေးနှုန်း၊ ကြိုတင်ငွေ (optional) | Must |
+| 2   | Booking ဖျက်သိမ်း | Cancel + deposit အမ်း/မအမ်း မှတ်တမ်း (no-show လည်း cancel) | Must |
+| 3   | ပွဲပြီးစီး မှတ်ချက် | ကန်ပြီးတဲ့ booking ကို `completed` သတ်မှတ် (auto + manual) | Must |
+| 4   | နေ့စဉ် ပွဲအရေအတွက် | ရွေးထားတဲ့ ရက်အတွက် အချိန်ဇယား + ကန်ပြီး/ကျန် ပွဲအရေအတွက် | Must |
+| 5   | ဝင်ငွေ auto တွက် | `completed` booking ဈေးနှုန်းကနေ အလိုအလျောက် တွက်ချက်ခြင်း | Must |
+| 6   | ထွက်ငွေ မှတ်တမ်း | မီးဖိုး၊ ရေဖိုး၊ ပြုပြင်ထိန်းသိမ်း၊ ဝန်ထမ်း၊ ဘောလုံးဖိုး | Must |
+| 7   | လစဉ် report | ပွဲအရေအတွက်၊ စုစုပေါင်းဝင်ငွေ၊ ထွက်ငွေ (အမျိုးအစားအလိုက်)၊ အသားတင် | Must |
+| 8   | နှစ်စဉ် report | တစ်နှစ်တာ အနှစ်ချုပ် (လအလိုက် breakdown ပါ) | Must |
+| 9   | PIN + recovery + biometric | PIN ဝင်ရန်၊ recovery code နဲ့ ပြန်ထုတ်နိုင်၊ biometric unlock | Must |
+| 10  | Offline + auto sync | Offline မှာ သုံးနိုင်၊ online ရလာတာနဲ့ အလိုအလျောက် sync | Must |
+| 11  | မြန်မာ / English UI | ဘာသာစကား ၂ မျိုး ရွေးနိုင်ခြင်း | Must |
+| 12  | Public schedule page | Customer တွေ login မလိုဘဲ `/schedule` မှာ အား/မအား + owner phone ကြည့်ရုံ | Must |
+
+### MVP မှာ မပါဝင်သေးတာ (Non-goals)
+
+- Customer တွေ ကိုယ်တိုင် online ဘွတ်ကင် ဖန်တီး/ပြင်/cancel လုပ်ခြင်း (public page က view-only)
+- Online payment လုပ်ခြင်း
+- အသုံးပြုသူ အများအပြား (multi-user / roles)
+- ကွင်းအများအပြား (multi-field)
+- Report PDF/Excel export (app ထဲမှာ ကြည့်ရုံပဲ)
+- Email/SMS OTP (နောက်ပိုင်း ထည့်နိုင်)
+- Deposit တစ်စိတ်တစ်ပိုင်း ပြန်အမ်းခြင်း
+
+---
+
+## 5. Business Rules (အနှစ်ချုပ်)
+
+| ID    | Rule |
+| ----- | ---- |
+| BR-01 | တစ်ပွဲ = ၁ နာရီ။ Slot တွေ နာရီပြည့်မှ စတယ် (6:00–7:00, 7:00–8:00 ...)။ |
+| BR-02 | တူညီတဲ့ ရက်/အချိန်မှာ active booking နှစ်ခု ထပ်မဖြစ်ရဘူး။ |
+| BR-03 | Booking status: `booked` → `completed` သို့မဟုတ် `cancelled`။ ပွဲချိန် ကုန်ဆုံးပြီးရင် completed ဖြစ်မည် (manual ပြင်နိုင်သည်)။ မလာတဲ့ (no-show) booking ကို cancel လုပ်မည်။ |
+| BR-04 | ဝင်ငွေ = **`completed` booking** ရဲ့ ဈေးနှုန်း စုစုပေါင်း။ မကန်ရသေးတဲ့ (`booked`) booking တွေ မပါ။ |
+| BR-05 | ဖျက်သိမ်း (`cancelled`) booking က ပွဲအရေအတွက်နဲ့ ဝင်ငွေမှာ မပါ။ |
+| BR-06 | ကြိုတင်ငွေ (deposit) က optional ဖြစ်ပြီး ဈေးနှုန်းထဲက တစ်စိတ်တစ်ပိုင်းသာ ဖြစ်တယ် (အပိုဝင်ငွေ မဟုတ်)။ |
+| BR-07 | Cancel လုပ်ရင် deposit ကို အမ်း/မအမ်း မှတ်တမ်းတင်မည်။ |
+| BR-08 | Deposit ပြန်အမ်းခြင်းက ဝင်ငွေ/ထွက်ငွေ report ကို မထိခိုက်စေ (အချက်အလက်အနေနဲ့ပဲ မှတ်)။ |
+| BR-09 | Deposit က ဈေးနှုန်းထက် မကျော်ရ။ ပြန်အမ်းတဲ့အခါ **အပြည့်အမ်း သို့မဟုတ် မအမ်း** ၂ မျိုးပဲ (တစ်စိတ်တစ်ပိုင်း မပံ့ပိုး)။ |
+| BR-10 | ငွေကြေးက ကျပ် (MMK) ပဲ။ ပမာဏအားလုံး ကိန်းပြည့် (integer)။ |
+| BR-11 | Report က Myanmar time (UTC+6:30) အတိုင်း နေ့/လ/နှစ် ခွဲမယ်။ |
+| BR-12 | ထွက်ငွေ အမျိုးအစား: မီးဖိုး၊ ရေဖိုး၊ ပြုပြင်ထိန်းသိမ်း၊ ဝန်ထမ်း၊ ဘောလုံးဖိုး။ |
+| BR-13 | အသားတင် (net) = စုစုပေါင်းဝင်ငွေ − စုစုပေါင်းထွက်ငွေ။ |
+| BR-14 | Booking ဖျက်တာ = status ကို cancelled ပြောင်း (မှတ်တမ်း မဖျက်)။ |
+| BR-15 | PIN ကို hash လုပ်ပြီး device နဲ့ server နှစ်ခုလုံးမှာ သိမ်း။ |
+| BR-16 | Recovery code နဲ့ PIN ပြန်ထုတ်နိုင်၊ biometric (fingerprint/face) unlock ပံ့ပိုး။ |
+| BR-17 | Online ရလာတာနဲ့ auto sync လုပ်။ |
+| BR-18 | UI ကို မြန်မာ/English ၂ ဘာသာ ရွေးနိုင်။ |
+
+---
+
+## 6. Platform & Tech Stack
+
+| အပိုင်း     | ရွေးချယ်မှု |
+| ---------- | ----------- |
+| Platform   | Mobile (Android / iOS) |
+| Frontend   | Flutter |
+| Backend    | Node.js |
+| Database   | MongoDB Atlas |
+| Local DB   | SQLite (offline storage) |
+| Data entry | ကိုယ်တိုင် manual ထည့်သွင်း |
+| UI Language | မြန်မာ + English (i18n) |
+
+---
+
+## 7. Architecture (အကြမ်း)
+
+```
+Flutter App (Mobile)
+ ├── SQLite (local)  ← offline မှာ ဒီမှာ ထည့်/ကြည့်
+ ├── Connectivity watcher → online ရလျှင် auto sync
+ ├── PIN Lock (local + server) + Biometric
+ └── i18n (my / en)
+        │
+        ▼
+Node.js REST API
+        │
+        ▼
+MongoDB Atlas (Cloud)
+```
+
+- **Offline-first:** အားလုံး local SQLite မှာ အရင်သိမ်း၊ နောက်မှ cloud ကို auto sync။
+- **Single user / single device** ဖြစ်တာမို့ conflict နည်းမယ် (last-write-wins)။
+
+---
+
+## 8. Project Structure
+
+```
+soccer/
+├── README.md
+├── docs/
+│   ├── requirements.md
+│   ├── data-model.md
+│   ├── security.md
+│   ├── api.md
+│   ├── ui-flow.md
+│   └── implementation-plan.md
+├── app/                     # Flutter (offline-first)
+│   ├── lib/
+│   │   ├── core/            # config, theme, router, l10n, utils
+│   │   ├── data/            # drift SQLite, repositories
+│   │   ├── domain/          # models, validators, rules
+│   │   └── features/        # home, bookings
+│   └── test/
+└── server/                  # Node.js + TypeScript API
+    ├── src/                 # config, db, models, routes, services, middleware
+    └── test/                # Jest + Supertest + in-memory Mongo
+```
+
+---
+
+## 9. Documentation Plan
+
+| Doc | အကြောင်းအရာ | Status |
+| --- | ------------ | ------ |
+| `README.md` | Project overview | ✅ ပြီး (v1.3) |
+| `docs/requirements.md` | Feature & user stories | ✅ မူကြမ်း |
+| `docs/data-model.md` | Database schema | ✅ မူကြမ်း |
+| `docs/security.md` | PIN & recovery | ✅ အတည်ပြုပြီး |
+| `docs/api.md` | API endpoints | ✅ မူကြမ်း |
+| `docs/ui-flow.md` | Screen & flow | ✅ မူကြမ်း |
+| `docs/implementation-plan.md` | Build phases & estimates | ✅ မူကြမ်း |
+| `docs/release.md` | Signing, deploy, monitoring, release notes | ✅ မူကြမ်း |
+
+---
+
+## 10. Roadmap (Milestones)
+
+| Phase | ရည်မှန်းချက် | ကာလ |
+| ----- | ------------ | ---- |
+| Phase 0 | Foundation, Flutter + Node scaffold, CI | ✅ ပြီး (Atlas/CI run ကျန်) |
+| Phase 1 | SQLite + bookings + day view + today dashboard | ✅ ပြီး |
+| Phase 2 | ထွက်ငွေ စာရင်း/form + soft delete | ✅ ပြီး |
+| Phase 3 | နေ့/လ/နှစ် report + net | ✅ ပြီး |
+| Phase 4 | PIN + recovery + biometric + my/en i18n | ✅ code + tests (device run ကျန်) |
+| Phase 5 | Backend API + auth (JWT, reports, soft delete) | ✅ code + tests (Atlas deploy ကျန်) |
+| Phase 6 | Sync engine (outbox, push/pull, credential mirror, status UI) | ✅ code + tests |
+| Phase 7 | Polish & QA (error/empty states, slot picker, i18n, edge cases) | ✅ code + tests (device QA ကျန်) |
+| Phase 8 | Release prep (package id, signing, Docker, CI build, runbook) | 🟡 config + emulator QA ပြီး (real device/store/backup ကျန်) |
+| MVP   | Booking + completed/income + နေ့/လ/နှစ် report + ထွက်ငွေ + PIN recovery + biometric + offline auto sync + i18n | TBD |
+
+---
+
+## 11. Glossary (ဝေါဟာရ)
+
+| Term | အဓိပ္ပာယ် |
+| ---- | ---------- |
+| Booking | ဘောလုံးကွင်း အချိန် ကြိုတင်မှာယူမှု (၁ နာရီ = ၁ ပွဲ) |
+| Match | ကန်တဲ့ ဘောလုံးပွဲ တစ်ပွဲ |
+| Slot | ၁ နာရီ အချိန်အပိုင်းအခြား |
+| Booked | ဘွတ်ကင်ထားပြီး မကန်ရသေး |
+| Completed | ကန်ပြီးစီး (ဝင်ငွေ တွက်ချက်မည်) |
+| Cancelled | ဖျက်သိမ်းထား (report မပါ) |
+| No-show | ဘွတ်ကင်ထားပေမယ့် မလာကန်တာ → cancel လုပ် |
+| Deposit | ကြိုတင်ငွေ (optional) |
+| Recovery code | PIN မေ့သောအခါ ပြန်ထုတ်ရန် ၁၂ လုံး ကုဒ် |
+| Biometric | Fingerprint / Face unlock |
+| Income | ကွင်းငှားရမ်းခ ဝင်ငွေ |
+| Expense | ကွင်း လည်ပတ်စရိတ် / ထွက်ငွေ |
+| Net | အသားတင် (Income − Expense) |
+
+---
+
+## 12. Decisions (ဆုံးဖြတ်ပြီး)
+
+- [x] No-show → cancel
+- [x] Recovery code (၁၂ လုံး) + Biometric
+- [x] Deposit — အပြည့်အမ်း/မအမ်း (တစ်စိတ်တစ်ပိုင်း မပံ့ပိုး)
+- [x] Local DB — SQLite (encryption မသုံး)
+- [x] API token — ၆ လ + auto refresh
+- [x] Expense delete — soft delete (`deletedAt`)
+- [x] Report export — မလို (app ထဲကြည့်ရုံ)
+- [x] Cancel reason / chart / reminder — မလို
+
+> ဆုံးဖြတ်ချက်အားလုံး ပြီးပါပြီ။ Implementation plan: `docs/implementation-plan.md`။
+
+---
+
+## 13. Development Setup (Phase 0)
+
+### Prerequisites
+
+- Flutter 3.50+ (installed)
+- Node.js 20+ — this machine: v26.15.0, installed at `~/.local`
+- MongoDB Atlas account
+
+### Node PATH (this machine)
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+Shell profile မှာ အမြဲထည့်ချင်ရင် `~/.zshrc` ကို ပြင်နိုင်သည်။
+
+### Server
+
+```bash
+cd server
+cp .env.example .env
+# .env ထဲမှာ MONGODB_URI / JWT_SECRET ဖြည့်ပါ
+npm install
+npm run dev
+```
+
+Health check:
+
+```bash
+curl http://localhost:3000/api/v1/health
+```
+
+### App
+
+```bash
+cd app
+flutter pub get
+flutter run
+```
+
+API base URL ပြောင်းရန်:
+
+```bash
+flutter run --dart-define=API_BASE_URL=http://localhost:3000/api/v1
+```
+
+Public schedule link (`AppConfig.publicScheduleUrl`) က `API_BASE_URL` ရဲ့ origin ကို default သုံးသည်။ ကွဲချင်ရင်:
+
+```bash
+flutter run --dart-define=API_BASE_URL=https://api.example.com/api/v1 \
+  --dart-define=PUBLIC_BASE_URL=https://example.com
+```
+
+### Public customer schedule
+
+- Browser: `http://localhost:3000/schedule` (login/PIN မလို)
+- JSON: `GET /api/v1/public/schedule?date=YYYY-MM-DD` — free/busy slots + `ownerPhone`
+- Owner ဖုန်းနံပါတ်ကို app → Settings → **Public page** မှာ ထည့်ပြီး Save လုပ်ပါ (online ရင် server ကို auto sync)
+- Customer တွေ ရောက်နိုင်ဖို့ server ကို public HTTPS URL ပေါ် deploy လုပ်ရမည် (`docs/release.md`)
+
+### Checks
+
+```bash
+cd server
+npm run lint
+npm run typecheck
+npm test
+npm run build
+
+cd ../app
+flutter analyze
+flutter test
+```
+
+### MongoDB Atlas
+
+1. Free cluster တစ်ခု ဖန်တီး
+2. Database Access → user ဖန်တီး
+3. Network Access → ကိုယ့် IP ထည့်
+4. Connect → Drivers → connection string ကို copy
+5. `server/.env` ထဲ `MONGODB_URI` အနေနဲ့ ထည့်
+
+> App package id က `com.soccerfieldledger.app` ဖြစ်ပြီး release signing အတွက် `app/android/key.properties` လိုအပ်သည် — `docs/release.md` ကြည့်ပါ။
