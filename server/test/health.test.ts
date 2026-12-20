@@ -19,3 +19,22 @@ describe('unknown route', () => {
     expect(response.body.error.code).toBe('NOT_FOUND');
   });
 });
+
+describe('GET /privacy', () => {
+  it('serves the bilingual privacy policy page publicly', async () => {
+    const response = await request(createApp()).get('/privacy');
+
+    expect(response.status).toBe(200);
+    expect(response.headers['content-type']).toMatch(/text\/html/);
+    expect(response.text).toContain('Privacy Policy');
+    expect(response.text).toContain('Soccer Field Ledger');
+    expect(response.text).toContain('09450516036');
+  });
+
+  it('serves the privacy stylesheet', async () => {
+    const response = await request(createApp()).get('/public/privacy.css');
+
+    expect(response.status).toBe(200);
+    expect(response.headers['content-type']).toMatch(/text\/css/);
+  });
+});

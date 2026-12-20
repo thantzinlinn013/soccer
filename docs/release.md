@@ -131,6 +131,8 @@ curl -s https://<host>/api/v1/health
 curl -sI https://<host>/admin | head -n 1
 # HTTP/2 200 — platform admin panel
 curl -s https://<host>/api/v1/public/platform
+curl -sI https://<host>/privacy | head -n 1
+# HTTP/2 200 — privacy policy (Play Store listing URL: https://<host>/privacy)
 ```
 
 ပြီးလျှင် app ထဲမှာ Create account (၇ ရက် trial) → PIN setup → booking sync → Billing notice စမ်းပါ။

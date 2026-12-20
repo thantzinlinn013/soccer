@@ -52,6 +52,9 @@ export function createApp(): express.Express {
   app.get('/schedule', (_request, response) =>
     response.sendFile(path.join(publicDir, 'index.html')),
   );
+  app.get('/privacy', (_request, response) =>
+    response.sendFile(path.join(publicDir, 'privacy.html')),
+  );
 
   app.use('/api/v1/health', healthRouter);
   app.use('/api/v1/public', publicRouter);
