@@ -324,7 +324,7 @@ soccer/
 - [ ] Atlas backup/monitoring ဖွင့်
 - [x] Server deploy (HTTPS, env secrets) — Render `https://soccer-7do8.onrender.com`; `/api/v1/health`, `/admin`, `/privacy`, `/schedule/:publicId` live (2026-12-21)
 - [x] Release keystore + signed AAB/APK — `~/soccer-release.jks`, `app/android/key.properties` (git-ignored); signed builds with Render dart-defines
-- [ ] Store upload (Play Console account + listing/screenshots + AAB upload)
+- [ ] Store upload — ခဏရပ်ထား (real device ကို signed APK direct install ဖြင့် အရင်စမ်းမည်; နောက်မှ Play Console account + listing/screenshots + AAB upload)
 
 **Emulator QA ရလဒ် (2026-12-15, Android emulator + Node server `10.0.2.2:3000` + Atlas):**
 - Setup → recovery code → unlock → `settings` collection server ရောက်; token refresh/login မှန်။
@@ -383,7 +383,7 @@ soccer/
 - [x] Emulator QA: owner register/login/PIN/recovery/home/settings/public link/billing/sign-out/relogin; admin approve/reject/extend/suspend/activate/read-only; airplane-mode offline booking → reconnect auto sync; 12-hour AM/PM display; bug fixes `6813744`
 - [x] Release keystore + signed AAB/APK built (local `~/soccer-release.jks`, git-ignored `key.properties`)
 - [ ] Real device QA for account flow, read-only banner, Billing, sign-out, biometric/Keystore, airplane-mode sync
-- [ ] Store upload (Play Console account, screenshots/listing, AAB upload); iOS build
+- [ ] Store upload — ခဏရပ်ထား; real-device QA ကို direct APK ဖြင့် စမ်း (`docs/device-testing.md`); iOS build
 - [ ] Atlas backup/monitoring; Render paid instance; legacy pre-SaaS data decision
 
 **မှတ်ချက်:** PIN/recovery/lockout သည် ယခု device-local သာ။ Owner phone/fieldName/publicId ကို `/account/me` ကနေ fetch; payment/pricing info ကို `/public/platform` ကနေ fetch။ Admin panel ကို server နဲ့အတူ static serve လုပ်သည် (`server/admin`, Dockerfile `COPY admin ./admin`)။ Storage/API times က 24-hour `HH:mm` ဖြစ်ပြီး UI အားလုံးမှာ 12-hour AM/PM ပြသည်။

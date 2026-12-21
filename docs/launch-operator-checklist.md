@@ -1,0 +1,184 @@
+# Launch Operator Checklist — Soccer Field Ledger
+
+> **အတွက်:** Live server ကို စီမံသူ (owner/operator) ကိုယ်တိုင် လုပ်ရမည့်အလုပ်များ
+> အဆင့်ဆင့်။ Code ပိုင်းကို developer က လုပ်ပြီးသားဖြစ်ပြီး ဒီစာရွက်က သင့် account /
+> dashboard ထဲမှာ သင်ကိုယ်တိုင် နှိပ်ရမည့်အရာများသာ ဖြစ်သည်။
+>
+> **လက်ရှိအခြေအနေ (2026-12-21):** Production server live
+> `https://soccer-7do8.onrender.com`; signed release APK ကို real Android device မှာ
+> စမ်းသပ်မည်; **Play Store upload ကို ခဏရပ်ထားပြီး direct APK ဖြင့် စမ်းသုံးမည်။**
+>
+> **Last updated:** 2026-12-21
+
+**အရေးကြီး:** Password, PIN, recovery code, `JWT_SECRET`, `MONGODB_URI`,
+`ADMIN_PASSWORD` တို့ကို chat/email/screenshot ထဲ မပို့ပါနဲ့။
+
+---
+
+## 1. အရင်ဆုံးလုပ်ရန် — Admin Password အသစ်ပြောင်းခြင်း (🔴 မဖြစ်မနေ)
+
+Admin password ကို ယခင်က chat မှာ မျှဝေခဲ့ဖူးလို့ **အခုပဲ အသစ်ပြောင်းပါ**။
+
+1. Browser မှာ https://dashboard.render.com ဖွင့်ပြီး login ဝင်ပါ။
+2. Service **`soccer-7do8`** (သို့မဟုတ် သင့် service နာမည်) ကို နှိပ်ပါ။
+3. ဘေးဘောင် **Environment** ကို နှိပ်ပါ။
+4. **`ADMIN_PASSWORD`** ကို ရှာပြီး **Edit** နှိပ်ပါ။
+5. အသစ်ထည့်ပါ — အနည်းဆုံး **၁၆ လုံး** (အက္ခရာ အကြီး/အသေး + နံပါတ် + သင်္ကေတ ရောပါ)။
+   - ဥပမာ password manager က random generate လုပ်တဲ့ password ကို သုံးပါ။
+   - ဒီ password ကို **password manager** (Bitwarden / 1Password / iCloud Keychain) ထဲ သိမ်းပါ။
+6. **Save Changes** ကို နှိပ်ပါ → Render က အလိုလို redeploy လုပ်မည် (၁–၂ မိနစ် စောင့်ပါ)။
+7. Redeploy ပြီးရင် https://soccer-7do8.onrender.com/admin မှာ password အသစ်နဲ့ login ဝင်ပြီး
+   အတည်ပြုပါ။ Password အဟောင်းနဲ့ မဝင်နိုင်တော့ကြောင်း သေချာပါ။
+8. `ADMIN_USERNAME` ကို မပြောင်းချင်ရင် ထားနိုင်သည် (default `admin`)။
+
+> Environment ကို Save လုပ်ရင် server restart ဖြစ်ပြီး ခဏ (cold start) စောင့်ရနိုင်သည်။
+> Owner data မပျက်ပါ။
+
+---
+
+## 2. Real Device စမ်းသပ်ခြင်း
+
+အသေးစိတ်ကို **`docs/device-testing.md`** မှာ အဆင့်ဆင့်ရေးထားပါတယ်။ အကျဉ်းချုပ်:
+
+1. APK ကို ဖုန်းဆီ ပို့ပါ — Mac ပေါ်မှာ **`~/Desktop/SoccerFieldLedger-v1.0.0-release.apk`**
+   (Google Drive/Telegram သို့ USB)။
+2. ဖုန်းမှာ APK install လုပ်ပါ (Allow from this source → Install → Play Protect ဆို Install anyway)။
+3. App ဖွင့် → Create account (၇ ရက် trial) → PIN ၆ လုံး → recovery code မှတ်ထား → Home။
+4. Booking/expense/report, public link, Billing, Admin reject/suspend/activate, Airplane mode,
+   Sign out → login စမ်းပါ။
+5. စမ်းပြီးရင် checklist ကို ဖြည့်ပြီး bug တွေ့ရင် screenshot + အဆင့်လိုက် ဖြစ်စဉ် ပို့ပါ။
+
+---
+
+## 3. Render Plan (Cold Start လျှော့ရန် — ရွေးချယ်နိုင်သည်)
+
+Render **Free** plan က idle ပြီးရင် ~၆၀–၇၀ စက္ကန့် စောင့်ရသည်။ စမ်းသပ်စဉ် ဒါက ပုံမှန်ပါ။
+Owner များ နေ့စဉ်သုံးမည့်အချိန်ရောက်ရင်:
+
+1. Render Dashboard → service **`soccer-7do8`** → **Settings** → **Instance Type** (သို့ **Plan**)။
+2. **Starter** (paid) သို့ upgrade လုပ်ပါ → billing/payment method ထည့်ပါ။
+3. Save → redeploy ပြီးနောက် cold start မရှိတော့ကြောင်း စမ်းပါ။
+
+> ငွေမကုန်ချင်သေးရင် စမ်းသပ်စဉ် Free plan နဲ့ပဲ ဆက်ထားနိုင်သည်။
+
+---
+
+## 4. Backup & Monitoring (အရေးကြီး)
+
+### 4.1 MongoDB Atlas Backup
+1. https://cloud.mongodb.com → login → Project → Cluster ကို ဝင်ပါ။
+2. **Backup** tab ကို ကြည့်ပါ။
+   - **M10 အထက် (paid) cluster** ဆိုရင် → **Enable Cloud Backup** / backup policy ဖွင့်ပါ;
+     retention (ဥပမာ ၇ ရက်) သတ်မှတ်ပါ။
+   - **M0 Free cluster** ဆိုရင် automated cloud backup မပါပါ။ ရွေးချယ်စရာ:
+     - **A.** Atlas → **Collections** → collection တစ်ခုချင်း **Export** (JSON) လုပ်ပြီး
+       လစဉ်/အပတ်စဉ် ကိုယ့် computer/Drive မှာ သိမ်းပါ။
+     - **B.** Paid tier (M10+) သို့ upgrade လုပ်ပြီး automated backup ဖွင့်ပါ။
+     - **C.** ကျွန်တော်တို့ကို ပြောပါ — Atlas data ကို JSON backup ထုတ်ပေးမည့် script/ကို လုပ်ပေးနိုင်သည်။
+3. Backup ရလားဆိုတာ တစ်ခါ ပြန်စစ်ပါ (restore စမ်းရင် ပိုကောင်း)။
+
+### 4.2 Atlas Alerts
+1. Atlas → Project → **Alerts** (သို့ **Project Settings → Alerts**)။
+2. Email alert ထည့်ပါ — cluster down / disk usage / connection spike စသည့် alert များ။
+3. Alert လက်ခံမည့် email ကို စစ်ပါ။
+
+### 4.3 Uptime Monitor (ရွေးချယ်နိုင်သည်)
+1. https://uptimerobot.com (သို့ Better Stack) မှာ free account ဖွင့်ပါ။
+2. **Add New Monitor** → Type **HTTP(s)** → URL:
+   `https://soccer-7do8.onrender.com/api/v1/health`
+3. Interval **5 minutes** → alert email ထည့်ပါ။
+4. ဒီ monitor က server down ဖြစ်ရင် email ပို့မည်; free Render ကို နိုးနေစေဖို့လည်း
+   အထောက်အကူပြုနိုင်သည် (သို့သော် paid plan လောက် မအာမခံပါ)။
+
+---
+
+## 5. Legacy (Pre-SaaS) Data — ဆုံးဖြတ်ရန်
+
+လက်ရှိ production Atlas `soccer` DB မှာ **ownerId မပါတဲ့** အဟောင်း data ကျန်နေသည်:
+
+- bookings **6**
+- expenses **4**
+- settings **1**
+
+ဒီ data တွေက အခု owner account အသစ်တွေရဲ့ app မှာ **မပေါ်ပါ** (သီးသန့်ဖြစ်နေသည်)။
+ရွေးချယ်စရာ ၃ မျိုး:
+
+| ရွေးချယ်မှု | လုပ်ရမည် | မှတ်ချက် |
+| ---------- | -------- | -------- |
+| **A. ဒီအတိုင်းထားမည် (အကြံပြု — စမ်းသပ်စဉ်)** | ဘာမှမလုပ်ရ | Data မပျက်; ဘယ်သူ့မှ မမြင်ရ; နောက်မှ ဆုံးဖြတ်နိုင် |
+| **B. Backup ထုတ်ပြီး ဖျက်မည်** | ကျွန်တော်တို့ကို "legacy data backup ထုတ်ပြီး ဖျက်ပါ" ဟု အတည်ပြုပြောပါ | Backup JSON ကို သင့်ဆီပေးမည်; ပြီးမှ DB ထဲက ဖျက်မည် |
+| **C. Owner account အသစ်အောက် ရွှေ့မည်** | အရင် app မှာ owner account တစ်ခု register လုပ်ပါ → ဖုန်းနံပါတ်ကို ကျွန်တော်တို့ကို ပြောပါ (password မပြောပါနဲ့) | Legacy bookings/expenses/settings ကို အဲဒီ owner အောက် ရွှေ့ပေးမည်; ပြီးရင် app မှာ ပေါ်လာမည် |
+
+> **မည်သည့်ရွေးချယ်မှုမဆို သင့်အတည်ပြုချက်မရဘဲ legacy data ကို မဖျက်ပါ။**
+
+---
+
+## 6. Pricing & Payment Info ပြင်ဆင်ခြင်း
+
+1. https://soccer-7do8.onrender.com/admin → login။
+2. **Pricing & payment info** tab။
+3. ပြင်နိုင်သည့်အရာ — monthly price (ကျပ်), yearly price (ကျပ်),
+   KBZPay / WavePay အကောင့်အမည်နှင့် ဖုန်း, bank အချက်အလက်, instructions။
+4. **Save** နှိပ်ပါ။
+5. App → Billing → refresh → ဈေးနှုန်း/အချက်အလက် အသစ်ပေါ်လား စစ်ပါ။
+6. ⚠️ **monthlyPrice နှင့် yearlyPrice နှစ်ခုလုံး 0 ဖြစ်နေရင်** owner app က
+   `PRICING_NOT_SET` ပြပြီး payment submit ပိတ်ထားမည် — ဈေးနှုန်း ထည့်ထားကြောင်း သေချာပါ။
+
+---
+
+## 7. App ဖြန့်ဖြူးခြင်း (Play Store မတင်သေးဘဲ)
+
+**လက်ရှိနည်းလမ်း:** Signed release APK ကို တိုက်ရိုက်ပို့ခြင်း (sideload)။
+
+- APK file: **`~/Desktop/SoccerFieldLedger-v1.0.0-release.apk`** (62 MB)
+- SHA-256: `61b8d46157a5ebace28c119561787238621676786a4a07c42a5af5ce4f1e1a32`
+- Build အသစ်ပြန်ထုတ်ရင် (code ပြင်ပြီး) — ကျွန်တော်တို့က signed AAB/APK ပြန် build ပေးမည်;
+  APK version ကို `app/pubspec.yaml` (`version: 1.0.0+1`) မှာ build တိုင်း +1 တင်ပါ။
+- Owner တစ်ဦးကို ပို့ရင် — APK + `docs/device-testing.md` (သို့ short install instructions) ကို ပို့ပါ။
+- **မပို့ရ:** `~/soccer-release.jks`, `app/android/key.properties`, `server/.env`,
+  admin password, owner password/PIN။
+
+**Play Store upload (နောက်မှ — လိုအပ်တာများ):**
+- Google Play Console account (one-time $25)
+- App icon, feature graphic, ဖုန်း screenshots, short/full description
+- Privacy Policy URL — ✅ `https://soccer-7do8.onrender.com/privacy`
+- Data Safety form
+- Signed AAB — `app/build/app/outputs/bundle/release/app-release.aab`
+- Version/build number တိုး → AAB upload → review စောင့်
+
+---
+
+## 8. Security & Maintenance
+
+- [ ] `ADMIN_PASSWORD` အသစ်ပြောင်းပြီး password manager မှာ သိမ်း
+- [ ] `~/soccer-release.jks` နှင့် password ကို လုံခြုံတဲ့ backup (encrypted drive / password manager) ၂ နေရာ သိမ်း
+- [ ] `server/.env` ကို git မတင်မိကြောင်း သေချာ (`git status` မှာ မပေါ်ရ)
+- [ ] Admin panel ကို မျှဝေကွန်ပျူတာမှာ သုံးပြီးရင် **Logout** နှိပ်
+- [ ] Owner password များကို admin က မသိရှိရန် (owner ကိုယ်တိုင် သတ်မှတ်)
+- [ ] Atlas DB user password ကို လိုအပ်ရင် rotate (Render `MONGODB_URI` ပါ ပြောင်းရမည်)
+- [ ] `JWT_SECRET` rotate လုပ်ရင် owner/admin token အားလုံး သက်တမ်းကုန်မည် (အားလုံး ပြန် login ရမည်)
+
+---
+
+## 9. iOS (နောက်မှ)
+
+iOS build အတွက် လိုအပ်သည်:
+- macOS မှာ **Xcode.app** + **CocoaPods** (လက်ရှိ Mac မှာ မရှိသေးပါ)
+- **Apple Developer Program** ($99/year)
+- `flutter build ipa --release` → TestFlight / App Store Connect
+
+Android ကို အရင် real device စမ်းပြီး အသုံးပြုသူ feedback စုပြီးမှ iOS ကို လုပ်တာ အမြန်ဆုံးပါ။
+
+---
+
+## 10. သင် လုပ်ရမည့်အလုပ်များ — အကျဉ်းချုပ် (အစဉ်လိုက်)
+
+1. [ ] **Render → Environment → `ADMIN_PASSWORD` အသစ်ပြောင်း** → Save → admin login စစ် (🔴 ဒီနေ့)
+2. [ ] **Real device စမ်းသပ်** — `docs/device-testing.md` အတိုင်း APK install → account → flows → checklist ဖြည့်
+3. [ ] Bug တွေ့ရင် screenshot + အဆင့်လိုက်ဖြစ်စဉ် ပို့ → ကျွန်တော်တို့ ပြင်မည်
+4. [ ] **Legacy data** ရွေးချယ်မှု ပြော (A ထားမည် / B backup+ဖျက် / C owner အောက်ရွှေ့)
+5. [ ] **Atlas Backup + Alerts** စစ်/ဖွင့် (M0 ဆိုရင် export သို့ upgrade ရွေး)
+6. [ ] (ရွေးချယ်) **Render paid plan** upgrade — cold start မလိုချင်ရင်
+7. [ ] (ရွေးချယ်) **UptimeRobot** monitor ထည့်
+8. [ ] စမ်းသပ်ပြီး အဆင်ပြေရင် **အမှန်တကယ်သုံးမည့် owner account** ဖွင့် + pricing/payment info စစ်
+9. [ ] နောင်အခါ **Play Store upload** (Play Console account + screenshots + AAB)

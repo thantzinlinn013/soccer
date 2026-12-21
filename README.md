@@ -1,7 +1,10 @@
 # ⚽ Soccer — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** Release candidate v2.1 (Phase 0–10: multi-tenant SaaS, owner accounts, manual subscription billing, web admin panel, per-owner public schedule; production server live at `https://soccer-7do8.onrender.com`, signed AAB/APK built; real device QA / store upload / Atlas backup / legacy data decision ကျန်)
+> **Status:** Release candidate v2.2 (Phase 0–10: multi-tenant SaaS, owner accounts, manual subscription billing, web admin panel, per-owner public schedule; production server live at `https://soccer-7do8.onrender.com`, signed APK/AAB built; real-device testing ကို direct APK ဖြင့် စမ်းနေဆဲ — Play Store upload ကို ခဏရပ်ထား; Atlas backup / legacy data decision ကျန်)
 > **Last updated:** 2026-12-21
+
+**စမ်းသပ်ရန်လမ်းညွှန်:** `docs/device-testing.md` (real Android device အဆင့်ဆင့်) နှင့်
+`docs/launch-operator-checklist.md` (သင် ကိုယ်တိုင်လုပ်ရမည့် Render/Atlas/legacy data အလုပ်များ)။
 
 ---
 

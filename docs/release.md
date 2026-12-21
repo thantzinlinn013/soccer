@@ -1,7 +1,10 @@
 # Release Guide — Soccer Field Ledger
 
-> **Status:** Release candidate v0.4 — Phase 0–10 code + production server live on Render; ကျန်ရှိ: real-device QA, store upload, Atlas backup/monitoring, legacy data decision
+> **Status:** Release candidate v0.5 — Phase 0–10 code + production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: real-device QA, Atlas backup/monitoring, legacy data decision
 > **Last updated:** 2026-12-21
+>
+> **Related guides:** `docs/device-testing.md` (real Android device အဆင့်ဆင့် စမ်းသပ်ရန်) နှင့်
+> `docs/launch-operator-checklist.md` (Render/Atlas/admin password/legacy data လုပ်ငန်းစဉ်)။
 
 Phase 8 (Testing & Release) အတွက် build / signing / deploy / monitoring လမ်းညွှန်။
 Real device QA နဲ့ Atlas cluster ဖန်တီးခြင်းကို ဤစာရွက်နဲ့အတူ လုပ်ရမည်။
@@ -308,7 +311,7 @@ settings (my + en).
 | Admin panel + pricing/payment info | ✅ `/admin` live; pricing configured; smoke tested |
 | Public schedule per-owner HTTPS link | ✅ `/schedule/:publicId` live; verified slots/phone/refresh |
 | Privacy policy | ✅ `/privacy` live (my + en) |
-| Signed release build | ✅ AAB ~61MB / APK ~62MB (signed with `~/soccer-release.jks`, Render dart-defines) |
+| Signed release build | ✅ AAB ~61MB / APK ~62MB (signed with `~/soccer-release.jks`, Render dart-defines); APK copy at `~/Desktop/SoccerFieldLedger-v1.0.0-release.apk` |
 | Emulator QA — owner flows | ✅ register/login/PIN/recovery/home/settings/public link/billing submit/history/sign-out/relogin/restart |
 | Emulator QA — admin flows | ✅ approve/reject (+409 repeat), extend, suspend/activate, read-only banner, app refresh |
 | Emulator QA — offline sync | ✅ airplane mode booking saved locally → reconnect auto sync → server verified, no duplicates |
@@ -318,7 +321,7 @@ settings (my + en).
 | Atlas backup/monitoring | ⏳ Atlas Backup + alerts/uptime check ဖွင့်ရန် |
 | Render paid instance / cold start | ⏳ free plan ~60–70s cold start — launch မတိုင်မီ upgrade စဉ်းစားရန် |
 | Legacy pre-SaaS data decision | ⏳ bookings 6 / expenses 4 / settings 1 (owner မရှိ) — migrate or archive/delete |
-| Store upload / release notes | ⏳ Play Console account + listing assets/screenshots + AAB upload |
+| Store upload / release notes | ⏸ ခဏရပ်ထား — real device ကို signed APK direct install ဖြင့် အရင်စမ်းမည်; နောက်မှ Play Console account + listing assets/screenshots + AAB upload |
 | iOS release | ⏳ Xcode + CocoaPods + Apple Developer account |
 
 ### QA summary (2026-12-20 – 2026-12-21)
