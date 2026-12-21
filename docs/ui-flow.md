@@ -400,6 +400,7 @@ Sign out → POST /admin/logout → token revoke + sessionStorage clear
 - ဘာသာစကား ရွေးတာကို `settings.language` မှာ သိမ်း
 - ငွေပမာဏ: `NumberFormat.currency(locale: 'my_MM', symbol: 'Ks')` စသဖြင့်
 - ရက်စွဲ: Myanmar timezone (UTC+6:30) နဲ့ ပြ
+- အချိန်: storage/API မှာ 24-hour `HH:mm` ထားပြီး app, public schedule နှင့် admin UI တွင် 12-hour AM/PM (`7:00 PM`) ဖြင့် ပြ
 - မြန်မာစာ font (Padauk / Noto Sans Myanmar) ထည့်
 
 ---

@@ -60,11 +60,11 @@ void main() {
     await tester.tap(find.byType(DropdownButtonFormField<String>));
     await tester.pumpAndSettle();
 
-    expect(find.text('19:00 · ${_my.slotTakenShort}'), findsOneWidget);
+    expect(find.text('7:00 PM · ${_my.slotTakenShort}'), findsOneWidget);
     // A free slot stays selectable.
-    await tester.tap(find.text('21:00').last);
+    await tester.tap(find.text('9:00 PM').last);
     await tester.pumpAndSettle();
-    expect(find.text('21:00'), findsOneWidget);
+    expect(find.text('9:00 PM'), findsOneWidget);
 
     // Unmount so drift can finish its stream-cancel microtask/timer.
     await tester.pumpWidget(const SizedBox.shrink());

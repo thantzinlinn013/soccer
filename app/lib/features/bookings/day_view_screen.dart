@@ -156,9 +156,9 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
                                   '/bookings/new?date=${widget.date}&start=$slot',
                                 ),
                           leading: SizedBox(
-                            width: 52,
+                            width: 82,
                             child: Text(
-                              slot,
+                              formatClockTime(slot),
                               style: theme.textTheme.titleSmall?.copyWith(
                                 color: theme.colorScheme.outline,
                               ),

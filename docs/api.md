@@ -16,7 +16,7 @@
 | Write guard | Expired/suspended owner ရဲ့ write endpoint အားလုံး `403 SUBSCRIPTION_EXPIRED` / `ACCOUNT_SUSPENDED` (`{access, planExpiresAt}` ပါ); GET/read ဆက်ရ |
 | Rate limit | Auth/admin login = ၁ မိနစ်လျှင် request ၃၀ (default)၊ public = ၁၂၀/min/IP |
 | Date | `YYYY-MM-DD` (Myanmar local date) |
-| Time | `HH:mm` (24-hour) |
+| Time | `HH:mm` (24-hour, API/storage) — app/public/admin UI မှာ `7:00 PM` ကဲ့သို့ 12-hour AM/PM ဖြင့် ပြသည် |
 | Timestamp | ISO 8601 UTC (`2026-12-13T10:00:00Z`) |
 | Money | integer, MMK |
 | ID | UUID string |

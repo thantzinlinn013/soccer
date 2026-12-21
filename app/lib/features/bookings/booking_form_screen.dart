@@ -387,15 +387,16 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
                     initialValue: _startTime,
-                    disabledHint: Text(_startTime),
+                    disabledHint: Text(formatClockTime(_startTime)),
                     decoration: InputDecoration(labelText: l10n.startTime),
                     items: _slotOptions.map((slot) {
                       final taken = takenSlots.contains(slot);
+                      final label = formatClockTime(slot);
                       return DropdownMenuItem<String>(
                         value: slot,
                         enabled: !taken,
                         child: Text(
-                          taken ? '$slot · ${l10n.slotTakenShort}' : slot,
+                          taken ? '$label · ${l10n.slotTakenShort}' : label,
                           style: taken
                               ? TextStyle(color: theme.colorScheme.outline)
                               : null,
@@ -418,7 +419,9 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
                   const SizedBox(height: 12),
                   InputDecorator(
                     decoration: InputDecoration(labelText: l10n.endTime),
-                    child: Text('$_endTime · ${l10n.oneHour}'),
+                    child: Text(
+                      '${formatClockTime(_endTime)} · ${l10n.oneHour}',
+                    ),
                   ),
                   const SizedBox(height: 12),
                   TextFormField(

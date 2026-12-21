@@ -48,20 +48,37 @@ String formatShortMonthLabel(String month, {String? locale}) {
   return date == null ? month : _shortMonthFormat(locale).format(date);
 }
 
+/// Renders an `HH:mm` value as a 12-hour clock label (`7:00 PM`).
+///
+/// Stored/API values stay on the 24-hour clock; only the UI uses AM/PM.
+String formatClockTime(String time) {
+  final match = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(time);
+  if (match == null) return time;
+
+  final hour = int.parse(match.group(1)!);
+  final minute = match.group(2)!;
+  if (hour > 23) return time;
+
+  final suffix = hour < 12 ? 'AM' : 'PM';
+  final hour12 = hour % 12 == 0 ? 12 : hour % 12;
+  return '$hour12:$minute $suffix';
+}
+
 String formatTimeRange(String startTime, String endTime) =>
-    '$startTime – $endTime';
+    '${formatClockTime(startTime)} – ${formatClockTime(endTime)}';
 
 String formatMmk(int amount) => '${_numberFormat.format(amount)} ကျပ်';
 
-final Map<String, DateFormat> _syncTimeFormats = {};
+final Map<String, DateFormat> _syncDateFormats = {};
 
 /// Timestamps are stored in UTC; display them on the Myanmar clock.
 String formatSyncTimestamp(DateTime timestamp, {String? locale}) {
-  final format = _syncTimeFormats.putIfAbsent(
+  final format = _syncDateFormats.putIfAbsent(
     locale ?? '',
-    () => DateFormat('d MMM, HH:mm', locale),
+    () => DateFormat('d MMM', locale),
   );
-  return format.format(timestamp.toUtc().add(MmtTime.offset));
+  final local = timestamp.toUtc().add(MmtTime.offset);
+  return '${format.format(local)}, ${formatClockTime(MmtTime.timeString(local))}';
 }
 
 String shiftDate(String isoDate, int days) {

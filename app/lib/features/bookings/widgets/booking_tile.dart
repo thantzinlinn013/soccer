@@ -42,7 +42,7 @@ class BookingTile extends StatelessWidget {
               : null,
         ),
         subtitle: Text(
-          '${booking.startTime}–${booking.endTime}\n$money',
+          '${formatTimeRange(booking.startTime, booking.endTime)}\n$money',
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(color: cancelled ? scheme.outline : null),

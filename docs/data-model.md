@@ -24,7 +24,7 @@
 
 - ငွေပမာဏ = MMK, **integer** (ကျပ်)
 - `date` = `"YYYY-MM-DD"` (Myanmar local date) — timezone ပြဿနာ ရှောင်ရန် string သိမ်း
-- `startTime` / `endTime` = `"HH:mm"` (24-hour)
+- `startTime` / `endTime` = `"HH:mm"` (24-hour, storage/API) — UI (app + public schedule + admin) တွင် 12-hour AM/PM ဖြင့် ပြသည်
 - `createdAt` / `updatedAt` = UTC `Date`
 - `_id` = **UUID string** (offline မှာ generate လုပ်နိုင်ရန်)
 - Local DB = **SQLite** (encryption မသုံး)

@@ -81,6 +81,17 @@
     return COPY[lang][key];
   }
 
+  // API times stay on the 24-hour clock; the page shows 12-hour AM/PM.
+  function formatTime(value) {
+    var match = /^(\d{1,2}):(\d{2})$/.exec(String(value || ''));
+    if (!match) return String(value || '');
+    var hour = Number(match[1]);
+    if (hour > 23) return String(value);
+    var suffix = hour < 12 ? 'AM' : 'PM';
+    var hour12 = hour % 12 === 0 ? 12 : hour % 12;
+    return hour12 + ':' + match[2] + ' ' + suffix;
+  }
+
   function applyStaticText() {
     document.documentElement.lang = lang;
     var elements = document.querySelectorAll('[data-i18n]');
@@ -177,7 +188,8 @@
 
       var time = document.createElement('span');
       time.className = 'slot-time';
-      time.textContent = slot.startTime + ' – ' + slot.endTime;
+      time.textContent =
+        formatTime(slot.startTime) + ' – ' + formatTime(slot.endTime);
 
       var badge = document.createElement('span');
       badge.className = 'badge';
