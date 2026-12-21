@@ -1,7 +1,7 @@
 # ⚽ Soccer — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** Draft v2.0 (Phase 0–10: multi-tenant SaaS, owner accounts, manual subscription billing, web admin panel, per-owner public schedule; real device QA / store upload / public HTTPS deploy ကျန်)
-> **Last updated:** 2026-12-20
+> **Status:** Release candidate v2.1 (Phase 0–10: multi-tenant SaaS, owner accounts, manual subscription billing, web admin panel, per-owner public schedule; production server live at `https://soccer-7do8.onrender.com`, signed AAB/APK built; real device QA / store upload / Atlas backup / legacy data decision ကျန်)
+> **Last updated:** 2026-12-21
 
 ---
 

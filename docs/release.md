@@ -1,10 +1,27 @@
 # Release Guide — Soccer Field Ledger
 
-> **Status:** Draft v0.3 (Phase 10 SaaS — owner accounts, admin panel, per-owner public links)
-> **Last updated:** 2026-12-20
+> **Status:** Release candidate v0.4 — Phase 0–10 code + production server live on Render; ကျန်ရှိ: real-device QA, store upload, Atlas backup/monitoring, legacy data decision
+> **Last updated:** 2026-12-21
 
 Phase 8 (Testing & Release) အတွက် build / signing / deploy / monitoring လမ်းညွှန်။
 Real device QA နဲ့ Atlas cluster ဖန်တီးခြင်းကို ဤစာရွက်နဲ့အတူ လုပ်ရမည်။
+
+### Current production deployment
+
+| Item | Value |
+| ---- | ----- |
+| Server URL | `https://soccer-7do8.onrender.com` |
+| Health check | `GET /api/v1/health` → `{"ok":true,"db":"connected"}` |
+| Admin panel | `https://soccer-7do8.onrender.com/admin` |
+| Public schedule | `https://soccer-7do8.onrender.com/schedule/:publicId` |
+| Privacy policy | `https://soccer-7do8.onrender.com/privacy` (Play Store listing URL) |
+| Platform info API | `GET /api/v1/public/platform` |
+| Render config | Root Directory `server`, Runtime Docker, Health check `/api/v1/health` |
+| Render env (names only) | `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` |
+
+> Render free plan သည် idle ပြီးနောက် ပထမ request မှာ ~၆၀–၇၀ စက္ကန့် cold start ရှိသည်။
+> Owner များ နေ့စဉ်သုံးမည်ဆိုလျှင် paid instance သို့ upgrade လုပ်ပါ။
+> `ADMIN_PASSWORD` ကို လုံခြုံသော password manager မှာသာ သိမ်းပြီး မျှဝေပြီးပါက rotate လုပ်ပါ။
 
 ---
 
@@ -55,16 +72,28 @@ storeFile=/Users/you/soccer-release.jks
 `key.properties` မရှိလျှင် release build က debug key သုံးမည် — CI နှင့် local
 dry run အတွက်သာ။ **Debug-signed build ကို store မတင်ရ။**
 
-Build:
+**လက်ရှိ release key (2026-12-21 ဖန်တီးပြီး):** `~/soccer-release.jks`၊ alias `soccer`၊
+certificate `CN=Soccer Field Ledger, OU=Mobile, O=Soccer Field Ledger, L=Yangon, ST=Yangon, C=MM`၊
+SHA-256 `41fec8b9ac37983b4257b629a55f199ba84f921a2de7da784ebda7dfec1a387a`။
+Password ကို chat/doc မထည့်ဘဲ password manager / encrypted offline backup မှာ သိမ်းထားပြီး
+`~/soccer-release.jks` နှင့် `app/android/key.properties` ကို တစ်နေရာတည်း backup လုပ်ပါ။
+Keystore/password ပျောက်လျှင် Play Store update မတင်နိုင်တော့ပါ။
+
+Build (production Render URL ကို ထည့်ထားသည်):
 
 ```bash
 cd app
-flutter build appbundle --release   # Play Store (AAB)
-flutter build apk --release         # direct install / testing
-flutter build apk --split-per-abi   # ABI အလိုက် APK သေးသေး
+flutter build appbundle --release \
+  --dart-define=API_BASE_URL=https://soccer-7do8.onrender.com/api/v1 \
+  --dart-define=PUBLIC_BASE_URL=https://soccer-7do8.onrender.com
+flutter build apk --release \
+  --dart-define=API_BASE_URL=https://soccer-7do8.onrender.com/api/v1 \
+  --dart-define=PUBLIC_BASE_URL=https://soccer-7do8.onrender.com
 ```
 
-Output: `app/build/app/outputs/bundle/release/app-release.aab`
+Output: `app/build/app/outputs/bundle/release/app-release.aab` နှင့်
+`app/build/app/outputs/flutter-apk/app-release.apk`။ နောက်ဆုံး build (12-hour AM/PM UI၊
+`96586da`): AAB ~61MB / APK ~62MB (signed)။
 
 လိုအပ်ချက်: Android SDK **cmdline-tools** (Flutter က AAB ထဲမှာ debug symbols
 ကျန်မကျန် စစ်ရန် `apkanalyzer` ကို ရှာသည်)။ မရှိလျှင် build ပြီးသော်လည်း
@@ -138,6 +167,13 @@ curl -sI https://<host>/privacy | head -n 1
 ပြီးလျှင် app ထဲမှာ Create account (၇ ရက် trial) → PIN setup → booking sync → Billing notice စမ်းပါ။
 Admin panel (`/admin`) မှာ owner ကို ရှာ၍ payment approve လုပ်ပြီး expiry တိုးကြောင်း စစ်ပါ။
 
+### 4.4.1 Time display
+
+Storage/API သည် `HH:mm` (24-hour) ကို ဆက်သုံးသည်။ App (booking form/list/day view/settings/billing/sync),
+public schedule page နှင့် admin panel တွင် 12-hour AM/PM (`7:00 PM`) ဖြင့် ပြသည်။
+`app/lib/core/utils/formatters.dart` (`formatClockTime`), `server/public/schedule.js` (`formatTime`),
+`server/admin/admin.js` (`formatDate`) တို့ကို စစ်ပါ။
+
 ### 4.5 Public schedule page (per-owner)
 
 ```bash
@@ -171,8 +207,9 @@ curl -sI "https://<host>/schedule/<publicId>" | head -n 1
 - **app** — `flutter pub get` → analyze → test → `flutter build apk --release`
 
 CI တွင် keystore မရှိသောကြောင့် AAB သည် debug-signed ဖြစ်သည် (config စစ်ရုံ)။
-GitHub remote (`thantzinlinn013/soccer`) သို့ push ပြီး CI run များကို စစ်နိုင်သည် (Phase 0–9 commit `de83382` CI passed)။
-Phase 10 တွင် server tests 54 / app tests 122 ဖြစ်သည်။
+GitHub remote (`thantzinlinn013/soccer`) သို့ push ပြီး CI run များကို စစ်နိုင်သည်။
+လက်ရှိ suite: **server 56 tests / 9 suites**၊ **app 129 tests** (2026-12-21)။
+Latest verified CI commit `6813744` passed; နောက်ဆုံး commits (`2d408bf` privacy page, `96586da` 12-hour time) ကို push ပြီးပါပြီ။
 
 ---
 
@@ -197,24 +234,33 @@ Book matches, track income and expenses for one soccer field — offline first.
 ဘောလုံးကွင်း တစ်ကွင်းအတွက် ဘွတ်ကင်၊ ဝင်ငွေ/ထွက်ငွေ စာရင်း — offline သုံးနိုင်။
 
 **Full description (EN):**
-Soccer Field Ledger is a simple, offline-first ledger for a single soccer-field
-owner. Record one-hour match bookings, mark them completed or cancelled, and see
+Soccer Field Ledger is an offline-first booking and income/expense ledger for
+soccer-field owners. Create an account with a 7-day free trial, record one-hour
+match bookings in 12-hour AM/PM time, mark them completed or cancelled, and see
 daily, monthly, and yearly match counts, income, expenses by category, and net
-balance. PIN + recovery code + biometric unlock keep the ledger private, and
-changes sync automatically when the phone is online.
+balance. Share a view-only public schedule link with customers so they can check
+free slots and call you. PIN + recovery code + biometric lock stay on your device;
+subscription renewal is a manual transfer notice reviewed by the admin.
 
 **Full description (MY):**
-Soccer Field Ledger သည် ဘောလုံးကွင်း တစ်ကွင်းတည်း ပိုင်ဆိုင်သူအတွက် ရိုးရှင်းပြီး
-offline-first စာရင်းအင်းအက်ပ် ဖြစ်သည်။ တစ်နာရီစာ ပွဲဘွတ်ကင်များ မှတ်တမ်းတင်ပြီး
-ပြီးစီး/ဖျက်သိမ်း သတ်မှတ်နိုင်ကာ နေ့စဉ်၊ လစဉ်၊ နှစ်စဉ် ပွဲအရေအတွက်၊ ဝင်ငွေ၊
-အမျိုးအစားလိုက် ထွက်ငွေ နှင့် အသားတင်ကို ကြည့်နိုင်သည်။ PIN၊ recovery code နှင့်
-biometric ဖြင့် ကာကွယ်ထားပြီး အင်တာနက်ရှိချိန် အလိုအလျောက် sync လုပ်သည်။
+Soccer Field Ledger သည် ဘောလုံးကွင်းပိုင်ရှင်များအတွက် offline-first ဘွတ်ကင်၊
+ဝင်ငွေ/ထွက်ငွေ စာရင်းအက်ပ် ဖြစ်သည်။ အကောင့်ဖွင့်၍ ၇ ရက် အခမဲ့ စမ်းသုံးနိုင်ပြီး
+တစ်နာရီစာ ပွဲဘွတ်ကင်များကို 12-hour AM/PM အချိန်ဖြင့် မှတ်တမ်းတင်ကာ
+ပြီးစီး/ဖျက်သိမ်း သတ်မှတ်နိုင်သည်။ နေ့စဉ်၊ လစဉ်၊ နှစ်စဉ် ပွဲအရေအတွက်၊ ဝင်ငွေ၊
+အမျိုးအစားလိုက် ထွက်ငွေ နှင့် အသားတင်ကို ကြည့်နိုင်သည်။ ဖောက်သည်များအတွက်
+view-only public schedule link မျှဝေ၍ အားနေချိန်ကြည့်ပြီး ဖုန်းဆက်နိုင်သည်။
+PIN၊ recovery code နှင့် biometric ကို device ပေါ်တွင်သာ ထားပြီး သက်တမ်းတိုးခြင်းကို
+manual transfer notice ဖြင့် admin က စစ်ဆေးအတည်ပြုသည်။
 
 **Category:** Business / Productivity
-**Data safety:** No ads, no analytics SDK; data stays on-device (SQLite) and in
-the owner's private MongoDB Atlas database.
-**Screenshots:** home dashboard, day schedule, booking form, expense list, monthly
-report, settings (my + en).
+**Privacy Policy URL:** `https://soccer-7do8.onrender.com/privacy`
+**Data safety:** No ads, no analytics SDK; no card numbers or bank PINs; account
+and ledger data are stored per owner in MongoDB Atlas; PIN/recovery code stay
+on-device; public schedule exposes only field name, free/busy slots, and the
+owner phone chosen for publishing.
+**Screenshots:** welcome/login, home dashboard, day schedule (AM/PM slots),
+booking form, expense list, monthly report, billing, public schedule page,
+settings (my + en).
 
 ---
 
@@ -231,37 +277,62 @@ report, settings (my + en).
 - Offline-first + auto sync
 - Per-owner public schedule link (`/schedule/:publicId`)
 - Read-only mode for expired/suspended accounts
+- အချိန်အားလုံးကို 12-hour AM/PM (`7:00 PM`) ဖြင့် ပြခြင်း (app + public page + admin)
+- Privacy Policy page (`/privacy`)
 
 ### ပြင်ဆင်မှု
--
+- Auth screen Overlay crash နှင့် sign-out ပြီးနောက် route reset ပြင်ဆင်ခြင်း
+- Offline booking → reconnect auto sync စမ်းပြီး duplicate မဖြစ်ကြောင်း အတည်ပြု
 
 ### သိထားရမည်
 - တစ်ကွင်း၊ တစ်ပွဲ = ၁ နာရီ
 - Report export မရှိ (app ထဲကြည့်ရန်)
 - သက်တမ်းတိုးခြင်းက manual payment — admin approve ပြီးမှ active
 - PIN/recovery code က device မှာပဲ — server မပို့
+- Public link က per-owner ဖြစ်ပြီး customer များအတွက် view-only သာ
 ```
 
 ---
 
-## 9. Phase 8 Checklist
+## 9. Release Checklist
 
 | Item | Status |
 | ---- | ------ |
-| Package id / display name | ✅ `com.soccerfieldledger.app` |
-| Android release signing config | ✅ `key.properties` (throwaway keystore နဲ့ စမ်းပြီး၊ ဖျက်ထား) |
-| iOS bundle id | ✅ |
-| CI: test + release build + Docker | ✅ config (push မရှိသေး) |
+| Package id / display name | ✅ `com.soccerfieldledger.app` / Soccer Field Ledger |
+| Android release signing config | ✅ `~/soccer-release.jks` + `app/android/key.properties` (git-ignored, 0600) |
+| iOS bundle id | ✅ (build အတွက် Xcode/CocoaPods/Apple account လိုအပ်) |
+| CI: server lint/typecheck/test/build + Docker build, app analyze/test/release APK | ✅ latest verified run passed |
 | Server deploy files | ✅ `Dockerfile`, `.dockerignore`, `.env.example` |
-| Full test suite | ✅ app 122 / server 54 |
-| Local release build | ✅ APK 64.1MB / AAB 63.2MB (debug-signed, id `com.soccerfieldledger.app` စစ်ပြီး) |
-| Android emulator QA (booking/expense/soft-delete/report/i18n) | ✅ headless Pixel_8a + local server + Atlas (2026-12-15) |
-| Offline → online sync | ✅ emulator (airplane mode → reconnect auto push) |
-| Real device QA (Android + iOS) | ⏳ device လိုအပ် (iOS အတွက် Xcode + simulator runtime) |
-| PIN recovery on device | ⏳ |
-| Atlas cluster + connection | ✅ `npm run db:check` → `soccer` DB connected |
-| Atlas backup/monitoring | ⏳ ဖွင့်ရန် |
-| Store upload / release notes | ⏳ signing key + store account လိုအပ် |
-| Phase 10: multi-tenant SaaS (owner accounts, billing, admin panel, read-only, per-owner schedule) | ✅ code + tests (server 54 / app 122) |
-| Phase 10: production deploy + admin pricing + public HTTPS per-owner link | ⏳ |
-| Phase 10: real device QA (register/login, billing, read-only, sign-out, PIN local) | ⏳ |
+| Full test suite | ✅ app **129** / server **56** |
+| Production server deploy | ✅ Render `https://soccer-7do8.onrender.com` (`/api/v1/health` → db connected) |
+| Admin panel + pricing/payment info | ✅ `/admin` live; pricing configured; smoke tested |
+| Public schedule per-owner HTTPS link | ✅ `/schedule/:publicId` live; verified slots/phone/refresh |
+| Privacy policy | ✅ `/privacy` live (my + en) |
+| Signed release build | ✅ AAB ~61MB / APK ~62MB (signed with `~/soccer-release.jks`, Render dart-defines) |
+| Emulator QA — owner flows | ✅ register/login/PIN/recovery/home/settings/public link/billing submit/history/sign-out/relogin/restart |
+| Emulator QA — admin flows | ✅ approve/reject (+409 repeat), extend, suspend/activate, read-only banner, app refresh |
+| Emulator QA — offline sync | ✅ airplane mode booking saved locally → reconnect auto sync → server verified, no duplicates |
+| Emulator QA — 12-hour AM/PM display | ✅ app booking form/dropdown/settings expiry + public schedule live |
+| Real device QA (Android + iOS) | ⏳ device လိုအပ် — biometric, Keychain/Keystore, airplane mode |
+| Atlas cluster + connection | ✅ production Atlas connected |
+| Atlas backup/monitoring | ⏳ Atlas Backup + alerts/uptime check ဖွင့်ရန် |
+| Render paid instance / cold start | ⏳ free plan ~60–70s cold start — launch မတိုင်မီ upgrade စဉ်းစားရန် |
+| Legacy pre-SaaS data decision | ⏳ bookings 6 / expenses 4 / settings 1 (owner မရှိ) — migrate or archive/delete |
+| Store upload / release notes | ⏳ Play Console account + listing assets/screenshots + AAB upload |
+| iOS release | ⏳ Xcode + CocoaPods + Apple Developer account |
+
+### QA summary (2026-12-20 – 2026-12-21)
+
+- Phase 10 end-to-end emulator QA (Pixel_8a + Render production API + release APK):
+  owner register/login, PIN + recovery local, public schedule link, owner phone,
+  booking + auto-complete, sync pull/push, sign-out/relogin/restart, billing payment
+  submit/history, admin approve/reject/extend/suspend/activate, read-only mode, and
+  airplane-mode offline booking → reconnect auto sync.
+- Bugs found and fixed during QA: (1) auth screen `Overlay` crash from tooltips —
+  fixed with keyed `ScaffoldMessenger` + nested `Navigator` in `auth_gate.dart`;
+  (2) after sign-out the next login landed on Settings instead of Home — router
+  reset via `ref.listen(authControllerProvider)` in `app.dart`. Commit `6813744`.
+- QA test accounts/data (QA Owner, Offline QA, Time QA) were removed from Atlas after
+  verification; legacy pre-SaaS data remains untouched pending a decision.
+- Reminder: rotate `ADMIN_PASSWORD` in Render after any sharing; never commit `.env`,
+  `key.properties`, or keystore.

@@ -307,7 +307,7 @@ soccer/
 
 ---
 
-### Phase 8 — Testing & Release (ခန့်မှန်း ၅–၇ ရက်) — 🟡 release config + emulator QA ပြီး၊ real device/store/backup ကျန်
+### Phase 8 — Testing & Release (ခန့်မှန်း ၅–၇ ရက်) — 🟡 signed build + production deploy ပြီး၊ real device/store/backup ကျန်
 
 - [x] Full test suite pass (unit + integration + widget) — app 110 / server 42
 - [x] Package identity: `com.soccerfieldledger.app`, display name “Soccer Field Ledger”
@@ -322,8 +322,9 @@ soccer/
 - [ ] Real device testing (Android + iOS) — iOS အတွက် Xcode + simulator runtime လိုအပ်
 - [ ] PIN recovery test (offline/online) on device
 - [ ] Atlas backup/monitoring ဖွင့်
-- [ ] Server deploy (HTTPS, env secrets) — host လိုအပ်
-- [ ] Store upload (keystore + store account လိုအပ်)
+- [x] Server deploy (HTTPS, env secrets) — Render `https://soccer-7do8.onrender.com`; `/api/v1/health`, `/admin`, `/privacy`, `/schedule/:publicId` live (2026-12-21)
+- [x] Release keystore + signed AAB/APK — `~/soccer-release.jks`, `app/android/key.properties` (git-ignored); signed builds with Render dart-defines
+- [ ] Store upload (Play Console account + listing/screenshots + AAB upload)
 
 **Emulator QA ရလဒ် (2026-12-15, Android emulator + Node server `10.0.2.2:3000` + Atlas):**
 - Setup → recovery code → unlock → `settings` collection server ရောက်; token refresh/login မှန်။
@@ -351,7 +352,7 @@ soccer/
 - [x] Tests: server public endpoint (no auth, busy → free after cancel, past date, invalid date, owner phone, auth guard) — server 47 pass; app repository outbox + sync push + settings widget — app 113 pass
 - [x] Docs: `docs/api.md` §8, `docs/ui-flow.md` §3.12, `docs/requirements.md` US-11 / FR-21–22 / BR-20–21
 - [x] Dockerfile copies `public/` asset folder
-- [ ] Public HTTPS deploy (Render/Railway/VPS) → customer တွေ ရောက်နိုင်တဲ့ link ရရန်
+- [x] Public HTTPS deploy (Render) → `https://soccer-7do8.onrender.com/schedule/:publicId` live; per-owner link verified
 - [ ] (optional) Custom domain / QR code for sharing
 
 **Security note:** public page/API က read-only ဖြစ်ပြီး ကွင်းပိုင်ရှင် ဖုန်းနံပါတ်နဲ့ free/busy interval ပဲ ပြသည်။ Customer က booking create/edit/cancel လုပ်လို့ မရ။
@@ -376,12 +377,16 @@ soccer/
 - [x] Flutter DB schema v5: settings profile columns (`accountPhone`, `ownerName`, `fieldName`, `publicId`, `subscriptionPlan`, `subscriptionExpiresAt`, `accessMode`); migration deletes old `credentials` outbox rows; `AppSettings.isReadOnly/isExpired/isSuspended/hasAccount`
 - [x] Flutter sync: `SyncEngine.syncNow` fetch profile → active push settings/pending + pull; inactive → `restricted` skip; write-guard errors map to `restricted`; `SyncStatus.restricted`
 - [x] Flutter UI: `BillingScreen` (`/billing`) plan/price/transfer info/payment form/history/pricing-not-set notice; Settings Account/Subscription/Billing/sign-out/public link; `ReadOnlyBanner` + FAB/edit/save/complete/cancel/delete/ownerPhone/day-free-slot taps/forms disabled; `AppConfig.publicScheduleUrlFor(publicId)`; ARB my/en keys
-- [x] Tests: server auth/tenant/admin/sync/public suites 54 pass; Flutter 122 pass (account/auth/screens/sync engine/status/repository/API)
+- [x] Tests: server auth/tenant/admin/sync/public/health suites **56 pass**; Flutter **129 pass** (account/auth/screens/sync engine/status/repository/API/12-hour formatters)
 - [x] Docs: requirements/data-model/api/ui-flow/security/implementation-plan/release/README updated for Phase 10
-- [ ] Production public HTTPS deploy (per-owner links, admin panel)
-- [ ] Real device QA for account flow, read-only banner, Billing, sign-out; release build/keystore/store
+- [x] Production public HTTPS deploy (Render `https://soccer-7do8.onrender.com`, per-owner links, `/admin` panel, `/privacy` page)
+- [x] Emulator QA: owner register/login/PIN/recovery/home/settings/public link/billing/sign-out/relogin; admin approve/reject/extend/suspend/activate/read-only; airplane-mode offline booking → reconnect auto sync; 12-hour AM/PM display; bug fixes `6813744`
+- [x] Release keystore + signed AAB/APK built (local `~/soccer-release.jks`, git-ignored `key.properties`)
+- [ ] Real device QA for account flow, read-only banner, Billing, sign-out, biometric/Keystore, airplane-mode sync
+- [ ] Store upload (Play Console account, screenshots/listing, AAB upload); iOS build
+- [ ] Atlas backup/monitoring; Render paid instance; legacy pre-SaaS data decision
 
-**မှတ်ချက်:** PIN/recovery/lockout သည် ယခု device-local သာ။ Owner phone/fieldName/publicId ကို `/account/me` ကနေ fetch; payment/pricing info ကို `/public/platform` ကနေ fetch။ Admin panel ကို server နဲ့အတူ static serve လုပ်သည် (`server/admin`, Dockerfile `COPY admin ./admin`)။
+**မှတ်ချက်:** PIN/recovery/lockout သည် ယခု device-local သာ။ Owner phone/fieldName/publicId ကို `/account/me` ကနေ fetch; payment/pricing info ကို `/public/platform` ကနေ fetch။ Admin panel ကို server နဲ့အတူ static serve လုပ်သည် (`server/admin`, Dockerfile `COPY admin ./admin`)။ Storage/API times က 24-hour `HH:mm` ဖြစ်ပြီး UI အားလုံးမှာ 12-hour AM/PM ပြသည်။
 
 ---
 
