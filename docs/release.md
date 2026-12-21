@@ -318,7 +318,7 @@ settings (my + en).
 | Emulator QA — 12-hour AM/PM display | ✅ app booking form/dropdown/settings expiry + public schedule live |
 | Real device QA (Android + iOS) | ⏳ device လိုအပ် — biometric, Keychain/Keystore, airplane mode |
 | Atlas cluster + connection | ✅ production Atlas connected |
-| Atlas backup/monitoring | ⏳ Atlas Backup + alerts/uptime check ဖွင့်ရန် |
+| Atlas backup/monitoring | 🟡 `npm run db:backup` / `db:restore` scripts + first production backup (2026-12-21) ✅; Atlas Backup (paid) + alerts/uptime monitor ဖွင့်ရန် ကျန် |
 | Render paid instance / cold start | ⏳ free plan ~60–70s cold start — launch မတိုင်မီ upgrade စဉ်းစားရန် |
 | Legacy pre-SaaS data decision | ⏳ bookings 6 / expenses 4 / settings 1 (owner မရှိ) — migrate or archive/delete |
 | Store upload / release notes | ⏸ ခဏရပ်ထား — real device ကို signed APK direct install ဖြင့် အရင်စမ်းမည်; နောက်မှ Play Console account + listing assets/screenshots + AAB upload |

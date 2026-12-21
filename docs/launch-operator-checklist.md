@@ -71,11 +71,31 @@ Owner များ နေ့စဉ်သုံးမည့်အချိန်�
    - **M10 အထက် (paid) cluster** ဆိုရင် → **Enable Cloud Backup** / backup policy ဖွင့်ပါ;
      retention (ဥပမာ ၇ ရက်) သတ်မှတ်ပါ။
    - **M0 Free cluster** ဆိုရင် automated cloud backup မပါပါ။ ရွေးချယ်စရာ:
-     - **A.** Atlas → **Collections** → collection တစ်ခုချင်း **Export** (JSON) လုပ်ပြီး
-       လစဉ်/အပတ်စဉ် ကိုယ့် computer/Drive မှာ သိမ်းပါ။
-     - **B.** Paid tier (M10+) သို့ upgrade လုပ်ပြီး automated backup ဖွင့်ပါ။
-     - **C.** ကျွန်တော်တို့ကို ပြောပါ — Atlas data ကို JSON backup ထုတ်ပေးမည့် script/ကို လုပ်ပေးနိုင်သည်။
+     - **A.** Paid tier (M10+) သို့ upgrade လုပ်ပြီး automated backup ဖွင့်ပါ။
+     - **B.** (အခမဲ့) အောက်က command နဲ့ backup ထုတ်ပြီး လစဉ်/အပတ်စဉ်
+       ကိုယ့် computer / Google Drive / external drive မှာ သိမ်းပါ။
 3. Backup ရလားဆိုတာ တစ်ခါ ပြန်စစ်ပါ (restore စမ်းရင် ပိုကောင်း)။
+
+### 4.1.1 Backup ထုတ်ယူခြင်း (အခမဲ့ — script အသင့်ရှိပြီး)
+
+အောက်က command ကို Mac Terminal မှာ run ပါ (production Atlas ကို **ဖတ်ရုံသာ** ဖတ်ပြီး
+`server/backups/<timestamp>/` မှာ JSON ဖိုင်များ သိမ်းပေးသည် — data ကို မပြောင်းပါ):
+
+```bash
+cd ~/soccer/server
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+npm run db:backup
+```
+
+- ထွက်လာမည့် folder ကို Mac ပေါ်မှာ Google Drive / external drive သို့ copy လုပ်ပြီး သိမ်းပါ။
+- ပထမဆုံး backup ကို 2026-12-21 မှာ ထုတ်ပြီးသား ဖြစ်သည် (`server/backups/` — git မတင်ရန် `.gitignore` လုပ်ထား)။
+- **ပြန်လည်ထည့်သွင်းရန် (restore) — ဂရုတစိုက်:** လက်ရှိ data ကို `--drop` နဲ့ အစားထိုးမည်ဖြစ်လို့
+  ကျွန်တော်တို့ကို အရင်မေးပါ။ Script က `--yes` မပါရင် ဘာမှမလုပ်ပါ;
+  data ရှိနေပြီးသား collection ကို `--drop` မပါရင် ငြင်းပယ်ပါသည်။
+  ```bash
+  # ဥပမာ — မ run မီ သေချာစဉ်းစားပါ
+  npm run db:restore -- backups/2026-12-21T08-05-33-538Z --yes
+  ```
 
 ### 4.2 Atlas Alerts
 1. Atlas → Project → **Alerts** (သို့ **Project Settings → Alerts**)။
@@ -177,7 +197,7 @@ Android ကို အရင် real device စမ်းပြီး အသုံ
 2. [ ] **Real device စမ်းသပ်** — `docs/device-testing.md` အတိုင်း APK install → account → flows → checklist ဖြည့်
 3. [ ] Bug တွေ့ရင် screenshot + အဆင့်လိုက်ဖြစ်စဉ် ပို့ → ကျွန်တော်တို့ ပြင်မည်
 4. [ ] **Legacy data** ရွေးချယ်မှု ပြော (A ထားမည် / B backup+ဖျက် / C owner အောက်ရွှေ့)
-5. [ ] **Atlas Backup + Alerts** စစ်/ဖွင့် (M0 ဆိုရင် export သို့ upgrade ရွေး)
+5. [ ] **Atlas Backup + Alerts** စစ်/ဖွင့် (M0 ဆိုရင် `npm run db:backup` နဲ့ လစဉ် backup ထုတ်ပြီး Drive မှာ သိမ်း / သို့ upgrade ရွေး)
 6. [ ] (ရွေးချယ်) **Render paid plan** upgrade — cold start မလိုချင်ရင်
 7. [ ] (ရွေးချယ်) **UptimeRobot** monitor ထည့်
 8. [ ] စမ်းသပ်ပြီး အဆင်ပြေရင် **အမှန်တကယ်သုံးမည့် owner account** ဖွင့် + pricing/payment info စစ်

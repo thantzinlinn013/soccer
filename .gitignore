@@ -24,3 +24,6 @@ app/build/
 
 # Misc
 *.local
+
+# Database backups (never commit)
+server/backups/
