@@ -305,7 +305,7 @@ Partial update (teamName, phone, date, startTime, durationMinutes, price, deposi
 { "depositRefunded": true }
 ```
 
-> `depositRefunded` မပါရင် `false` (မအမ်း)။ Deposit မရှိရင် ထည့်စရာ မလို။
+> `depositRefunded` မပါရင် `false` (မအမ်း) — ထို deposit ကို ဝင်ငွေထဲ ထည့်တွက်သည်။ Deposit မရှိရင် ထည့်စရာ မလို။
 
 **Response 200:** booking object (status = `cancelled`)
 
@@ -416,7 +416,7 @@ Soft delete — `deletedAt` သတ်မှတ် (record ဖျက်မပစ�
 }
 ```
 
-> Report အားလုံး `completed` booking နဲ့ပဲ တွက်။ `booked`/`cancelled` မပါ။
+> Report အားလုံး: ဝင်ငွေ = `completed` booking ရဲ့ `price` + `cancelled` booking ရဲ့ မအမ်း deposit (`deposit > 0`, `depositRefunded ≠ true`)။ `matchCount`/`completedCount` = `completed` booking သာ; `booked` မပါ။
 > Soft delete လုပ်ထားတဲ့ expense (`deletedAt ≠ null`) က report မှာ မပါ။
 > Yearly response ရဲ့ `months` က လ ၁၂ လစလုံး ပါသည် (data မရှိရင် 0)။
 
@@ -484,6 +484,7 @@ Soft delete — `deletedAt` သတ်မှတ် (record ဖျက်မပစ�
 
 - `changes` = ၁–၂၀၀ ခု။ `data` မှာ `endTime` မပါ — server က `startTime + durationMinutes` ကနေ တွက်။
 - Booking `op: "delete"` ကို server က ငြင်း (`VALIDATION_ERROR`) — cancel ပဲ လုပ်ရမည်။
+- Past slot အတွက် app က local တွင် `status: "completed"` (completedAt ပါ) သို့မဟုတ် `status: "cancelled"` (cancelledAt, depositRefunded ပါ) ဖြင့် `op: "create"` ပို့ပြီး sync push က လက်ခံသည်။
 
 **Response 200**
 

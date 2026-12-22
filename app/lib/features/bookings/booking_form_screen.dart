@@ -21,11 +21,13 @@ class BookingFormScreen extends ConsumerStatefulWidget {
     this.bookingId,
     this.initialDate,
     this.initialStartTime,
+    this.initialPastConfirmed = false,
   });
 
   final String? bookingId;
   final String? initialDate;
   final String? initialStartTime;
+  final bool initialPastConfirmed;
 
   @override
   ConsumerState<BookingFormScreen> createState() => _BookingFormScreenState();
@@ -45,6 +47,7 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
   Booking? _existing;
   bool _loading = false;
   bool _saving = false;
+  String? _pastConfirmedKey;
 
   String get _endTime {
     final duration = _existing?.durationMinutes ?? 60;
@@ -61,11 +64,54 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
     _date = widget.initialDate ?? MmtTime.today();
     _startTime = widget.initialStartTime ?? '19:00';
     _dateController.text = _date;
+    if (widget.initialPastConfirmed) {
+      _pastConfirmedKey = _slotKey;
+    }
 
     final bookingId = widget.bookingId;
     if (bookingId != null) {
       _loading = true;
       _load(bookingId);
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _promptPastGate());
+    }
+  }
+
+  String get _slotKey => '$_date|$_startTime';
+
+  bool get _isPastNew {
+    if (_existing != null) return false;
+    final start = MmtTime.parseDateTime(_date, _startTime);
+    if (start == null) return false;
+    return !MmtTime.now().isBefore(start);
+  }
+
+  /// Asks the owner to confirm before entering details for a past slot that
+  /// was not opened from the day view's confirmation dialog.
+  Future<void> _promptPastGate() async {
+    if (!mounted || !_isPastNew || _pastConfirmedKey == _slotKey) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(context.l10n.timePassedTitle),
+        content: Text(context.l10n.timePassedConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(context.l10n.discard),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(context.l10n.confirm),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (confirmed == true) {
+      setState(() => _pastConfirmedKey = _slotKey);
+    } else {
+      _close(_date);
     }
   }
 
@@ -125,18 +171,17 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
     });
   }
 
-  Future<void> _save() async {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+  BookingInput? _buildInput() {
+    if (!(_formKey.currentState?.validate() ?? false)) return null;
 
-    final l10n = context.l10n;
     final price = int.tryParse(_priceController.text.trim());
-    if (price == null) return;
+    if (price == null) return null;
 
     final depositText = _depositController.text.trim();
     final deposit = depositText.isEmpty ? null : int.tryParse(depositText);
-    if (depositText.isNotEmpty && deposit == null) return;
+    if (depositText.isNotEmpty && deposit == null) return null;
 
-    final input = BookingInput(
+    return BookingInput(
       teamName: _teamController.text,
       phone: _phoneController.text,
       date: _date,
@@ -146,6 +191,104 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
       deposit: deposit,
       note: _noteController.text,
     );
+  }
+
+  Future<void> _recordPast(BookingStatus status) async {
+    final input = _buildInput();
+    if (input == null) return;
+
+    final l10n = context.l10n;
+    final needsTimeConfirm = _pastConfirmedKey != _slotKey;
+    final hasDeposit = (input.deposit ?? 0) > 0;
+    final askRefund = status == BookingStatus.cancelled && hasDeposit;
+    var refundDeposit = false;
+
+    if (needsTimeConfirm || askRefund) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) {
+          return StatefulBuilder(
+            builder: (context, setDialogState) {
+              return AlertDialog(
+                title: Text(
+                  needsTimeConfirm
+                      ? context.l10n.timePassedTitle
+                      : context.l10n.cancelQuestion,
+                ),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (needsTimeConfirm) Text(context.l10n.timePassedConfirm),
+                    if (askRefund) ...[
+                      const SizedBox(height: 8),
+                      Text(context.l10n.cancelHint),
+                    ],
+                    if (askRefund) const SizedBox(height: 4),
+                    if (askRefund)
+                      SwitchListTile.adaptive(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(context.l10n.depositRefund),
+                        value: refundDeposit,
+                        onChanged: (value) =>
+                            setDialogState(() => refundDeposit = value),
+                      ),
+                  ],
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(false),
+                    child: Text(context.l10n.discard),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(true),
+                    child: Text(context.l10n.confirm),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      );
+      if (confirmed != true || !mounted) return;
+      if (needsTimeConfirm) {
+        setState(() => _pastConfirmedKey = _slotKey);
+      }
+    }
+
+    setState(() => _saving = true);
+    try {
+      final created = await ref
+          .read(bookingRepositoryProvider)
+          .createPastBooking(
+            input,
+            status: status,
+            refundDeposit: refundDeposit,
+          );
+      if (!mounted) return;
+      _showMessage(
+        status == BookingStatus.completed
+            ? l10n.bookingCompleted
+            : l10n.bookingCancelled,
+      );
+      _close(created.date);
+    } on BookingValidationException catch (error) {
+      _showMessage(localizedErrorOf(l10n, error.errors.values.first));
+    } on SlotOverlapException catch (error) {
+      _showMessage(l10n.slotTaken(error.existing.teamName));
+    } on BookingStateException catch (error) {
+      _showMessage(localizedErrorOf(l10n, error.message));
+    } catch (_) {
+      _showMessage(l10n.genericError);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _save() async {
+    final l10n = context.l10n;
+    final input = _buildInput();
+    if (input == null) return;
 
     setState(() => _saving = true);
 
@@ -260,6 +403,7 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
         _saving = false;
       });
       _showMessage(l10n.bookingCancelled);
+      _close(updated.date);
     } on BookingStateException catch (error) {
       _showMessage(localizedErrorOf(l10n, error.message));
     } catch (_) {
@@ -305,6 +449,7 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
     final dayBookings =
         ref.watch(dayBookingsProvider(_date)).value ?? const <Booking>[];
     final readOnly = ref.watch(readOnlyProvider);
+    final isPastNew = _isPastNew;
     final takenSlots = <String>{
       for (final other in dayBookings)
         if (other.id != booking?.id && other.status.blocksSlot) other.startTime,
@@ -324,6 +469,33 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
                 children: [
                   const ReadOnlyBanner(),
+                  if (isPastNew) ...[
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.errorContainer,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.schedule,
+                            color: theme.colorScheme.onErrorContainer,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              l10n.pastBookingNotice,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onErrorContainer,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                   if (booking != null) ...[
                     Container(
                       padding: const EdgeInsets.all(12),
@@ -470,35 +642,55 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
                   ),
                   if (!readOnly) ...[
                     const SizedBox(height: 24),
-                    FilledButton(
-                      onPressed: _saving ? null : _save,
-                      child: _saving
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Text(l10n.save),
-                    ),
-                  ],
-                  if (!readOnly &&
-                      booking != null &&
-                      booking.status != BookingStatus.cancelled) ...[
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: _saving ? null : _markCompleted,
-                      icon: const Icon(Icons.check_circle_outline),
-                      label: Text(l10n.markCompleted),
-                    ),
-                    const SizedBox(height: 8),
-                    OutlinedButton.icon(
-                      onPressed: _saving ? null : _cancelBooking,
-                      icon: const Icon(Icons.event_busy),
-                      label: Text(l10n.deleteMatch),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: theme.colorScheme.error,
+                    if (isPastNew) ...[
+                      FilledButton.icon(
+                        onPressed: _saving
+                            ? null
+                            : () => _recordPast(BookingStatus.completed),
+                        icon: const Icon(Icons.check_circle_outline),
+                        label: Text(l10n.recordCompleted),
                       ),
-                    ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: _saving
+                            ? null
+                            : () => _recordPast(BookingStatus.cancelled),
+                        icon: const Icon(Icons.event_busy),
+                        label: Text(l10n.recordCancelled),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: theme.colorScheme.error,
+                        ),
+                      ),
+                    ] else ...[
+                      FilledButton(
+                        onPressed: _saving ? null : _save,
+                        child: _saving
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : Text(l10n.save),
+                      ),
+                      if (booking != null &&
+                          booking.status != BookingStatus.cancelled) ...[
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(
+                          onPressed: _saving ? null : _markCompleted,
+                          icon: const Icon(Icons.check_circle_outline),
+                          label: Text(l10n.markCompleted),
+                        ),
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          onPressed: _saving ? null : _cancelBooking,
+                          icon: const Icon(Icons.event_busy),
+                          label: Text(l10n.deleteMatch),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: theme.colorScheme.error,
+                          ),
+                        ),
+                      ],
+                    ],
                   ],
                 ],
               ),

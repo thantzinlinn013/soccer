@@ -14,6 +14,9 @@ enum BookingStatus {
     return BookingStatus.booked;
   }
 
+  /// Whether the full field fee of this status counts as income. A cancelled
+  /// booking can still contribute a retained deposit, which is handled by
+  /// `Booking.recognizedIncome`.
   bool get countsAsIncome => this == BookingStatus.completed;
 
   /// Only `booked` and `completed` occupy a slot.

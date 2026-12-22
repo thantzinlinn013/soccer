@@ -38,7 +38,8 @@
 - ကြိုတင်ငွေ (deposit) ကို optional အနေနဲ့ ထည့်နိုင်ရမည်
 - တူညီတဲ့ ရက် + စတင်ချိန်မှာ active booking ရှိပြီးသားဆိုရင် သတိပေးရမည်
 - Internet မရှိလည်း သိမ်းနိုင်ရမည် (local မှာ သိမ်း၊ နောက် auto sync)
-- အသစ်ဖန်တီးတဲ့ booking ရဲ့ status = `booked`
+- အနာဂတ် slot အသစ်ရဲ့ status = `booked`
+- **အချိန်ကျော်သွားပြီး booking မတင်ရသေးတဲ့ past slot** ကို booking တင်လျှင် "အချိန်ကျော်သွားပါပြီ" နှင့် "ကန်ပြီးအဖြစ် မှတ်တမ်းတင်ရန် သေချာပြီလား" ကို မေးရမည်။ အတည်ပြုမှသာ အချက်အလက် ထည့်နိုင်ပြီး `completed` (ကန်ပြီး) သို့မဟုတ် `cancelled` (ဖျက်သိမ်း) နှစ်မျိုးသာ မှတ်တမ်းတင်နိုင်ရမည်
 
 ### US-02 — Booking ပြင်ဆင် / ဖျက်သိမ်း + Deposit Refund
 
@@ -52,7 +53,9 @@
 - Deposit ရှိတဲ့ booking ကို cancel လုပ်ရင်:
   - **အပြည့်အမ်း** သို့မဟုတ် **မအမ်း** ရွေးနိုင်ရမည်
   - တစ်စိတ်တစ်ပိုင်း ပြန်အမ်းခြင်းကို မပံ့ပိုးပါ
-- Cancel လုပ်ထားတဲ့ booking က ပွဲအရေအတွက်နဲ့ ဝင်ငွေမှာ **မပါရ**
+- Booking အချိန်မရောက်သေးဘဲ cancel လုပ်ရင် slot ကို **လွတ်နေသည် / ပြန်ဘွတ်ကင်လုပ်နိုင်သည်** အဖြစ် ပြရမည်
+- Booking အချိန်ကျော်ပြီးမှ cancel လုပ်ရင် `cancelled` အဖြစ် ပြရမည်
+- Cancel လုပ်ထားတဲ့ booking က ပွဲအရေအတွက်မှာ **မပါရ**; ဒါပေမယ့် **မအမ်းသော deposit** ရှိရင် ဝင်ငွေ (home/day stats + daily/monthly/yearly reports) မှာ ထည့်တွက်ရမည်။ ပြန်အမ်းသော deposit က ဝင်ငွေမပါ
 - Cancel လုပ်ထားတာ မှတ်တမ်းအနေနဲ့ ကျန်နေရမည်
 
 ### US-03 — ပွဲပြီးစီး မှတ်ချက် (Complete)
@@ -63,7 +66,7 @@
 
 - Booking ရဲ့ ပွဲချိန် (endTime) ကုန်ဆုံးပြီးရင် `completed` ဖြစ်ရမည် (အလိုအလျောက်)
 - လိုအပ်ရင် owner ကိုယ်တိုင် completed သတ်မှတ်နိုင် / ပြင်နိုင်ရမည်
-- `completed` booking သာ ဝင်ငွေနဲ့ ပွဲအရေအတွက် report ထဲ ပါမည်
+- `completed` booking သာ ပွဲအရေအတွက် report ထဲ ပါမည်; ဝင်ငွေထဲမှာ `completed` ရဲ့ ဈေးနှုန်းအပြင် `cancelled` booking ရဲ့ မအမ်း deposit လည်း ပါမည်
 - `booked` (မကန်ရသေး) booking က ဝင်ငွေထဲ မပါ
 
 ### US-04 — နေ့စဉ် ပွဲအရေအတွက် ကြည့်ခြင်း
@@ -78,7 +81,7 @@
   - ကန်ပြီး (completed) ပွဲအရေအတွက်
   - ကျန်ရှိ (booked) ပွဲအရေအတွက်
   - ဖျက်သိမ်း (cancelled) စာရင်း (သီးသန့်)
-- ဝင်ငွေက completed ပွဲတွေကနေပဲ တွက်မည်
+- ဝင်ငွေက completed ပွဲတွေရဲ့ ဈေးနှုန်းနှင့် cancelled ပွဲတွေရဲ့ မအမ်း deposit တွေကနေ တွက်မည်
 
 ### US-05 — ထွက်ငွေ မှတ်တမ်းတင်ခြင်း
 
@@ -262,11 +265,11 @@
 | BR-01 | တစ်ပွဲ = ၁ နာရီ။ Slot တွေ နာရီပြည့်မှ စတယ်။ |
 | BR-02 | တူညီရက် + တူညီစတင်ချိန်မှာ `booked`/`completed` booking ၂ ခု မရှိရ။ |
 | BR-03 | Status lifecycle: `booked` → `completed` (ပွဲချိန်ကုန်) သို့မဟုတ် `cancelled`။ No-show ကို `cancelled` သတ်မှတ်။ |
-| BR-04 | ဝင်ငွေ = `completed` booking ရဲ့ `price` စုစုပေါင်း။ `booked` မပါ။ |
-| BR-05 | `cancelled` booking က ပွဲအရေအတွက်/ဝင်ငွေမှာ မပါ။ |
+| BR-04 | ဝင်ငွေ = `completed` booking ရဲ့ `price` + `cancelled` booking ရဲ့ မအမ်း deposit (`deposit > 0` နှင့် `depositRefunded ≠ true`)။ `booked` နှင့် ပြန်အမ်း deposit မပါ။ |
+| BR-05 | `cancelled` booking က ပွဲအရေအတွက်မှာ မပါ; မအမ်း deposit ရှိရင် ဝင်ငွေထဲ ပါသည်။ |
 | BR-06 | Deposit က optional၊ ဈေးနှုန်းထဲက တစ်စိတ်တစ်ပိုင်း (အပိုဝင်ငွေ မဟုတ်)။ |
 | BR-07 | Cancel လုပ်ရင် deposit ကို အမ်း/မအမ်း မှတ်ရမည်။ |
-| BR-08 | Deposit ပြန်အမ်းတာက income/expense/net ကို မထိခိုက်စေ။ |
+| BR-08 | Deposit ပြန်အမ်းရင် ဝင်ငွေမထည့်; မအမ်းရင် ဝင်ငွေထည့်သည်။ ပြန်အမ်းတာကို expense အဖြစ် သီးသန့် မမှတ်ပါ။ |
 | BR-09 | Deposit က ဈေးနှုန်းထက် မကျော်ရ။ ပြန်အမ်းတဲ့အခါ အပြည့်အမ်း / မအမ်း ၂ မျိုးပဲ။ |
 | BR-10 | ငွေပမာဏအားလုံး MMK၊ ကိန်းပြည့်။ အနုတ်မရ။ |
 | BR-11 | Report က Myanmar time (UTC+6:30) အလိုက် နေ့/လ/နှစ် ခွဲ။ |
@@ -285,6 +288,8 @@
 | BR-24 | Expired/suspended အကောင့် = read-only; write endpoints အားလုံး 403 (`SUBSCRIPTION_EXPIRED`/`ACCOUNT_SUSPENDED`)။ |
 | BR-25 | Payment amount ကို platform settings ကနေ derive; pricing ၀ ဖြစ်ရင် `PRICING_NOT_SET` (409)။ Payment တစ်ခုကို တစ်ခါပဲ approve/reject လုပ်နိုင် (`PAYMENT_ALREADY_REVIEWED` 409)။ |
 | BR-26 | Public schedule link က owner ရဲ့ unique `publicId` (၁၀ လုံး hex) နဲ့ `/schedule/:publicId`; JSON `/api/v1/public/schedule/:publicId`။ |
+| BR-27 | Booking အချိန်မရောက်သေးဘဲ cancel လုပ်ထားတဲ့ record ကို day view မှာ free slot အဖြစ်ပြ (ပြန်ဘွတ်ကင်လုပ်နိုင်); အချိန်ကျော်သွားပြီးမှ cancel လုပ်ထားတာကို cancelled အဖြစ်ပြ။ Record ကို မဖျက်ဘဲ သိမ်းထား။ |
+| BR-28 | Past slot ကို အသစ်မှတ်တမ်းတင်ရင် "အချိန်ကျော်သွားပါပြီ" confirm ပြီးမှ `completed` / `cancelled` ၂ မျိုးသာ ခွင့်ပြု။ |
 
 ---
 

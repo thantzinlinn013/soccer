@@ -49,6 +49,22 @@ class Booking {
 
   bool get hasDeposit => (deposit ?? 0) > 0;
 
+  /// Income recognized from this booking:
+  /// - `completed` contributes the full field fee;
+  /// - `cancelled` contributes a retained deposit (deposit present and not
+  ///   refunded);
+  /// - `booked` contributes nothing yet.
+  int get recognizedIncome {
+    switch (status) {
+      case BookingStatus.completed:
+        return price;
+      case BookingStatus.cancelled:
+        return hasDeposit && depositRefunded != true ? deposit! : 0;
+      case BookingStatus.booked:
+        return 0;
+    }
+  }
+
   Booking copyWith({
     String? teamName,
     Object? phone = _unset,

@@ -113,12 +113,13 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
             children: [
               Row(
                 children: [
-                  CircleAvatar(
-                    radius: 24,
-                    backgroundColor: scheme.primaryContainer,
-                    child: Icon(
-                      Icons.sports_soccer,
-                      color: scheme.onPrimaryContainer,
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.asset(
+                      'assets/images/logo.png',
+                      width: 48,
+                      height: 48,
+                      fit: BoxFit.cover,
                     ),
                   ),
                   const SizedBox(width: 12),

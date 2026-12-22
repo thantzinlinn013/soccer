@@ -302,8 +302,44 @@ abstract class AppLocalizations {
   /// No description provided for @cancelHint.
   ///
   /// In en, this message translates to:
-  /// **'A cancelled match no longer counts as income.'**
+  /// **'If the deposit is not refunded, it is counted as income.'**
   String get cancelHint;
+
+  /// No description provided for @confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get confirm;
+
+  /// No description provided for @timePassedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time has passed'**
+  String get timePassedTitle;
+
+  /// No description provided for @timePassedConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to record this match as completed?'**
+  String get timePassedConfirm;
+
+  /// No description provided for @pastBookingNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Time has passed — you can only record this as completed or cancelled.'**
+  String get pastBookingNotice;
+
+  /// No description provided for @recordCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Record as completed'**
+  String get recordCompleted;
+
+  /// No description provided for @recordCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Record as cancelled'**
+  String get recordCancelled;
 
   /// No description provided for @required.
   ///

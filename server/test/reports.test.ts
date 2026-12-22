@@ -28,6 +28,7 @@ describe('reports API', () => {
     startTime: string;
     teamName?: string;
     price?: number;
+    deposit?: number | null;
   }): Promise<Response> {
     return auth(request(app).post('/api/v1/bookings')).send({
       teamName: options.teamName ?? 'Test Team',
@@ -35,6 +36,7 @@ describe('reports API', () => {
       startTime: options.startTime,
       durationMinutes: 60,
       price: options.price ?? 30000,
+      ...(options.deposit === undefined ? {} : { deposit: options.deposit }),
     });
   }
 
@@ -43,8 +45,10 @@ describe('reports API', () => {
     expect(response.status).toBe(200);
   }
 
-  async function cancel(id: string): Promise<void> {
-    const response = await auth(request(app).post(`/api/v1/bookings/${id}/cancel`));
+  async function cancel(id: string, depositRefunded?: boolean): Promise<void> {
+    const response = await auth(request(app).post(`/api/v1/bookings/${id}/cancel`)).send(
+      depositRefunded === undefined ? {} : { depositRefunded },
+    );
     expect(response.status).toBe(200);
   }
 
@@ -244,6 +248,63 @@ describe('reports API', () => {
       totalExpense: 0,
       net: 0,
     });
+  });
+
+  it('counts a retained deposit on a cancelled booking as income', async () => {
+    const completed = await createBooking({
+      date: '2031-05-10',
+      startTime: '18:00',
+      price: 30000,
+    });
+    await complete(completed.body._id);
+
+    const keptDeposit = await createBooking({
+      date: '2031-05-10',
+      startTime: '19:00',
+      price: 30000,
+      deposit: 10000,
+    });
+    await cancel(keptDeposit.body._id, false);
+
+    const refundedDeposit = await createBooking({
+      date: '2031-05-10',
+      startTime: '20:00',
+      price: 30000,
+      deposit: 5000,
+    });
+    await cancel(refundedDeposit.body._id, true);
+
+    const noDeposit = await createBooking({
+      date: '2031-05-10',
+      startTime: '21:00',
+      price: 30000,
+      deposit: null,
+    });
+    await cancel(noDeposit.body._id);
+
+    const daily = await auth(
+      request(app).get('/api/v1/reports/daily').query({ date: '2031-05-10' }),
+    );
+    expect(daily.status).toBe(200);
+    expect(daily.body).toMatchObject({
+      completedCount: 1,
+      cancelledCount: 3,
+      income: 40000,
+    });
+
+    const monthly = await auth(
+      request(app).get('/api/v1/reports/monthly').query({ month: '2031-05' }),
+    );
+    expect(monthly.status).toBe(200);
+    expect(monthly.body).toMatchObject({ matchCount: 1, income: 40000 });
+
+    const yearly = await auth(
+      request(app).get('/api/v1/reports/yearly').query({ year: 2031 }),
+    );
+    expect(yearly.status).toBe(200);
+    expect(yearly.body).toMatchObject({ matchCount: 1, income: 40000 });
+    const may = yearly.body.months.find((month: { month: string }) => month.month === '2031-05');
+    expect(may).toMatchObject({ matchCount: 1, income: 40000 });
   });
 
   it('validates report query parameters', async () => {

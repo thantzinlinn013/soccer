@@ -112,7 +112,27 @@ class AppLocalizationsMy extends AppLocalizations {
   String get cancelQuestion => 'ပွဲကို ဖျက်သိမ်းမလား?';
 
   @override
-  String get cancelHint => 'ဖျက်သိမ်းလိုက်ရင် ဝင်ငွေစာရင်းထဲ မပါတော့ပါ။';
+  String get cancelHint =>
+      'ကြိုတင်ငွေကို ပြန်မအမ်းပါက ဝင်ငွေစာရင်းထဲ ထည့်တွက်ပါမည်။';
+
+  @override
+  String get confirm => 'သေချာသည်';
+
+  @override
+  String get timePassedTitle => 'အချိန်ကျော်သွားပါပြီ';
+
+  @override
+  String get timePassedConfirm => 'ကန်ပြီးအဖြစ် မှတ်တမ်းတင်ရန် သေချာပြီလား?';
+
+  @override
+  String get pastBookingNotice =>
+      'အချိန်ကျော်သွားပါပြီ — ကန်ပြီး သို့မဟုတ် ဖျက်သိမ်းအဖြစ်သာ မှတ်တမ်းတင်နိုင်ပါသည်။';
+
+  @override
+  String get recordCompleted => 'ကန်ပြီး မှတ်တမ်းတင်မည်';
+
+  @override
+  String get recordCancelled => 'ဖျက်သိမ်း မှတ်တမ်းတင်မည်';
 
   @override
   String get required => 'ဖြည့်ရန် လိုအပ်ပါသည်';

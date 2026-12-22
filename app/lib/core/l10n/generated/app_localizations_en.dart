@@ -112,7 +112,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancelQuestion => 'Cancel this match?';
 
   @override
-  String get cancelHint => 'A cancelled match no longer counts as income.';
+  String get cancelHint =>
+      'If the deposit is not refunded, it is counted as income.';
+
+  @override
+  String get confirm => 'Confirm';
+
+  @override
+  String get timePassedTitle => 'Time has passed';
+
+  @override
+  String get timePassedConfirm =>
+      'Are you sure you want to record this match as completed?';
+
+  @override
+  String get pastBookingNotice =>
+      'Time has passed — you can only record this as completed or cancelled.';
+
+  @override
+  String get recordCompleted => 'Record as completed';
+
+  @override
+  String get recordCancelled => 'Record as cancelled';
 
   @override
   String get required => 'This field is required';

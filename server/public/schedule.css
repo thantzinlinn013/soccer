@@ -62,14 +62,13 @@ a {
 }
 
 .logo {
-  display: grid;
-  place-items: center;
+  display: block;
   width: 46px;
   height: 46px;
   flex: 0 0 auto;
   border-radius: 14px;
+  object-fit: cover;
   background: var(--green-700);
-  font-size: 24px;
   box-shadow: var(--shadow);
 }
 

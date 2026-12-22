@@ -8,6 +8,7 @@ import '../../core/utils/mm_time.dart';
 import '../../core/widgets/error_state.dart';
 import '../../domain/models/booking.dart';
 import '../../domain/models/day_stats.dart';
+import '../../domain/services/slot_schedule.dart';
 import '../../providers.dart';
 import 'widgets/booking_tile.dart';
 import 'widgets/day_stats_bar.dart';
@@ -57,6 +58,40 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
   void _openDate(String date) {
     if (date == widget.date) return;
     context.pushReplacement('/day/$date');
+  }
+
+  bool _isPastSlot(String slot) {
+    final start = MmtTime.parseDateTime(widget.date, slot);
+    if (start == null) return false;
+    return !MmtTime.now().isBefore(start);
+  }
+
+  Future<void> _openNewBooking(String slot) async {
+    if (_isPastSlot(slot)) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(context.l10n.timePassedTitle),
+          content: Text(context.l10n.timePassedConfirm),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(context.l10n.discard),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(context.l10n.confirm),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      context.push(
+        '/bookings/new?date=${widget.date}&start=$slot&pastConfirmed=1',
+      );
+      return;
+    }
+    context.push('/bookings/new?date=${widget.date}&start=$slot');
   }
 
   @override
@@ -134,7 +169,7 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
                     itemCount: slots.length,
                     itemBuilder: (context, index) {
                       final slot = slots[index];
-                      final booking = _bookingAt(bookings, slot);
+                      final booking = bookingAtSlot(bookings, slot);
 
                       if (booking != null) {
                         return BookingTile(
@@ -150,11 +185,7 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
                         color: theme.colorScheme.surfaceContainerHighest
                             .withValues(alpha: 0.4),
                         child: ListTile(
-                          onTap: readOnly
-                              ? null
-                              : () => context.push(
-                                  '/bookings/new?date=${widget.date}&start=$slot',
-                                ),
+                          onTap: readOnly ? null : () => _openNewBooking(slot),
                           leading: SizedBox(
                             width: 82,
                             child: Text(
@@ -181,10 +212,4 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
     );
   }
 
-  Booking? _bookingAt(List<Booking> bookings, String slot) {
-    for (final booking in bookings) {
-      if (booking.startTime == slot) return booking;
-    }
-    return null;
-  }
 }

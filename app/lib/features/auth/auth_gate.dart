@@ -51,20 +51,18 @@ class _SplashScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
     return Scaffold(
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircleAvatar(
-              radius: 36,
-              backgroundColor: scheme.primaryContainer,
-              child: Icon(
-                Icons.sports_soccer,
-                size: 36,
-                color: scheme.onPrimaryContainer,
+            ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: Image.asset(
+                'assets/images/logo.png',
+                width: 84,
+                height: 84,
+                fit: BoxFit.cover,
               ),
             ),
             const SizedBox(height: 16),

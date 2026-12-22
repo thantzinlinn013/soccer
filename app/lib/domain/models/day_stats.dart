@@ -16,10 +16,10 @@ class DayStats {
     var income = 0;
 
     for (final booking in bookings) {
+      income += booking.recognizedIncome;
       switch (booking.status) {
         case BookingStatus.completed:
           completed++;
-          income += booking.price;
         case BookingStatus.booked:
           booked++;
         case BookingStatus.cancelled:

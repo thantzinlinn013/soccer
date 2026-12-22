@@ -1,7 +1,7 @@
 # ⚽ Soccer — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** Release candidate v2.2 (Phase 0–10: multi-tenant SaaS, owner accounts, manual subscription billing, web admin panel, per-owner public schedule; production server live at `https://soccer-7do8.onrender.com`, signed APK/AAB built; real-device testing ကို direct APK ဖြင့် စမ်းနေဆဲ — Play Store upload ကို ခဏရပ်ထား; Atlas backup / legacy data decision ကျန်)
-> **Last updated:** 2026-12-21
+> **Status:** Release candidate v2.3 (Phase 0–10: multi-tenant SaaS, owner accounts, manual subscription billing, web admin panel, per-owner public schedule; production server live at `https://soccer-7do8.onrender.com`, signed APK/AAB built; real-device testing ကို direct APK ဖြင့် စမ်းနေဆဲ — Play Store upload ကို ခဏရပ်ထား; Atlas backup / legacy data decision ကျန်)
+> **Last updated:** 2026-12-22 — new app/web logo + booking rule ၃ ခု (future cancel rebookable, cancelled retained deposit income, past-slot completed/cancelled flow)။
 
 **စမ်းသပ်ရန်လမ်းညွှန်:** `docs/device-testing.md` (real Android device အဆင့်ဆင့်) နှင့်
 `docs/launch-operator-checklist.md` (သင် ကိုယ်တိုင်လုပ်ရမည့် Render/Atlas/legacy data အလုပ်များ)။
@@ -48,7 +48,7 @@
 | 2   | Booking ဖျက်သိမ်း | Cancel + deposit အမ်း/မအမ်း မှတ်တမ်း (no-show လည်း cancel) | Must |
 | 3   | ပွဲပြီးစီး မှတ်ချက် | ကန်ပြီးတဲ့ booking ကို `completed` သတ်မှတ် (auto + manual) | Must |
 | 4   | နေ့စဉ် ပွဲအရေအတွက် | ရွေးထားတဲ့ ရက်အတွက် အချိန်ဇယား + ကန်ပြီး/ကျန် ပွဲအရေအတွက် | Must |
-| 5   | ဝင်ငွေ auto တွက် | `completed` booking ဈေးနှုန်းကနေ အလိုအလျောက် တွက်ချက်ခြင်း | Must |
+| 5   | ဝင်ငွေ auto တွက် | `completed` booking ဈေးနှုန်း + `cancelled` booking ရဲ့ မအမ်း deposit ကနေ အလိုအလျောက် တွက်ချက်ခြင်း | Must |
 | 6   | ထွက်ငွေ မှတ်တမ်း | မီးဖိုး၊ ရေဖိုး၊ ပြုပြင်ထိန်းသိမ်း၊ ဝန်ထမ်း၊ ဘောလုံးဖိုး | Must |
 | 7   | လစဉ် report | ပွဲအရေအတွက်၊ စုစုပေါင်းဝင်ငွေ၊ ထွက်ငွေ (အမျိုးအစားအလိုက်)၊ အသားတင် | Must |
 | 8   | နှစ်စဉ် report | တစ်နှစ်တာ အနှစ်ချုပ် (လအလိုက် breakdown ပါ) | Must |
@@ -81,11 +81,11 @@
 | BR-01 | တစ်ပွဲ = ၁ နာရီ။ Slot တွေ နာရီပြည့်မှ စတယ် (6:00–7:00, 7:00–8:00 ...)။ |
 | BR-02 | တူညီတဲ့ ရက်/အချိန်မှာ active booking နှစ်ခု ထပ်မဖြစ်ရဘူး။ |
 | BR-03 | Booking status: `booked` → `completed` သို့မဟုတ် `cancelled`။ ပွဲချိန် ကုန်ဆုံးပြီးရင် completed ဖြစ်မည် (manual ပြင်နိုင်သည်)။ မလာတဲ့ (no-show) booking ကို cancel လုပ်မည်။ |
-| BR-04 | ဝင်ငွေ = **`completed` booking** ရဲ့ ဈေးနှုန်း စုစုပေါင်း။ မကန်ရသေးတဲ့ (`booked`) booking တွေ မပါ။ |
-| BR-05 | ဖျက်သိမ်း (`cancelled`) booking က ပွဲအရေအတွက်နဲ့ ဝင်ငွေမှာ မပါ။ |
+| BR-04 | ဝင်ငွေ = **`completed` booking** ရဲ့ ဈေးနှုန်း + **`cancelled` booking ရဲ့ မအမ်း deposit**။ မကန်ရသေးတဲ့ (`booked`) နှင့် ပြန်အမ်း deposit တွေ မပါ။ |
+| BR-05 | ဖျက်သိမ်း (`cancelled`) booking က ပွဲအရေအတွက်မှာ မပါ; မအမ်း deposit ရှိရင် ဝင်ငွေထဲ ပါသည်။ |
 | BR-06 | ကြိုတင်ငွေ (deposit) က optional ဖြစ်ပြီး ဈေးနှုန်းထဲက တစ်စိတ်တစ်ပိုင်းသာ ဖြစ်တယ် (အပိုဝင်ငွေ မဟုတ်)။ |
 | BR-07 | Cancel လုပ်ရင် deposit ကို အမ်း/မအမ်း မှတ်တမ်းတင်မည်။ |
-| BR-08 | Deposit ပြန်အမ်းခြင်းက ဝင်ငွေ/ထွက်ငွေ report ကို မထိခိုက်စေ (အချက်အလက်အနေနဲ့ပဲ မှတ်)။ |
+| BR-08 | Deposit ပြန်အမ်းရင် ဝင်ငွေမထည့်; မအမ်းရင် ဝင်ငွေထည့်သည်။ ပြန်အမ်းတာကို expense အဖြစ် သီးသန့် မမှတ်ပါ။ |
 | BR-09 | Deposit က ဈေးနှုန်းထက် မကျော်ရ။ ပြန်အမ်းတဲ့အခါ **အပြည့်အမ်း သို့မဟုတ် မအမ်း** ၂ မျိုးပဲ (တစ်စိတ်တစ်ပိုင်း မပံ့ပိုး)။ |
 | BR-10 | ငွေကြေးက ကျပ် (MMK) ပဲ။ ပမာဏအားလုံး ကိန်းပြည့် (integer)။ |
 | BR-11 | Report က Myanmar time (UTC+6:30) အတိုင်း နေ့/လ/နှစ် ခွဲမယ်။ |
@@ -98,6 +98,8 @@
 | BR-18 | UI ကို မြန်မာ/English ၂ ဘာသာ ရွေးနိုင်။ |
 | BR-19 | Owner တစ်ဦး = data သီးသန့် (`ownerId`)။ တစ်ဦးရဲ့ booking/expense/settings/payment ကို အခြားသူ မမြင်ရ၊ မပြင်ရ။ |
 | BR-20 | Register ပြီး ၇ ရက် free trial။ Plan = `trial` / `monthly` (30d) / `yearly` (365d)။ Admin approve/extend လုပ်ရင် လက်ရှိသက်တမ်းထက် ပိုသေးရင် ယနေ့ကနေ၊ မကုန်သေးရင် ကုန်မည့်ရက်ကနေ ဆက်တိုး။ |
+| BR-27 | ပွဲအချိန်မရောက်သေးဘဲ cancel ရင် slot ကို free/ပြန်ဘွတ်ကင်လုပ်နိုင်အောင် ပြ; အချိန်ကျော်ပြီးမှ cancel ရင် cancelled ပြသည်။ |
+| BR-28 | Past slot အသစ်မှတ်တမ်းတင်ရင် "အချိန်ကျော်သွားပါပြီ" confirm ပြီးမှ `completed`/`cancelled` ၂ မျိုးသာ ခွင့်ပြုသည်။ |
 | BR-21 | Expired/suspended = read-only (GET/read/sync pull ရ၊ POST/PATCH/DELETE/sync push ပိတ် → 403 `SUBSCRIPTION_EXPIRED`/`ACCOUNT_SUSPENDED`)။ |
 | BR-22 | Payment amount ကို `PlatformSettings` ကနေ derive လုပ်၊ client ပို့တဲ့ amount ကို လက်မခံ။ Pricing မသတ်မှတ်သေးရင် `PRICING_NOT_SET`။ |
 | BR-23 | Admin က payment approve/reject တစ်ခါပဲ လုပ်နိုင် (ထပ်လုပ်ရင် `PAYMENT_ALREADY_REVIEWED`)။ Reject က သက်တမ်း မပြောင်း။ |

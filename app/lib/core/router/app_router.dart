@@ -35,6 +35,8 @@ GoRouter createRouter() {
         builder: (context, state) => BookingFormScreen(
           initialDate: state.uri.queryParameters['date'],
           initialStartTime: state.uri.queryParameters['start'],
+          initialPastConfirmed:
+              state.uri.queryParameters['pastConfirmed'] == '1',
         ),
       ),
       GoRoute(

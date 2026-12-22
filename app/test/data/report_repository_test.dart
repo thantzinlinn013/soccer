@@ -97,6 +97,54 @@ void main() {
     expect(report.totals.income, 75000);
   });
 
+  test('cancelled booking retained deposit counts as income', () async {
+    final kept = await bookings.createBooking(
+      const BookingInput(
+        teamName: 'Deposit kept',
+        date: '2026-12-08',
+        startTime: '10:00',
+        endTime: '11:00',
+        price: 30000,
+        deposit: 10000,
+      ),
+    );
+    await bookings.cancelBooking(kept.id, refundDeposit: false);
+
+    final refunded = await bookings.createBooking(
+      const BookingInput(
+        teamName: 'Deposit refunded',
+        date: '2026-12-09',
+        startTime: '10:00',
+        endTime: '11:00',
+        price: 30000,
+        deposit: 5000,
+      ),
+    );
+    await bookings.cancelBooking(refunded.id, refundDeposit: true);
+
+    final noDeposit = await bookings.createBooking(
+      const BookingInput(
+        teamName: 'No deposit',
+        date: '2026-12-10',
+        startTime: '10:00',
+        endTime: '11:00',
+        price: 30000,
+      ),
+    );
+    await bookings.cancelBooking(noDeposit.id);
+
+    await completedBooking(
+      date: '2026-12-11',
+      startTime: '10:00',
+      price: 20000,
+    );
+
+    final report = await reports.getMonthlyReport('2026-12');
+
+    expect(report.totals.completedCount, 1);
+    expect(report.totals.income, 30000);
+  });
+
   test(
     'monthly expenses are grouped by category and skip soft deletes',
     () async {

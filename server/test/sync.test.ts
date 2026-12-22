@@ -155,6 +155,54 @@ describe('sync', () => {
     });
   });
 
+  it('syncs past-slot records created as completed or cancelled', async () => {
+    const completedId = randomUUID();
+    const cancelledId = randomUUID();
+
+    const response = await push(app, token, [
+      change(
+        'bookings',
+        'create',
+        completedId,
+        bookingData({
+          date: '2026-12-01',
+          status: 'completed',
+          completedAt: T1,
+          depositRefunded: null,
+        }),
+      ),
+      change(
+        'bookings',
+        'create',
+        cancelledId,
+        bookingData({
+          date: '2026-12-01',
+          startTime: '20:00',
+          status: 'cancelled',
+          cancelledAt: T1,
+          depositRefunded: false,
+        }),
+      ),
+    ]);
+
+    expect(response.body.results[0]).toMatchObject({ ok: true, status: 'applied' });
+    expect(response.body.results[1]).toMatchObject({ ok: true, status: 'applied' });
+
+    const list = await request(app)
+      .get('/api/v1/bookings')
+      .query({ date: '2026-12-01' })
+      .set('Authorization', `Bearer ${token}`);
+    expect(list.body.total).toBe(2);
+    expect(list.body.items.map((item: { status: string }) => item.status).sort()).toEqual([
+      'cancelled',
+      'completed',
+    ]);
+    const cancelled = list.body.items.find(
+      (item: { status: string }) => item.status === 'cancelled',
+    );
+    expect(cancelled.depositRefunded).toBe(false);
+  });
+
   it('soft-deletes an expense and pulls the tombstone', async () => {
     const id = randomUUID();
     await push(app, token, [change('expenses', 'create', id, expenseData())]);

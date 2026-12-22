@@ -40,7 +40,7 @@ void main() {
     await bookings.createBooking(
       const BookingInput(
         teamName: 'Existing FC',
-        date: '2026-12-20',
+        date: '2030-12-20',
         startTime: '19:00',
         endTime: '20:00',
         price: 30000,
@@ -50,7 +50,7 @@ void main() {
     await tester.pumpWidget(
       wrap(
         const BookingFormScreen(
-          initialDate: '2026-12-20',
+          initialDate: '2030-12-20',
           initialStartTime: '18:00',
         ),
       ),
@@ -67,6 +67,39 @@ void main() {
     expect(find.text('9:00 PM'), findsOneWidget);
 
     // Unmount so drift can finish its stream-cancel microtask/timer.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
+  testWidgets('a past slot asks for confirmation and only records two states', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrap(
+        const BookingFormScreen(
+          initialDate: '2020-01-01',
+          initialStartTime: '10:00',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(_my.timePassedTitle), findsOneWidget);
+    expect(find.text(_my.timePassedConfirm), findsOneWidget);
+
+    await tester.tap(find.text(_my.confirm));
+    await tester.pumpAndSettle();
+
+    expect(find.text(_my.pastBookingNotice), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text(_my.recordCancelled),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text(_my.recordCompleted), findsOneWidget);
+    expect(find.text(_my.recordCancelled), findsOneWidget);
+    expect(find.text(_my.save), findsNothing);
+
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 1));
   });

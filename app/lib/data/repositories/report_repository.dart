@@ -7,9 +7,11 @@ import '../local/app_database.dart';
 
 /// Read-only report queries derived from bookings + expenses.
 ///
-/// Income/count only include `completed` bookings; expenses always exclude
-/// soft-deleted rows (`deletedAt is null`). Date ranges use the stored
-/// Myanmar wall-clock date strings.
+/// Income includes `completed` booking prices plus retained deposits on
+/// `cancelled` bookings (deposit present and not refunded); the match count
+/// includes `completed` bookings only. Expenses always exclude soft-deleted
+/// rows (`deletedAt is null`). Date ranges use the stored Myanmar wall-clock
+/// date strings.
 class ReportRepository {
   ReportRepository(this._db);
 
@@ -19,7 +21,7 @@ class ReportRepository {
     final start = '$month-01';
     final end = '$month-31';
     final (bookings, expenses) = await (
-      _completedBookings(start, end).get(),
+      _incomeBookings(start, end).get(),
       _activeExpenses(start, end).get(),
     ).wait;
 
@@ -34,7 +36,7 @@ class ReportRepository {
     final start = '$year-01-01';
     final end = '$year-12-31';
     final (bookings, expenses) = await (
-      _completedBookings(start, end).get(),
+      _incomeBookings(start, end).get(),
       _activeExpenses(start, end).get(),
     ).wait;
 
@@ -65,7 +67,7 @@ class ReportRepository {
     return _changes().asyncMap((_) => getYearlyReport(year));
   }
 
-  SimpleSelectStatement<$BookingsTable, BookingRow> _completedBookings(
+  SimpleSelectStatement<$BookingsTable, BookingRow> _incomeBookings(
     String start,
     String end,
   ) {
@@ -73,7 +75,10 @@ class ReportRepository {
       (table) =>
           table.date.isBiggerOrEqualValue(start) &
           table.date.isSmallerOrEqualValue(end) &
-          table.status.equals(BookingStatus.completed.value),
+          table.status.isIn([
+            BookingStatus.completed.value,
+            BookingStatus.cancelled.value,
+          ]),
     );
   }
 
@@ -107,8 +112,14 @@ class ReportRepository {
     var income = 0;
     var completedCount = 0;
     for (final booking in bookings) {
-      completedCount++;
-      income += booking.price;
+      if (booking.status == BookingStatus.completed.value) {
+        completedCount++;
+        income += booking.price;
+      } else if (booking.status == BookingStatus.cancelled.value &&
+          (booking.deposit ?? 0) > 0 &&
+          booking.depositRefunded != true) {
+        income += booking.deposit!;
+      }
     }
 
     for (final expense in expenses) {

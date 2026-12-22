@@ -183,6 +183,53 @@ void main() {
     );
   });
 
+  test('records a past match as completed or cancelled', () async {
+    final completed = await repository.createPastBooking(
+      _input(
+        date: '2026-12-12',
+        startTime: '18:00',
+        endTime: '19:00',
+        price: 40000,
+        deposit: 10000,
+      ),
+      status: BookingStatus.completed,
+    );
+    expect(completed.status, BookingStatus.completed);
+    expect(completed.completedAt, isNotNull);
+    expect(completed.depositRefunded, isNull);
+
+    final cancelled = await repository.createPastBooking(
+      _input(
+        date: '2026-12-12',
+        startTime: '19:00',
+        endTime: '20:00',
+        price: 40000,
+        deposit: 10000,
+      ),
+      status: BookingStatus.cancelled,
+      refundDeposit: false,
+    );
+    expect(cancelled.status, BookingStatus.cancelled);
+    expect(cancelled.cancelledAt, isNotNull);
+    expect(cancelled.depositRefunded, isFalse);
+
+    final outbox = await database.select(database.syncOutbox).get();
+    expect(outbox, hasLength(2));
+    expect(outbox.first.payload, contains('"status":"completed"'));
+    expect(outbox.last.payload, contains('"status":"cancelled"'));
+    expect(outbox.last.payload, contains('"depositRefunded":false'));
+  });
+
+  test('rejects a past booking recorded as booked', () async {
+    expect(
+      () => repository.createPastBooking(
+        _input(date: '2026-12-12'),
+        status: BookingStatus.booked,
+      ),
+      throwsA(isA<ArgumentError>()),
+    );
+  });
+
   test('outbox rows are written in the same order as the changes', () async {
     final booking = await repository.createBooking(_input());
     await repository.cancelBooking(booking.id);

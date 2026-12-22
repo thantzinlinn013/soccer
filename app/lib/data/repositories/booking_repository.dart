@@ -129,6 +129,61 @@ class BookingRepository {
     return booking;
   }
 
+  /// Records a match for a slot whose start time has already passed.
+  /// Only `completed` or `cancelled` are allowed; a retained deposit on a
+  /// cancelled match is decided with [refundDeposit].
+  Future<Booking> createPastBooking(
+    BookingInput input, {
+    required BookingStatus status,
+    bool refundDeposit = false,
+  }) async {
+    if (status != BookingStatus.completed &&
+        status != BookingStatus.cancelled) {
+      throw ArgumentError.value(
+        status,
+        'status',
+        'Past bookings can only be completed or cancelled',
+      );
+    }
+    _validate(input);
+
+    final now = _clock().toUtc();
+    final hasDeposit = (input.deposit ?? 0) > 0;
+    final booking = Booking(
+      id: _uuid.v4(),
+      teamName: input.teamName.trim(),
+      phone: _nullIfBlank(input.phone),
+      date: input.date,
+      startTime: input.startTime,
+      durationMinutes: input.durationMinutes,
+      endTime: input.endTime,
+      price: input.price,
+      deposit: input.deposit,
+      depositRefunded: status == BookingStatus.cancelled && hasDeposit
+          ? refundDeposit
+          : null,
+      status: status,
+      completedAt: status == BookingStatus.completed ? now : null,
+      cancelledAt: status == BookingStatus.cancelled ? now : null,
+      note: _nullIfBlank(input.note),
+      createdAt: now,
+      updatedAt: now,
+      syncStatus: 'pending',
+    );
+
+    await _db.transaction(() async {
+      await _assertSlotFree(
+        date: booking.date,
+        startTime: booking.startTime,
+        endTime: booking.endTime,
+      );
+      await _db.into(_db.bookings).insert(booking.toCompanion());
+      await _enqueue('create', booking, now);
+    });
+
+    return booking;
+  }
+
   Future<Booking> updateBooking({
     required Booking current,
     required BookingInput input,

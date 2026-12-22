@@ -44,9 +44,17 @@ function summarize(bookings: Booking[], expenses: Expense[]): MoneySummary {
   let totalExpense = 0;
 
   for (const booking of bookings) {
-    if (booking.status !== 'completed') continue;
-    matchCount += 1;
-    income += booking.price;
+    if (booking.status === 'completed') {
+      matchCount += 1;
+      income += booking.price;
+    } else if (
+      booking.status === 'cancelled' &&
+      (booking.deposit ?? 0) > 0 &&
+      booking.depositRefunded !== true
+    ) {
+      // A deposit kept on a cancelled match counts as income.
+      income += booking.deposit ?? 0;
+    }
   }
 
   for (const expense of expenses) {
@@ -91,7 +99,17 @@ reportsRouter.get('/daily', async (request, response) => {
   ]);
 
   const completed = bookings.filter((booking) => booking.status === 'completed');
-  const income = completed.reduce((sum, booking) => sum + booking.price, 0);
+  const income = bookings.reduce((sum, booking) => {
+    if (booking.status === 'completed') return sum + booking.price;
+    if (
+      booking.status === 'cancelled' &&
+      (booking.deposit ?? 0) > 0 &&
+      booking.depositRefunded !== true
+    ) {
+      return sum + (booking.deposit ?? 0);
+    }
+    return sum;
+  }, 0);
   const expense = expenses.reduce((sum, item) => sum + item.amount, 0);
 
   response.json({
