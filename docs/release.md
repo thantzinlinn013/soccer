@@ -101,7 +101,8 @@ Output: `app/build/app/outputs/bundle/release/app-release.aab` နှင့်
 Requirements ၄–၁၀ + latest ၁–၃၊ Render dart-defines): AAB 65.6MB (`453ab6f4…6b74`) / APK 66.7MB
 (`2b07351c…a4fa`, SHA-256)။ APK copy များ — `~/Desktop/SoccerFieldLedger-v1.0.0-release.apk`
 နှင့် AAB `~/Desktop/SoccerFieldLedger-v1.0.0-release.aab`။ GitHub prerelease:
-`v1.0.0-rc10`။
+`v1.0.0-rc10` (GitHub asset upload ကို `uploads.github.com` TLS timeout ကြောင့် မတင်နိုင်သေးသဖြင့် APK mirror
+`https://files.catbox.moe/id9ad9.apk`, SHA-256 `2b07351c…a4fa`; local copies Desktop မှာ)။
 
 လိုအပ်ချက်: Android SDK **cmdline-tools** (Flutter က AAB ထဲမှာ debug symbols
 ကျန်မကျန် စစ်ရန် `apkanalyzer` ကို ရှာသည်)။ မရှိလျှင် build ပြီးသော်လည်း
