@@ -58,6 +58,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get free => 'Free';
 
   @override
+  String get now => 'Now';
+
+  @override
+  String currentTime(String time) {
+    return 'Now $time';
+  }
+
+  @override
   String get teamName => 'Team name';
 
   @override

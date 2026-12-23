@@ -1,8 +1,8 @@
 # API — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** မူကြမ်း (Draft v0.9 — Phase 10 SaaS + Requirements ၈)
+> **Status:** မူကြမ်း (Draft v1.0 — Phase 10 SaaS + Requirements ၄–၁၀ + latest ၁–၃)
 > **Base URL:** `https://api.<domain>/api/v1` (TBD)
-> **Last updated:** 2026-12-20
+> **Last updated:** 2026-12-23
 
 ---
 
@@ -52,7 +52,7 @@
 | Code | HTTP | အဓိပ္ပာယ် |
 | ---- | ---- | ---------- |
 | `VALIDATION_ERROR` | 400 | Body/query မမှန် (details တွင် field ပါ) |
-| `UNAUTHORIZED` | 401 | Token မပါ / မမှန် / သက်တမ်းကုန် / role မကိုက် |
+| `UNAUTHORIZED` | 401 | Token မပါ / မမှန် / သက်တမ်းကုန် / role မကိုက် / owner account ဖျက်ခံရပြီး |
 | `TOKEN_REVOKED` | 401 | Refresh/logout လုပ်ပြီးသား token |
 | `INVALID_CREDENTIALS` | 401 | Owner phone/password သို့ admin username/password မမှန် |
 | `PHONE_TAKEN` | 409 | ဖုန်းနံပါတ်နဲ့ owner အကောင့် ရှိပြီးသား |
@@ -454,6 +454,7 @@ Soft delete — `deletedAt` သတ်မှတ် (record ဖျက်မပစ�
 > Report အားလုံး: ဝင်ငွေ = `completed` booking ရဲ့ `price` + `cancelled` booking ရဲ့ မအမ်း deposit (`deposit > 0`, `depositRefunded ≠ true`)။ `matchCount`/`completedCount` = `completed` booking သာ; `booked` မပါ။
 > Soft delete လုပ်ထားတဲ့ expense (`deletedAt ≠ null`) က report မှာ မပါ။
 > Yearly response ရဲ့ `months` က လ ၁၂ လစလုံး ပါသည် (data မရှိရင် 0)။
+> **Advance cancellation (latest):** `cancelledAt` သည် ပွဲ `date` + `startTime` (Myanmar wall clock) မတိုင်မီဖြစ်သော cancelled booking များကို `/reports/daily` ရဲ့ `bookings` array နှင့် `cancelledCount` မှ ဖယ်ထားသည် (slot release သာ; record မဖျက်)။ Late cancellation (cancel ချိန် ≥ start) က ဆက်ပါသည်။ `income` သည် cancelled booking ရဲ့ မအမ်း deposit အပါအဝင် အားလုံးကို ဆက်တွက်သည်။ App ရဲ့ local day stats/booking slot ကလည်း ထိုစည်းမျဉ်းအတိုင်း ဖြစ်သည်။
 
 ---
 
@@ -663,6 +664,7 @@ Platform ဈေးနှုန်းနဲ့ manual transfer အချက်အ
   "today": "2026-12-16",
   "days": ["2026-12-16", "2026-12-17", "..."],
   "timezone": "Asia/Yangon",
+  "nowTime": "07:30",
   "slotMinutes": 60,
   "openTime": "06:00",
   "closeTime": "23:00",
@@ -675,13 +677,13 @@ Platform ဈေးနှုန်းနဲ့ manual transfer အချက်အ
 }
 ```
 
-`ownerPhone` မထည့်ရသေးရင် `null`။
+`ownerPhone` မထည့်ရသေးရင် `null`။ `nowTime` သည် Myanmar လက်ရှိအချိန် `HH:mm` (24-hour) ဖြစ်ပြီး public page က လက်ရှိ slot highlight အတွက် သုံးသည် (page JS ကလည်း clock ကို 15s တစ်ခါ refresh လုပ်သည်)။
 
 ### GET `/schedule/:publicId` (Public web page)
 
 Server က login မလိုတဲ့ mobile-friendly HTML/CSS/JS page ကို serve လုပ်သည်။
 Customer တွေ owner ပေးထားတဲ့ link ကို share ရုံနဲ့ date chip (ဒီနေ့ + နောက် ၇ ရက်)၊ slot တစ်ခုစီရဲ့ အား/မအား/ကုန်ဆုံး၊ owner ဖုန်းနံပါတ် + `tel:` tap-to-call ကို ကြည့်နိုင်သည်။
-Page က `publicId` ကို URL ကနေ ယူပြီး အပေါ်က public API ကိုပဲ ခေါ်သည်။ Assets များ `/public/*` အောက်မှာ။ (Legacy `/schedule` လည်း page ကို serve သည် — ဒါပေမယ့် customer link က `/schedule/:publicId` ပဲ ဖြစ်ရမည်။)
+Page က `publicId` ကို URL ကနေ ယူပြီး အပေါ်က public API ကိုပဲ ခေါ်သည်။ Page တွင် လက်ရှိ Myanmar အချိန် (12h AM/PM) ပြပြီး လက်ရှိအချိန်ကျရောက်နေသော slot ကို `is-now` (အပြာရောင် highlight + `Now · Free/Booked` / `ယခု · အား/မအား` badge) ဖြင့် ပြသည်; legend တွင် `Now` ပါသည်; clock ကို 15 စက္ကန့်တစ်ခါ refresh လုပ်သည်။ Assets များ `/public/schedule.css?v=2` / `/public/schedule.js?v=2`။ (Legacy `/schedule` လည်း page ကို serve သည် — ဒါပေမယ့် customer link က `/schedule/:publicId` ပဲ ဖြစ်ရမည်။)
 
 ### GET `/privacy` (Public web page)
 
@@ -723,6 +725,18 @@ Auth required။ Token revoke → `{ "ok": true }`။
 **Request:** `{ "ownerName"?, "fieldName"?, "status"?: "active" | "suspended" }` (အနည်းဆုံး တစ်ခု)
 
 **Response 200:** `{ "owner": publicOwner }`။ Suspend လုပ်ရင် owner ရဲ့ write အားလုံး `403 ACCOUNT_SUSPENDED`။
+
+### DELETE `/admin/owners/:id`
+
+အသုံးမပြုတော့သော owner account ကို အပြီးဖျက်သည် (admin token required)။
+
+**Response 200:** `{ "ok": true, "deletedOwnerId": "<owner-id>" }`
+
+- ဖျက်သည့်အရာ — `Owner`, tenant ၏ `Booking`, `Expense`, `ExpenseCategory`, `Settings` (hard delete)
+- မဖျက်သည့်အရာ — `Payment` records အားလုံး audit အတွက် ဆက်ရှိသည်; admin payments response တွင် `owner: null` ဖြစ်ပြီး UI တွင် `Deleted owner` / audit note ပြသည်
+- ဖျက်ပြီးနောက် ထို owner ရဲ့ login (`401 INVALID_CREDENTIALS`), ရှိပြီးသား token (`401 UNAUTHORIZED`), public schedule link (`404`) မအလုပ်လုပ်တော့ပါ
+- မရှိသော id သို့ ထပ်ဖျက်ရင် `404 NOT_FOUND`
+- Admin web UI တွင် owner card ၏ `Edit` modal အောက်က **Delete account…** → confirm နှစ်ဆင့် (`Keep account` / `Delete permanently`) ဖြင့်သာ ခေါ်သည်
 
 ### POST `/admin/owners/:id/extend`
 
@@ -766,7 +780,7 @@ Admin က ရွေးထားသော စုစုပေါင်းလနှ
 
 - Owner ရဲ့ current expiry နဲ့ ယနေ့ထဲက ပိုနောက်ကျတဲ့အချိန်ကနေ payment ရဲ့ `durationMonths` အတိုင်း ဆက်တိုး (legacy payment ဆို plan monthly=1/yearly=12)။ `plan` = payment.plan; `planMonths` = ယခင် `planMonths + durationMonths` (စုစုပေါင်း)။
 - `pending` မဟုတ်တော့ရင် `409 PAYMENT_ALREADY_REVIEWED`။
-- Owner က history မှ ဖျက်ထားသော payment သည် admin list တွင် ဆက်ရှိပြီး `deletedByOwnerAt` (ISO timestamp) ပါလာမည်; admin audit record ကို မဖျက်ပါ။
+- Owner က history မှ ဖျက်ထားသော payment သည် admin list တွင် ဆက်ရှိပြီး `deletedByOwnerAt` (ISO timestamp) ပါလာမည်; admin audit record ကို မဖျက်ပါ။ Owner account ကို admin က delete လုပ်ထားရင်လည်း payment record ဆက်ရှိပြီး `owner: null` ဖြစ်သည်။
 
 ### POST `/admin/payments/:id/reject`
 

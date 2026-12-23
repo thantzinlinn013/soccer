@@ -14,7 +14,7 @@
     <title>ဘောလုံးကွင်း အချိန်ဇယား</title>
     <link rel="icon" type="image/png" href="/public/logo.png" />
     <link rel="apple-touch-icon" href="/public/logo.png" />
-    <link rel="stylesheet" href="/public/schedule.css" />
+    <link rel="stylesheet" href="/public/schedule.css?v=2" />
   </head>
   <body>
     <header class="topbar">
@@ -45,7 +45,13 @@
 
       <section class="panel">
         <div class="panel-head">
-          <h2 class="panel-title" data-i18n="schedule">အချိန်ဇယား</h2>
+          <div class="schedule-heading">
+            <h2 class="panel-title" data-i18n="schedule">အချိန်ဇယား</h2>
+            <div class="clock">
+              <span data-i18n="clockLabel">လက်ရှိအချိန်</span>
+              <strong id="now-time">--:--</strong>
+            </div>
+          </div>
           <div class="legend">
             <span class="legend-item"
               ><i class="dot free"></i
@@ -54,6 +60,10 @@
             <span class="legend-item"
               ><i class="dot busy"></i
               ><span data-i18n="busy">မအား</span></span
+            >
+            <span class="legend-item"
+              ><i class="dot now"></i
+              ><span data-i18n="now">ယခု</span></span
             >
             <span class="legend-item"
               ><i class="dot past"></i
@@ -85,6 +95,6 @@
       </p>
     </noscript>
 
-    <script src="/public/schedule.js" defer></script>
+    <script src="/public/schedule.js?v=2" defer></script>
   </body>
 </html>

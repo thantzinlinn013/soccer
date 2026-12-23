@@ -8,7 +8,7 @@
     <link rel="icon" type="image/png" href="/public/logo.png" />
     <link rel="apple-touch-icon" href="/public/logo.png" />
     <script src="/admin-assets/theme.js"></script>
-    <link rel="stylesheet" href="/admin-assets/admin.css?v=12" />
+    <link rel="stylesheet" href="/admin-assets/admin.css?v=13" />
   </head>
   <body>
     <main id="login-view" class="login-shell">
@@ -253,10 +253,36 @@
             <button id="edit-months-save" class="btn primary" type="submit">Save</button>
           </div>
         </form>
+        <div class="modal-divider"></div>
+        <div class="danger-zone">
+          <div>
+            <strong>Delete owner account</strong>
+            <p class="muted small-text">
+              For accounts that are no longer used. This permanently removes the
+              owner login, bookings, expenses, expense categories and settings.
+              Payment records stay in admin for audit.
+            </p>
+          </div>
+          <button id="delete-owner-start" class="btn danger" type="button">
+            Delete account…
+          </button>
+          <div id="delete-owner-confirm-box" class="danger-confirm" hidden>
+            <p id="delete-owner-confirm-text" class="small-text"></p>
+            <p id="delete-owner-error" class="error" role="alert" hidden></p>
+            <div class="modal-actions">
+              <button id="delete-owner-cancel" class="btn" type="button">
+                Keep account
+              </button>
+              <button id="delete-owner-confirm" class="btn danger" type="button">
+                Delete permanently
+              </button>
+            </div>
+          </div>
+        </div>
       </section>
     </div>
 
     <div id="toast" class="toast" role="status" hidden></div>
-    <script src="/admin-assets/admin.js?v=12" defer></script>
+    <script src="/admin-assets/admin.js?v=13" defer></script>
   </body>
 </html>

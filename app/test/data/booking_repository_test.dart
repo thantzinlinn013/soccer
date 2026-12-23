@@ -160,7 +160,11 @@ void main() {
     );
 
     expect(cancelled.status, BookingStatus.cancelled);
-    expect(cancelled.cancelledAt, isNotNull);
+    // Repository clock is Myanmar wall-clock; cancelledAt is stored as true UTC.
+    expect(
+      cancelled.cancelledAt,
+      _fixedNow.subtract(const Duration(hours: 6, minutes: 30)),
+    );
     expect(cancelled.depositRefunded, isTrue);
     expect(cancelled.completedAt, isNull);
   });

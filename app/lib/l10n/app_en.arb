@@ -16,6 +16,15 @@
   "upcoming": "Upcoming matches",
   "noMatches": "No matches yet",
   "free": "Free",
+  "now": "Now",
+  "currentTime": "Now {time}",
+  "@currentTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "teamName": "Team name",
   "phone": "Phone",
   "date": "Date",

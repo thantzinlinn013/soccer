@@ -8,7 +8,7 @@ import {
   type ExpenseTotals,
 } from '../models/expense';
 import { BookingModel, type Booking } from '../models/booking';
-import { autoCompleteExpiredBookings } from '../services/bookings';
+import { autoCompleteExpiredBookings, isReleasedCancellation } from '../services/bookings';
 import { isValidDate, isValidMonth, monthsOfYear, shiftMonth } from '../utils/time';
 import { parse } from '../utils/validation';
 
@@ -92,12 +92,16 @@ reportsRouter.use(requireAuth);
 reportsRouter.get('/daily', async (request, response) => {
   const ownerId = request.auth!.sub;
   const query = parse(dailySchema, request.query);
-  await autoCompleteExpiredBookings(new Date(), ownerId);
+  const now = new Date();
+  await autoCompleteExpiredBookings(now, ownerId);
 
   const [bookings, expenses] = await Promise.all([
     BookingModel.find({ ownerId, date: query.date }).sort({ startTime: 1 }).lean<Booking[]>(),
     ExpenseModel.find({ ownerId, date: query.date, deletedAt: null }).lean<Expense[]>(),
   ]);
+  const listedBookings = bookings.filter(
+    (booking) => !isReleasedCancellation(booking, now),
+  );
 
   const completed = bookings.filter((booking) => booking.status === 'completed');
   const income = bookings.reduce((sum, booking) => {
@@ -117,11 +121,13 @@ reportsRouter.get('/daily', async (request, response) => {
     date: query.date,
     completedCount: completed.length,
     bookedCount: bookings.filter((booking) => booking.status === 'booked').length,
-    cancelledCount: bookings.filter((booking) => booking.status === 'cancelled').length,
+    cancelledCount: listedBookings.filter(
+      (booking) => booking.status === 'cancelled',
+    ).length,
     income,
     expense,
     net: income - expense,
-    bookings: bookings.map((booking) => ({
+    bookings: listedBookings.map((booking) => ({
       _id: booking._id,
       teamName: booking.teamName,
       startTime: booking.startTime,

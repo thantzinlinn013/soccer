@@ -7,10 +7,18 @@ import '../../../domain/models/booking_status.dart';
 import 'status_chip.dart';
 
 class BookingTile extends StatelessWidget {
-  const BookingTile({super.key, required this.booking, required this.onTap});
+  const BookingTile({
+    super.key,
+    required this.booking,
+    required this.onTap,
+    this.isNow = false,
+  });
 
   final Booking booking;
   final VoidCallback onTap;
+
+  /// Highlights the card when the current time falls inside this match.
+  final bool isNow;
 
   @override
   Widget build(BuildContext context) {
@@ -26,6 +34,14 @@ class BookingTile extends StatelessWidget {
 
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
+      elevation: isNow ? 2 : null,
+      color: isNow ? scheme.tertiaryContainer : null,
+      shape: isNow
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: scheme.tertiary, width: 2),
+            )
+          : null,
       child: ListTile(
         onTap: onTap,
         isThreeLine: true,
@@ -47,7 +63,39 @@ class BookingTile extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(color: cancelled ? scheme.outline : null),
         ),
-        trailing: StatusChip(status: booking.status),
+        trailing: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            StatusChip(status: booking.status),
+            if (isNow) ...[const SizedBox(height: 4), const NowBadge()],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Small "Now" marker used on the card/slot containing the current time.
+class NowBadge extends StatelessWidget {
+  const NowBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: scheme.tertiary,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        context.l10n.now,
+        style: TextStyle(
+          color: scheme.onTertiary,
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }

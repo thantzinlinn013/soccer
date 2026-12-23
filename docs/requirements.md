@@ -1,6 +1,6 @@
 # Requirements — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** မူကြမ်း (Draft v1.1 — Phase 10 SaaS + Requirements ၄–၁၀)
+> **Status:** မူကြမ်း (Draft v1.2 — Phase 10 SaaS + Requirements ၄–၁၀ + latest ၁–၃)
 > **Last updated:** 2026-12-23
 
 ---
@@ -29,6 +29,9 @@
 - Owner က payment notice မတင်မီ လိုချင်သော လအရေအတွက် (custom months ၁–၁၂၀) ကို ကိုယ်တိုင်ရွေးနိုင်ပြီး ကျသင့်ငွေကို admin သတ်မှတ်ထားသော 1-month plan price × months ဖြင့် တွက်ပြမည်
 - ငွေတစ်ခါလွှဲလျှင် payment notice တစ်စောင်သာ ပို့နိုင်မည် — pending notice ရှိနေစဉ် နောက်တစ်စောင် မပို့နိုင်; admin approve/reject ပြီးမှ ထပ်ပို့နိုင်
 - Admin approve/reject ပြီးသော payment record ကို owner က app payment history မှ ဖျက်နိုင်မည် (owner list မှ ပျောက်; admin audit record ဆက်ရှိ)
+- App (owner) နှင့် customer public schedule တွင် လက်ရှိ Myanmar အချိန်ကို မြင်နိုင်ပြီး လက်ရှိအချိန်ကျရောက်နေသော slot/booking ကို သီးသန့်အရောင်ဖြင့် highlight ပြမည်
+- ပွဲအချိန်မရောက်မှီ cancel လုပ်သော ပွဲများကို နေ့စဉ် cancelled စာရင်း/count မှ မထည့်ဘဲ slot ပြန်လွတ်စေမည် (cancelled record ကို မဖျက်ဘဲ သိမ်းထား)
+- Admin က အသုံးမပြုတော့သော owner account ကို `Edit` modal မှ delete လုပ်နိုင်မည် (owner data ဖျက်; payment audit record ဆက်ရှိ; အကောင့်ပျက်သွားပြီး token/login မအလုပ်လုပ်)
 
 ---
 
@@ -59,10 +62,10 @@
 - Deposit ရှိတဲ့ booking ကို cancel လုပ်ရင်:
   - **အပြည့်အမ်း** သို့မဟုတ် **မအမ်း** ရွေးနိုင်ရမည်
   - တစ်စိတ်တစ်ပိုင်း ပြန်အမ်းခြင်းကို မပံ့ပိုးပါ
-- Booking အချိန်မရောက်သေးဘဲ cancel လုပ်ရင် slot ကို **လွတ်နေသည် / ပြန်ဘွတ်ကင်လုပ်နိုင်သည်** အဖြစ် ပြရမည်
-- Booking အချိန်ကျော်ပြီးမှ cancel လုပ်ရင် `cancelled` အဖြစ် ပြရမည်
-- Cancel လုပ်ထားတဲ့ booking က ပွဲအရေအတွက်မှာ **မပါရ**; ဒါပေမယ့် **မအမ်းသော deposit** ရှိရင် ဝင်ငွေ (home/day stats + daily/monthly/yearly reports) မှာ ထည့်တွက်ရမည်။ ပြန်အမ်းသော deposit က ဝင်ငွေမပါ
-- Cancel လုပ်ထားတာ မှတ်တမ်းအနေနဲ့ ကျန်နေရမည်
+- Booking အချိန်မရောက်သေးဘဲ cancel လုပ်ရင် slot ကို **လွတ်နေသည် / ပြန်ဘွတ်ကင်လုပ်နိုင်သည်** အဖြစ် ပြရမည်; အဆိုပါ advance cancellation ကို နေ့စဉ် cancelled စာရင်း/count ထဲ **မထည့်ရ**
+- Booking အချိန်ကျော်ပြီးမှ cancel လုပ်ရင် (cancel ချိန် ≥ ပွဲစတင်ချိန်) `cancelled` အဖြစ် နေ့စဉ် cancelled စာရင်း/count ထဲ ပြရမည်
+- Cancel လုပ်ထားတဲ့ booking က ပွဲအရေအတွက်မှာ **မပါရ**; ဒါပေမယ့် **မအမ်းသော deposit** ရှိရင် ဝင်ငွေ (home/day stats + daily/monthly/yearly reports) မှာ ထည့်တွက်ရမည်။ ပြန်အမ်းသော deposit က ဝင်ငွေမပါ (advance cancellation ဖြစ်လည်း မအမ်း deposit ဆက်တွက်)
+- Cancel လုပ်ထားတာ မှတ်တမ်းအနေနဲ့ ကျန်နေရမည် (record ဖျက်မပစ်)
 
 ### US-03 — ပွဲပြီးစီး မှတ်ချက် (Complete)
 
@@ -86,7 +89,8 @@
 - ထိုရက်အတွက် ပြရမည်:
   - ကန်ပြီး (completed) ပွဲအရေအတွက်
   - ကျန်ရှိ (booked) ပွဲအရေအတွက်
-  - ဖျက်သိမ်း (cancelled) စာရင်း (သီးသန့်)
+  - ဖျက်သိမ်း (cancelled) စာရင်း (သီးသန့်) — ပွဲအချိန်မရောက်မှီ cancel လုပ်ထားသော advance cancellation များ မပါ
+- လက်ရှိ Myanmar အချိန် (12-hour AM/PM) ကို day view/home တွင် ပြရမည်; လက်ရှိအချိန်ကျရောက်နေသော slot/booking ကို သီးသန့်အရောင်နှင့် `Now / ယခု` badge ဖြင့် highlight ပြရမည် (အချိန်ပြောင်းလဲမှုကို အလိုအလျောက် refresh ဖြစ်ရမည်)
 - ဝင်ငွေက completed ပွဲတွေရဲ့ ဈေးနှုန်းနှင့် cancelled ပွဲတွေရဲ့ မအမ်း deposit တွေကနေ တွက်မည်
 
 ### US-05 — ထွက်ငွေ မှတ်တမ်းတင်ခြင်း
@@ -176,6 +180,7 @@
 - Customer က booking create/edit/cancel လုပ်လို့ မရရမည်
 - အသင်းနာမည်၊ booking ဖုန်း၊ ဈေးနှုန်း၊ deposit၊ note နဲ့ report data လုံးဝ မပြရ
 - Page UI က မြန်မာ / English ရွေးနိုင်ရမည်
+- Page တွင် လက်ရှိ Myanmar အချိန် (12-hour AM/PM) ကို ပြရမည်; လက်ရှိအချိန်ကျရောက်နေသော slot ကို သီးသန့်အရောင်နှင့် `Now / ယခု` badge ဖြင့် highlight ပြရမည် (15 စက္ကန့်တစ်ခါ clock refresh; 60 စက္ကန့်တစ်ခါ data refresh)
 
 ### US-12 — Owner Account (Register / Login / Sign out)
 
@@ -250,6 +255,7 @@
 - `/admin` login (username/password — env `ADMIN_USERNAME`/`ADMIN_PASSWORD`); token ကို `sessionStorage` မှာ သိမ်း; sign out
 - Owners list + search (phone/owner/field/publicId) + filter status/access + paging; card မှာ plan/expiry/access/public link
 - Owner card: activate/suspend၊ configured plan များအတိုင်း extend (ဥပမာ +1 month/+3 months/+6 months/+1 year) သို့မဟုတ် custom months ထည့်၊ `Edit months…` ဖြင့် စုစုပေါင်းလ ပြန်ပြင်
+- Owner `Edit` modal အောက်တွင် **Delete account** — confirm နှစ်ဆင့်ပြီး `DELETE /admin/owners/:id`; owner + bookings/expenses/expense categories/settings ဖျက်; payment audit record များ ဆက်ရှိ (owner မရှိတော့သော record ကို `Deleted owner` + audit note ဖြင့်ပြ); ဖျက်ပြီးသား owner ရဲ့ login/old token/public link မအလုပ်လုပ်
 - Payments list (status filter + paging): approve (သက်တမ်းတိုး) / reject — review note ထည့်နိုင်; reviewed ကို repeat ရင် 409; card မှာ senderName (Transfer account name) နှင့် durationMonths ပြ; owner ဖျက်ထားသော record ကို audit အဖြစ် ဆက်ပြ (Deleted by owner marker)
 - Pricing & payment info edit: subscription plans (1/3/6/12 months preset + custom months + ဈေးနှုန်း; ရှိပြီးသား plan ကို `Edit` ဖြင့် လအရေအတွက်နှင့် ကျသင့်ငွေ ပြန်ပြင်နိုင်ပြီး ချက်ချင်း save)၊ KBZPay/WavePay/bank အချက်အလက်, instructions — /public/platform မှာ ချက်ချင်းထင်ဟပ်; custom months rate = 1-month plan price
 - Web panel light & dark mode toggle (login နှင့် app topbar); localStorage မှတ်ထား; first load တွင် system preference လိုက်
@@ -301,6 +307,9 @@
 | FR-38  | Monthly/yearly report shows only expense categories with expenses (hide zero categories) | Must |
 | FR-39  | Owner can edit account name and login phone after signing in | Must |
 | FR-40  | Admin owner card badge shows remaining months/days computed from expiry to today (Myanmar date, 30-day months); admin can edit months + expiry beside the badge and both stay in sync | Must |
+| FR-41  | App နှင့် public schedule တွင် လက်ရှိ Myanmar အချိန် (AM/PM) ပြပြီး လက်ရှိ slot/booking ကို highlight ပြ | Must |
+| FR-42  | ပွဲမစမီ cancel လုပ်သော ပွဲများကို နေ့စဉ် cancelled စာရင်း/count မှ မထည့်; slot ပြန်လွတ်/ပြန်ဘွတ်ကင်ရ; record မဖျက် | Must |
+| FR-43  | Admin က အသုံးမပြုတော့သော owner account ကို Edit modal မှ delete လုပ်နိုင် (data ဖျက်; payment audit ကျန်) | Must |
 
 ---
 
@@ -339,6 +348,9 @@
 | BR-35 | Owner account name/phone ကို `PATCH /account/me` ဖြင့် ပြင်နိုင်သည်; phone ကို normalize လုပ်ပြီး unique စစ် (`PHONE_TAKEN` 409); token `sub` မပြောင်းလို့ current session ဆက်ရ။ |
 | BR-36 | `planMonths` သည် သိမ်းထားသော စုစုပေါင်းခွင့်ပြုလ (cumulative); extend/approve တစ်ခါတိုင်း `planMonths = ယခင် planMonths + durationMonths`။ `publicOwner` တွင် expiry မှ ယနေ့ (Myanmar date UTC+6:30) အထိ ကျန်လ/ရက် `remainingMonths` / `remainingDays` / `remainingDaysTotal` ကို ၁ လ = ၃၀ ရက်ဖြင့် တွက်ပြီး ပြန်ပေးသည် (expired ဆိုရင် ၀)။ Admin badge သည် remaining ကို ပြပြီး expiry နှင့် အမြဲကိုက်ညီသည်; Admin `POST /admin/owners/:id/plan-months` ဖြင့် လ (1–120) နှင့် optional `planExpiresAt` ကို ပြန်ပြင်နိုင်သည်; admin UI တွင် လပြောင်းရင် expiry ကို ယနေ့ကနေ `durationDays(months)` ဖြင့် auto-sync၊ expiry ပြောင်းရင် လ/badge preview auto-sync; `planExpiresAt` မပါရင် server က expiry ကို `(new − old) × 30 ရက်` ချိန်ညှိ (expired owner ကို တိုးလျှင် ယနေ့ကနေ `durationDays(months)`); trial/custom ကို `custom-Nm`။ |
 | BR-37 | Plan catalog တွင် `durationMonths` 1–120 နှင့် `price` > 0 ဖြစ်ရမည်; duration ထပ်မရ (server `400 VALIDATION_ERROR`)။ Admin က existing plan ရဲ့ လနှင့် ကျသင့်ငွေကို `Edit` modal မှ ပြင်ပြီး `PUT /admin/platform-settings` ဖြင့် ချက်ချင်း save လုပ်သည်; 1-month plan price ပြောင်းရင် owner custom months rate ချက်ချင်းပြောင်းသည်။ |
+| BR-38 | Current-time highlight — `now` သည် Myanmar wall clock (UTC+6:30) ဖြင့် slot `[startTime, endTime)` အတွင်းရှိလျှင် အဲဒီ slot/booking ကို highlight ပြသည်; app ticker 10s, public page clock 15s (data 60s refresh); storage/API က `HH:mm` 24h, UI က 12h AM/PM။ |
+| BR-39 | Advance cancellation — `cancelledAt` (true UTC) သည် ပွဲ `date + startTime` (Myanmar wall clock) မတိုင်မီဖြစ်လျှင် slot release သာ; နေ့စဉ် cancelled count/list နှင့် day view cancelled tile မှ ဖယ်ပြီး slot ပြန်လွတ်စေသည်။ Late cancellation (cancel ချိန် ≥ start) က cancelled စာရင်း/count ထဲ ပါသည်။ Record ကို ဘယ်တော့မှ မဖျက်ပါ; မအမ်း deposit ဝင်ငွေ ဆက်တွက်သည်။ |
+| BR-40 | Admin owner delete — `DELETE /admin/owners/:id` သည် owner + tenant data (bookings, expenses, expense categories, settings) ကို hard delete လုပ်ပြီး payments ကို audit အတွက် ချန်ထားသည်; owner auth middleware က owner မရှိတော့လျှင် `401 UNAUTHORIZED` ပြန်; Edit modal မှ confirm နှစ်ဆင့်ဖြင့်သာ ဖျက်နိုင်သည်။ |
 | BR-26 | Public schedule link က owner ရဲ့ unique `publicId` (၁၀ လုံး hex) နဲ့ `/schedule/:publicId`; JSON `/api/v1/public/schedule/:publicId`။ |
 | BR-27 | Booking အချိန်မရောက်သေးဘဲ cancel လုပ်ထားတဲ့ record ကို day view မှာ free slot အဖြစ်ပြ (ပြန်ဘွတ်ကင်လုပ်နိုင်); အချိန်ကျော်သွားပြီးမှ cancel လုပ်ထားတာကို cancelled အဖြစ်ပြ။ Record ကို မဖျက်ဘဲ သိမ်းထား။ |
 | BR-28 | Past slot ကို အသစ်မှတ်တမ်းတင်ရင် "အချိန်ကျော်သွားပါပြီ" confirm ပြီးမှ `completed` / `cancelled` ၂ မျိုးသာ ခွင့်ပြု။ |
@@ -395,3 +407,14 @@
 | ၈a | **Owner custom payment months** — owner က ပေးချင်သော လအရေအတွက်ကို ရွေးနိုင်ရန်; ကျသင့်ငွေ = 1-month plan price × months | Billing plan chips တွင် Custom months chip; `customMonthsField` (၁–၁၂၀); `customMonthsBreakdown` ဖြင့် `months × monthlyPrice = total` ပြ; `POST /account/payments` က `plan: 'custom'` + `durationMonths` လက်ခံပြီး server က `custom-{N}m` + amount တွက် |
 | ၈b | **One notice per transfer** — pending notice ရှိနေစဉ် နောက်တစ်စောင် မပို့နိုင် | Server check + partial unique index `{ownerId}` where `status='pending'`; ထပ်တင်ရင် `409 PAYMENT_PENDING_EXISTS`; app က pending notice banner ပြပြီး form ပိတ်; admin approve/reject ပြီးနောက် refresh လုပ်မှ ထပ်ပို့နိုင် |
 | ၈c | **Owner deletes reviewed payment history** — admin စစ်ပြီးသား record ကို app history မှ ဖျက်နိုင်ရန်; admin audit မပျောက်ရ | `DELETE /account/payments/:id` (reviewed only; pending → `409 PAYMENT_REVIEW_PENDING`); `deletedByOwnerAt` soft delete; owner list/filter တွင် မပြ; admin payment card တွင် "Deleted by owner" marker ဖြင့် ဆက်ပြ |
+
+
+---
+
+## 9. Requirement အသစ်များ (1–3) — 2026-12-23
+
+| # | Requirement | အကောင်အထည်ဖော်မှု |
+| - | ----------- | ------------------- |
+| 1 | **Current-time display + ongoing highlight** — App နှင့် public schedule တွင် လက်ရှိ Myanmar အချိန်ကို ပြပြီး လက်ရှိအချိန်ကျရောက်နေသော booking/slot ကို အရောင်တစ်မျိုးဖြင့် ပြ | App: `DayViewScreen`/`HomeScreen` တွင် 10s ticker + `Now 7:30 AM` chip; `BookingTile`/free slot highlight + `Now` badge; `slot_schedule.dart` တွင် `isOngoingAt`/`isOngoingBooking`; ARB `now`/`currentTime` (my/en). Public: `index.html` clock, `schedule.css` `.is-now` + legend, `schedule.js` 15s clock + current slot highlight (my/en); `GET /public/schedule/:publicId` returns `nowTime`. |
+| 2 | **Advance cancellation not counted/listed** — လက်ရှိအချိန်မရောက်သေးခင် cancel သွားတဲ့ ပွဲများကို နေ့စဉ် cancelled စာရင်း/count ထဲ မပေါင်းရန်၊ ဘွတ်ကင်ပြန်တင်လို့ရအောင် လွတ်စေရန် | Server `isReleasedCancellation` (`cancelledAt` < scheduled start, Myanmar wall clock); `GET /reports/daily` filters `bookings` array + `cancelledCount` (income still includes retained deposit). App `DayStats.fromBookings(now:)`, `bookingAtSlot` hides released cancellations + slot rebookable; cancelled record retained (no delete). |
+| 3 | **Admin delete unused owner account** — Admin မှ `Edit` button/modal ကနေ delete လုပ်လို့ရအောင် | `DELETE /admin/owners/:id` hard-cascades bookings/expenses/expenseCategories/settings + owner; payments retained for audit (`owner: null`, admin card shows `Deleted owner` + audit note); owner auth rejects deleted owner (`401`); admin Edit modal danger zone with two-step confirm; assets `?v=13`. |

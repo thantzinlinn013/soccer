@@ -33,6 +33,12 @@ async function requireRole(
     if (payload.role !== role) {
       throw new ApiError(401, 'UNAUTHORIZED', 'Invalid token role');
     }
+    if (role === 'owner') {
+      const exists = await OwnerModel.exists({ _id: payload.sub });
+      if (!exists) {
+        throw new ApiError(401, 'UNAUTHORIZED', 'Account no longer exists');
+      }
+    }
     request.auth = payload;
     next();
   } catch (error) {

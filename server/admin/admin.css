@@ -513,6 +513,45 @@ legend {
   flex-wrap: wrap;
 }
 
+.modal-divider {
+  border-top: 1px solid var(--line);
+  margin: 2px 0;
+}
+
+.danger-zone {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--danger-line);
+  border-radius: 12px;
+  background: var(--red-50);
+}
+
+.danger-zone strong {
+  color: var(--red-600);
+}
+
+.danger-zone p {
+  margin: 4px 0 0;
+}
+
+.danger-confirm {
+  display: grid;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--danger-line);
+}
+
+.danger-confirm[hidden] {
+  display: none;
+}
+
+.danger-zone .btn.danger {
+  background: var(--red-600);
+  border-color: var(--red-600);
+  color: #fff;
+}
+
 .toast {
   position: fixed;
   left: 50%;

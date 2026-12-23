@@ -191,6 +191,18 @@ abstract class AppLocalizations {
   /// **'Free'**
   String get free;
 
+  /// No description provided for @now.
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get now;
+
+  /// No description provided for @currentTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Now {time}'**
+  String currentTime(String time);
+
   /// No description provided for @teamName.
   ///
   /// In en, this message translates to:

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,18 +26,32 @@ class DayViewScreen extends ConsumerStatefulWidget {
 }
 
 class _DayViewScreenState extends ConsumerState<DayViewScreen> {
+  DateTime _now = MmtTime.now();
+  Timer? _ticker;
+
   @override
   void initState() {
     super.initState();
     Future.microtask(
       () => ref.read(bookingRepositoryProvider).autoCompletePast(),
     );
+    _ticker = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (!mounted) return;
+      setState(() => _now = MmtTime.now());
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
   }
 
   @override
   void didUpdateWidget(covariant DayViewScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.date != widget.date) {
+      _now = MmtTime.now();
       Future.microtask(
         () => ref.read(bookingRepositoryProvider).autoCompletePast(),
       );
@@ -63,7 +79,7 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
   bool _isPastSlot(String slot) {
     final start = MmtTime.parseDateTime(widget.date, slot);
     if (start == null) return false;
-    return !MmtTime.now().isBefore(start);
+    return !_now.isBefore(start);
   }
 
   Future<void> _openNewBooking(String slot) async {
@@ -98,12 +114,14 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
   Widget build(BuildContext context) {
     final bookingsAsync = ref.watch(dayBookingsProvider(widget.date));
     final bookings = bookingsAsync.value ?? const <Booking>[];
-    final stats = DayStats.fromBookings(bookings);
+    final stats = DayStats.fromBookings(bookings, now: _now);
     final slots = MmtTime.hourlySlots();
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).languageCode;
     final readOnly = ref.watch(readOnlyProvider);
+    final currentTimeLabel = formatClockTime(MmtTime.timeString(_now));
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.daySchedule)),
@@ -142,6 +160,44 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
             ),
           ),
           Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: scheme.tertiaryContainer,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: scheme.tertiary,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      l10n.currentTime(currentTimeLabel),
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: scheme.onTertiaryContainer,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Align(
               alignment: Alignment.centerLeft,
@@ -169,11 +225,19 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
                     itemCount: slots.length,
                     itemBuilder: (context, index) {
                       final slot = slots[index];
-                      final booking = bookingAtSlot(bookings, slot);
+                      final slotEnd = MmtTime.addMinutes(slot, 60) ?? slot;
+                      final isNow = isOngoingAt(
+                        widget.date,
+                        slot,
+                        slotEnd,
+                        now: _now,
+                      );
+                      final booking = bookingAtSlot(bookings, slot, now: _now);
 
                       if (booking != null) {
                         return BookingTile(
                           booking: booking,
+                          isNow: isNow && !booking.isCancelled,
                           onTap: () =>
                               context.push('/bookings/${booking.id}/edit'),
                         );
@@ -181,9 +245,21 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
 
                       return Card(
                         margin: const EdgeInsets.only(bottom: 8),
-                        elevation: 0,
-                        color: theme.colorScheme.surfaceContainerHighest
-                            .withValues(alpha: 0.4),
+                        elevation: isNow ? 2 : 0,
+                        color: isNow
+                            ? scheme.tertiaryContainer
+                            : scheme.surfaceContainerHighest.withValues(
+                                alpha: 0.4,
+                              ),
+                        shape: isNow
+                            ? RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                side: BorderSide(
+                                  color: scheme.tertiary,
+                                  width: 2,
+                                ),
+                              )
+                            : null,
                         child: ListTile(
                           onTap: readOnly ? null : () => _openNewBooking(slot),
                           leading: SizedBox(
@@ -191,17 +267,35 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
                             child: Text(
                               formatClockTime(slot),
                               style: theme.textTheme.titleSmall?.copyWith(
-                                color: theme.colorScheme.outline,
+                                color: isNow
+                                    ? scheme.onTertiaryContainer
+                                    : scheme.outline,
+                                fontWeight: isNow ? FontWeight.w700 : null,
                               ),
                             ),
                           ),
-                          title: Text(
-                            l10n.free,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.outline,
-                            ),
+                          title: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  l10n.free,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: isNow
+                                        ? scheme.onTertiaryContainer
+                                        : scheme.outline,
+                                  ),
+                                ),
+                              ),
+                              if (isNow) ...[
+                                const SizedBox(width: 8),
+                                const NowBadge(),
+                              ],
+                            ],
                           ),
-                          trailing: const Icon(Icons.add_circle_outline),
+                          trailing: Icon(
+                            Icons.add_circle_outline,
+                            color: isNow ? scheme.tertiary : null,
+                          ),
                         ),
                       );
                     },
@@ -211,5 +305,4 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
       ),
     );
   }
-
 }

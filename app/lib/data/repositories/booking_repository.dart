@@ -164,7 +164,11 @@ class BookingRepository {
           : null,
       status: status,
       completedAt: status == BookingStatus.completed ? now : null,
-      cancelledAt: status == BookingStatus.cancelled ? now : null,
+      // cancelledAt is a true UTC instant on the server as well, so store it
+      // in UTC (the repository clock carries Myanmar wall-clock fields).
+      cancelledAt: status == BookingStatus.cancelled
+          ? now.subtract(MmtTime.offset)
+          : null,
       note: _nullIfBlank(input.note),
       createdAt: now,
       updatedAt: now,
@@ -255,7 +259,9 @@ class BookingRepository {
     final updated = current.copyWith(
       status: BookingStatus.cancelled,
       completedAt: null,
-      cancelledAt: now,
+      // True UTC instant (see createPastBooking) so app and server classify
+      // early vs late cancellations the same way.
+      cancelledAt: now.subtract(MmtTime.offset),
       depositRefunded: current.hasDeposit ? refundDeposit : null,
       updatedAt: now,
       syncStatus: 'pending',

@@ -1,7 +1,7 @@
 # Release Guide — Soccer Field Ledger
 
-> **Status:** Release candidate v0.7 — Phase 0–10 + Requirements ၄–၇ (custom expense categories, app light/dark mode, admin plan presets/custom months, booking default fee 15,000, payment senderName, admin dark mode); production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: real-device QA, Atlas backup/monitoring, legacy data decision
-> **Last updated:** 2026-12-21
+> **Status:** Release candidate v0.8 — Phase 0–10 + Requirements ၄–၁၀ + latest ၁–၃ (current-time highlight in app/public schedule, advance cancellation hidden from daily cancelled list/count + rebookable slot, admin delete unused owner account from Edit modal); production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: real-device QA, Atlas backup/monitoring, legacy data decision
+> **Last updated:** 2026-12-23
 >
 > **Related guides:** `docs/device-testing.md` (real Android device အဆင့်ဆင့် စမ်းသပ်ရန်) နှင့်
 > `docs/launch-operator-checklist.md` (Render/Atlas/admin password/legacy data လုပ်ငန်းစဉ်)။
@@ -22,6 +22,8 @@ Real device QA နဲ့ Atlas cluster ဖန်တီးခြင်းကိ�
 | Render config | Root Directory `server`, Runtime Docker, Health check `/api/v1/health` |
 | Render env (names only) | `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` |
 
+> Latest assets: admin `?v=13` (owner delete UI), public schedule `?v=2` (live Myanmar clock + current-slot highlight)။ Owner delete လုပ်ရင် owner + bookings/expenses/expenseCategories/settings ဖျက်ပြီး payments audit ဆက်ရှိသည်; old owner token `401 UNAUTHORIZED`။
+>
 > Render free plan သည် idle ပြီးနောက် ပထမ request မှာ ~၆၀–၇၀ စက္ကန့် cold start ရှိသည်။
 > Owner များ နေ့စဉ်သုံးမည်ဆိုလျှင် paid instance သို့ upgrade လုပ်ပါ။
 > `ADMIN_PASSWORD` ကို လုံခြုံသော password manager မှာသာ သိမ်းပြီး မျှဝေပြီးပါက rotate လုပ်ပါ။
@@ -96,10 +98,10 @@ flutter build apk --release \
 
 Output: `app/build/app/outputs/bundle/release/app-release.aab` နှင့်
 `app/build/app/outputs/flutter-apk/app-release.apk`။ နောက်ဆုံး build (`a762322`၊
-Requirements ၄–၁၀၊ Render dart-defines): AAB 65.6MB (`2542886d…afa5`) / APK 66.6MB
-(`9bcbd6e4…c781`, SHA-256)။ APK copy များ — `~/Desktop/SoccerFieldLedger-v1.0.0-release.apk`
+Requirements ၄–၁၀ + latest ၁–၃၊ Render dart-defines): AAB 65.6MB (`453ab6f4…6b74`) / APK 66.7MB
+(`2b07351c…a4fa`, SHA-256)။ APK copy များ — `~/Desktop/SoccerFieldLedger-v1.0.0-release.apk`
 နှင့် AAB `~/Desktop/SoccerFieldLedger-v1.0.0-release.aab`။ GitHub prerelease:
-`v1.0.0-rc9`။
+`v1.0.0-rc10`။
 
 လိုအပ်ချက်: Android SDK **cmdline-tools** (Flutter က AAB ထဲမှာ debug symbols
 ကျန်မကျန် စစ်ရန် `apkanalyzer` ကို ရှာသည်)။ မရှိလျှင် build ပြီးသော်လည်း
@@ -219,7 +221,7 @@ curl -sI "https://<host>/schedule/<publicId>" | head -n 1
 
 CI တွင် keystore မရှိသောကြောင့် AAB သည် debug-signed ဖြစ်သည် (config စစ်ရုံ)။
 GitHub remote (`thantzinlinn013/soccer`) သို့ push ပြီး CI run များကို စစ်နိုင်သည်။
-လက်ရှိ suite: **server 64 tests / 9 suites**၊ **app 157 tests** (2026-12-23)။
+လက်ရှိ suite: **server 67 tests / 9 suites**၊ **app 161 tests** (2026-12-23)။
 Latest verified CI commit `6813744` passed; နောက်ဆုံး commits (`2d408bf` privacy page, `96586da` 12-hour time, `6f8f5a0` logo + booking rules) ကို push ပြီးပါပြီ။
 
 ---
@@ -310,6 +312,16 @@ settings (my + en).
 
 ---
 
+### Latest changes — v1.0.0-rc10 (2026-12-23)
+
+- **လက်ရှိအချိန်နှင့် Now highlight** — App Day view/Home တွင် လက်ရှိ Myanmar အချိန် (12h AM/PM) chip ကို 10s တစ်ခါ refresh လုပ်ပြီး လက်ရှိအချိန်ကျရောက်နေသော booking/free slot ကို သီးသန့်အရောင်နှင့် `Now/ယခု` badge ဖြင့် highlight ပြသည်။ Public schedule တွင် live Myanmar clock (15s refresh), `is-now` highlight/legend နှင့် `nowTime` API field ပါသည် (`schedule.js?v=2`)။
+- **Advance cancellation** — ပွဲမစမီ cancel လုပ်သော ပွဲများကို နေ့စဉ် cancelled count/list နှင့် day stats မှ ဖယ်ပြီး slot ပြန်လွတ်/ပြန်ဘွတ်ကင်ရသည်; cancelled record ကို မဖျက်ဘဲ သိမ်းထားပြီး မအမ်း deposit ဝင်ငွေဆက်တွက်သည်။ Late cancellation (cancel ချိန် ≥ start) က cancelled စာရင်း/count ထဲ ဆက်ပါသည်။ App `cancelledAt` ကို true UTC အဖြစ် သိမ်းသည်။
+- **Admin owner delete** — Owner `Edit` modal အောက်က **Delete account…** → confirm နှစ်ဆင့်ဖြင့် `DELETE /admin/owners/:id`; owner + bookings/expenses/expenseCategories/settings ဖျက်ပြီး payments ကို audit အတွက် ချန်ထားသည် (admin payments တွင် `Deleted owner` + audit note)။ Old owner token `401 UNAUTHORIZED`, login/public link မအလုပ်လုပ်။ Admin assets `?v=13`။
+- Tests: server **67 pass / 9 suites**; Flutter **161 pass**; `flutter analyze`, server lint/typecheck clean။
+- Production deploy: commit `main` push → Render auto-deploy; `/api/v1/health`, admin `?v=13`, public `?v=2` စစ်ပြီး real device တွင် `docs/device-testing.md` §12 အဆင့်ဆင့်စမ်းရန်။
+
+---
+
 ## 9. Release Checklist
 
 | Item | Status |
@@ -319,12 +331,12 @@ settings (my + en).
 | iOS bundle id | ✅ (build အတွက် Xcode/CocoaPods/Apple account လိုအပ်) |
 | CI: server lint/typecheck/test/build + Docker build, app analyze/test/release APK | ✅ latest verified run passed |
 | Server deploy files | ✅ `Dockerfile`, `.dockerignore`, `.env.example` |
-| Full test suite | ✅ app **157** / server **64** (2026-12-23) |
+| Full test suite | ✅ app **161** / server **67** (2026-12-23) |
 | Production server deploy | ✅ Render `https://soccer-7do8.onrender.com` (`/api/v1/health` → db connected); `c2e74c7`+ expiry-matched admin badge live (Req ၄–၁၀; `publicOwner` returns `remainingMonths` / `remainingDays` / `remainingDaysTotal`; admin owner badge shows remaining months/days from expiry; Edit modal syncs months↔expiry with live preview; plan `Edit`/add modal auto-save; server rejects duplicate plan duration `400 VALIDATION_ERROR`; admin assets `?v=12`); production smoke PASS for account edit, conflict/validation, custom 5-month payment 200,000 MMK, pending guard 409, pending delete 409, monthly/yearly report shape; QA owners cleaned |
 | Admin panel + pricing/payment info | ✅ `/admin` live; plans editor + light/dark mode + senderName (Requirements ၄–၇) |
 | Public schedule per-owner HTTPS link | ✅ `/schedule/:publicId` live; verified slots/phone/refresh |
 | Privacy policy | ✅ `/privacy` live (my + en) |
-| Signed release build | ✅ AAB 65.6MB (`2542886dd084c1b2470dcd5f10ffbfdb03cd8c1419fc8951433731e144f5afa5`) / APK 66.6MB (`9bcbd6e494447697bb34829c5526f4ebf95f3bd7544364334ce43a3c0cf6c781`, SHA-256); signed with `~/soccer-release.jks`, Render dart-defines; APK copy at `~/Desktop/SoccerFieldLedger-v1.0.0-release.apk`; GitHub prerelease `v1.0.0-rc9` |
+| Signed release build | ✅ AAB 65.6MB (`453ab6f49607d8d493398d48547b994285023d343a5caa8b01484229cdff6b74`) / APK 66.7MB (`2b07351cecf4bde840ece19cdd85f8b76246a93eae76ebf2f75c8691eeada4fa`, SHA-256); signed with `~/soccer-release.jks`, Render dart-defines; APK copy at `~/Desktop/SoccerFieldLedger-v1.0.0-release.apk`; GitHub prerelease `v1.0.0-rc10` |
 | Emulator QA — owner flows | ✅ register/login/PIN/recovery/home/settings/public link/billing submit/history/sign-out/relogin/restart |
 | Emulator QA — admin flows | ✅ approve/reject (+409 repeat), extend, suspend/activate, read-only banner, app refresh |
 | Emulator QA — offline sync | ✅ airplane mode booking saved locally → reconnect auto sync → server verified, no duplicates |

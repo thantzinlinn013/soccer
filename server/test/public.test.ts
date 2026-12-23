@@ -36,6 +36,7 @@ describe('public schedule', () => {
       date: today,
       today,
       timezone: 'Asia/Yangon',
+      nowTime: expect.stringMatching(/^\d{2}:\d{2}$/),
       slotMinutes: 60,
       openTime: '06:00',
       closeTime: '23:00',
@@ -162,7 +163,8 @@ describe('public schedule', () => {
   it('serves the schedule and admin HTML pages', async () => {
     const schedule = await request(app).get(`/schedule/${owner.owner.publicId}`);
     expect(schedule.status).toBe(200);
-    expect(schedule.text).toContain('schedule.js');
+    expect(schedule.text).toContain('schedule.js?v=2');
+    expect(schedule.text).toContain('now-time');
 
     const admin = await request(app).get('/admin');
     expect(admin.status).toBe(200);

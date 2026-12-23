@@ -7,6 +7,9 @@
   --red-50: #fdecea;
   --amber-700: #9a6700;
   --amber-50: #fff4d6;
+  --now-600: #1d4ed8;
+  --now-50: #e8efff;
+  --now-line: #b8cdfb;
   --ink: #14251c;
   --muted: #5c6b62;
   --line: #dbe5de;
@@ -146,6 +149,25 @@ a {
   padding-top: 3px;
 }
 
+.schedule-heading {
+  display: grid;
+  gap: 3px;
+}
+
+.clock {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.clock strong {
+  color: var(--ink);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .dates {
   display: flex;
   gap: 10px;
@@ -228,6 +250,10 @@ a {
   background: var(--red-600);
 }
 
+.dot.now {
+  background: var(--now-600);
+}
+
 .dot.past {
   background: #98a49d;
 }
@@ -290,6 +316,21 @@ a {
 .slot.is-past .badge {
   background: #e4e9e5;
   color: #6f7d74;
+}
+
+.slot.is-now {
+  border: 2px solid var(--now-600);
+  background: var(--now-50);
+  box-shadow: 0 0 0 3px var(--now-line);
+}
+
+.slot.is-now .slot-time {
+  color: var(--now-600);
+}
+
+.slot.is-now .badge {
+  background: var(--now-600);
+  color: #fff;
 }
 
 .state {
@@ -405,6 +446,9 @@ a {
     --green-50: #123524;
     --red-50: #3a1d1a;
     --amber-50: #3a2f12;
+    --now-600: #7aa7ff;
+    --now-50: rgba(122, 167, 255, 0.14);
+    --now-line: rgba(122, 167, 255, 0.35);
   }
 
   body {

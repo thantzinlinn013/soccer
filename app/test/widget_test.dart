@@ -197,6 +197,29 @@ void main() {
     expect(find.textContaining('0 matches'), findsNWidgets(12));
   });
 
+  testWidgets('booking tile shows the now badge when it is ongoing', (
+    tester,
+  ) async {
+    final booking = Booking(
+      id: 'now-1',
+      teamName: 'Now FC',
+      date: '2026-12-22',
+      startTime: '19:00',
+      durationMinutes: 60,
+      endTime: '20:00',
+      price: 30000,
+      status: BookingStatus.booked,
+      createdAt: DateTime.utc(2026, 12, 14),
+      updatedAt: DateTime.utc(2026, 12, 14),
+    );
+
+    await tester.pumpWidget(
+      _wrap('en', BookingTile(booking: booking, isNow: true, onTap: () {})),
+    );
+
+    expect(find.text(_en.now), findsOneWidget);
+  });
+
   testWidgets('booking tile survives large text on a narrow screen', (
     tester,
   ) async {

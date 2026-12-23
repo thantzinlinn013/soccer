@@ -1,7 +1,12 @@
 import type { Express } from 'express';
 import request from 'supertest';
 import { createApp } from '../src/app';
+import { BookingModel } from '../src/models/booking';
+import { ExpenseModel } from '../src/models/expense';
+import { ExpenseCategoryModel } from '../src/models/expenseCategory';
 import { OwnerModel, remainingPlanDuration } from '../src/models/owner';
+import { PaymentModel } from '../src/models/payment';
+import { SettingsModel } from '../src/models/settings';
 import {
   closeTestDb,
   connectTestDb,
@@ -687,6 +692,100 @@ describe('platform admin', () => {
     expect(new Date(manual.body.owner.planExpiresAt).getTime() - expiry).toBe(
       60 * 24 * 60 * 60 * 1000,
     );
+  });
+
+  it('deletes an unused owner account with tenant data while keeping payment audit', async () => {
+    const owner = await provisionOwner(app);
+    const admin = await adminToken();
+
+    const booking = await request(app)
+      .post('/api/v1/bookings')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({
+        teamName: 'Soon Gone FC',
+        date: '2030-08-10',
+        startTime: '19:00',
+        durationMinutes: 60,
+        price: 30000,
+      });
+    expect(booking.status).toBe(201);
+    const expense = await request(app)
+      .post('/api/v1/expenses')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ date: '2030-08-10', category: 'water', amount: 5000 });
+    expect(expense.status).toBe(201);
+    await ExpenseCategoryModel.create({
+      _id: '11111111-1111-4111-8111-111111111111',
+      ownerId: owner.owner.id,
+      name: 'Ground care',
+    });
+
+    await request(app)
+      .put('/api/v1/admin/platform-settings')
+      .set('Authorization', `Bearer ${admin}`)
+      .send({ monthlyPrice: 30000, yearlyPrice: 300000 });
+    const payment = await request(app)
+      .post('/api/v1/account/payments')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({
+        plan: 'monthly',
+        method: 'kbzpay',
+        senderPhone: '09123456789',
+        senderName: 'Owner Name',
+      });
+    expect(payment.status).toBe(201);
+
+    const forbidden = await request(app)
+      .delete(`/api/v1/admin/owners/${owner.owner.id}`)
+      .set('Authorization', `Bearer ${owner.token}`);
+    expect(forbidden.status).toBe(401);
+
+    const removed = await request(app)
+      .delete(`/api/v1/admin/owners/${owner.owner.id}`)
+      .set('Authorization', `Bearer ${admin}`);
+    expect(removed.status).toBe(200);
+    expect(removed.body).toEqual({
+      ok: true,
+      deletedOwnerId: owner.owner.id,
+    });
+
+    expect(await OwnerModel.findById(owner.owner.id)).toBeNull();
+    expect(await SettingsModel.findById(owner.owner.id)).toBeNull();
+    expect(await BookingModel.countDocuments({ ownerId: owner.owner.id })).toBe(0);
+    expect(await ExpenseModel.countDocuments({ ownerId: owner.owner.id })).toBe(0);
+    expect(
+      await ExpenseCategoryModel.countDocuments({ ownerId: owner.owner.id }),
+    ).toBe(0);
+
+    // Payment records remain for audit, with owner now removed.
+    expect(await PaymentModel.countDocuments({ ownerId: owner.owner.id })).toBe(1);
+    const audit = await request(app)
+      .get('/api/v1/admin/payments')
+      .set('Authorization', `Bearer ${admin}`);
+    const auditItem = audit.body.items.find(
+      (item: { id: string }) => item.id === payment.body.payment.id,
+    );
+    expect(auditItem.owner).toBeNull();
+    expect(auditItem.senderName).toBe('Owner Name');
+
+    // Deleted owner can no longer log in or use an old token; public link is gone.
+    const login = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ phone: owner.phone, password: owner.password });
+    expect(login.status).toBe(401);
+    const oldToken = await request(app)
+      .get('/api/v1/bookings')
+      .set('Authorization', `Bearer ${owner.token}`);
+    expect(oldToken.status).toBe(401);
+    const publicLink = await request(app).get(
+      `/api/v1/public/schedule/${owner.owner.publicId}`,
+    );
+    expect(publicLink.status).toBe(404);
+
+    const again = await request(app)
+      .delete(`/api/v1/admin/owners/${owner.owner.id}`)
+      .set('Authorization', `Bearer ${admin}`);
+    expect(again.status).toBe(404);
   });
 
   it('logs out an admin token', async () => {

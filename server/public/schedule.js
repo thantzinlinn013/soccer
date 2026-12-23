@@ -17,6 +17,10 @@
       schedule: 'အချိန်ဇယား',
       available: 'အား',
       busy: 'မအား',
+      now: 'ယခု',
+      nowFree: 'ယခု · အား',
+      nowBusy: 'ယခု · မအား',
+      clockLabel: 'လက်ရှိအချိန်',
       past: 'ကုန်ဆုံး',
       callLabel: 'ဖုန်းဆက်ပြီး အချိန်ယူရန်',
       callNow: 'ဖုန်းဆက်မည်',
@@ -44,6 +48,10 @@
       schedule: 'Schedule',
       available: 'Free',
       busy: 'Booked',
+      now: 'Now',
+      nowFree: 'Now · Free',
+      nowBusy: 'Now · Booked',
+      clockLabel: 'Current time',
       past: 'Past',
       callLabel: 'Call the owner to book',
       callNow: 'Call now',
@@ -68,17 +76,30 @@
   var lastData = null;
   var selectedDate = null;
   var timer = null;
+  var currentClock = null;
 
   var nodes = {
     lang: document.getElementById('lang'),
     dates: document.getElementById('dates'),
     slots: document.getElementById('slots'),
+    nowTime: document.getElementById('now-time'),
     phone: document.getElementById('phone'),
     call: document.getElementById('call'),
   };
 
   function t(key) {
     return COPY[lang][key];
+  }
+
+  // Myanmar wall clock (UTC+6:30), independent of the visitor's timezone.
+  function myanmarWallClock() {
+    var shifted = new Date(Date.now() + (6 * 60 + 30) * 60000);
+    var date = shifted.toISOString().slice(0, 10);
+    var time =
+      String(shifted.getUTCHours()).padStart(2, '0') +
+      ':' +
+      String(shifted.getUTCMinutes()).padStart(2, '0');
+    return { date: date, time: time };
   }
 
   // API times stay on the 24-hour clock; the page shows 12-hour AM/PM.
@@ -182,9 +203,15 @@
 
     data.slots.forEach(function (slot) {
       var row = document.createElement('div');
+      var clock = currentClock || myanmarWallClock();
+      var isCurrent =
+        data.date === clock.date &&
+        clock.time >= slot.startTime &&
+        clock.time < slot.endTime;
       row.className =
         'slot ' +
-        (slot.past ? 'is-past' : slot.available ? 'is-free' : 'is-busy');
+        (slot.past ? 'is-past' : slot.available ? 'is-free' : 'is-busy') +
+        (isCurrent ? ' is-now' : '');
 
       var time = document.createElement('span');
       time.className = 'slot-time';
@@ -193,11 +220,15 @@
 
       var badge = document.createElement('span');
       badge.className = 'badge';
-      badge.textContent = slot.past
-        ? t('past')
-        : slot.available
-          ? t('available')
-          : t('busy');
+      badge.textContent = isCurrent
+        ? slot.available
+          ? t('nowFree')
+          : t('nowBusy')
+        : slot.past
+          ? t('past')
+          : slot.available
+            ? t('available')
+            : t('busy');
 
       row.appendChild(time);
       row.appendChild(badge);
@@ -232,6 +263,14 @@
     }, REFRESH_MS);
   }
 
+  function refreshClock() {
+    currentClock = myanmarWallClock();
+    if (nodes.nowTime) {
+      nodes.nowTime.textContent = formatTime(currentClock.time);
+    }
+    if (lastData) renderSlots(lastData);
+  }
+
   async function load(date) {
     if (!API) {
       stateMessage(t('error'), false);
@@ -247,6 +286,10 @@
       var data = await response.json();
       lastData = data;
       selectedDate = data.date;
+      currentClock = myanmarWallClock();
+      if (nodes.nowTime) {
+        nodes.nowTime.textContent = formatTime(currentClock.time);
+      }
       renderDates();
       renderSlots(data);
       renderPhone();
@@ -274,5 +317,7 @@
   });
 
   applyStaticText();
+  refreshClock();
+  window.setInterval(refreshClock, 15000);
   load(null);
 })();

@@ -2,7 +2,7 @@
 
 > **အတွက်:** Android ဖုန်းတစ်လုံးမှာ signed release APK ကို install လုပ်ပြီး
 > app + admin panel + public schedule ကို စမ်းသုံးသူများအတွက် အဆင့်ဆင့်လမ်းညွှန်။
-> **Last updated:** 2026-12-21
+> **Last updated:** 2026-12-23
 > **App version:** `1.0.0 (build 1)` · **Server:** `https://soccer-7do8.onrender.com`
 
 > **မလုပ်ရ:** `ADMIN_PASSWORD`, owner password, PIN, recovery code, `server/.env`,
@@ -251,6 +251,10 @@
 | 14 | Admin — suspend → read-only → activate | ☐ | |
 | 15 | Airplane mode booking → reconnect auto sync | ☐ | |
 | 16 | Sign out → login → PIN setup → data restore | ☐ | |
+| 17 | Current time + ongoing highlight (app + public) | ☐ | |
+| 18 | Advance cancel hidden from daily cancelled list/count; slot rebookable | ☐ | |
+| 19 | Late cancel appears as cancelled | ☐ | |
+| 20 | Admin delete unused owner from Edit modal + audit payment retained | ☐ | |
 
 
 ---
@@ -320,3 +324,41 @@
 3. Admin owner card → active/month badge ဘေးက `Edit` → modal တွင် လက်ရှိကျန်လ prefill ဖြစ်ပြီး badge preview ပြလား? လ 3 ထည့်ပါ → expiry field က ယနေ့ကနေ ၉၀ ရက်အလိုလိုပြောင်းလား? Save → expiry နှင့် badge `3 months` ကိုက်ညီလား?
 4. `Edit` → expiry ကို ကိုယ်တိုင်ရွေးပါ → months field နှင့် badge preview update ဖြစ်လား? Save → badge နှင့် expiry ကိုက်ညီလား?
 5. လ 0 သို့မဟုတ် 121 ထည့်ပါ → error ပြပြီး မပြောင်းလဲဘူးလား?
+
+
+---
+
+## 12. Current-time highlight, advance cancellation, admin delete owner (2026-12-23 အသစ်)
+
+### 12.1 Current time + ongoing highlight (App + Public schedule)
+1. App **Bookings → Day view** ဖွင့်ပါ → summary အပေါ်တွင် `ယခု / Now` + လက်ရှိ Myanmar အချိန် (12h AM/PM) ပြလား?
+   မိနစ်ပြောင်းလဲမှုကို 10 စက္ကန့်အတွင်း အလိုလို update ဖြစ်လား?
+2. လက်ရှိအချိန်ကျရောက်နေသော slot (ဥပမာ 7:30 AM ဆိုရင် 7:00 AM–8:00 AM) ကို သီးသန့်အရောင် border/background
+   နှင့် `Now / ယခု` badge ဖြင့် highlight ပြလား? (booking ရှိရင် card, မရှိရင် free slot)
+3. Home screen တွင် ဒီနေ့ရက်စွဲဘေးမှာ လက်ရှိအချိန် ပြပြီး လက်ရှိကန်နေသော booking ကို highlight ပြလား?
+4. Public schedule page ကို browser မှာဖွင့်ပါ → schedule header တွင် **Current time / လက်ရှိအချိန်** (AM/PM) ပြလား?
+   လက်ရှိ slot က အပြာရောင် highlight + `Now · Free/Booked` (`ယခု · အား/မအား`) badge ပြလား?
+   Legend တွင် `Now / ယခု` dot ပါလား? 15 စက္ကန့်တစ်ခါ clock update ဖြစ်လား?
+5. Public page ကို Hard refresh (`Ctrl/Cmd+Shift+R`) လုပ်ပြီး assets အသစ် (`schedule.js?v=2`) load ဖြစ်ကြောင်း စစ်ပါ။
+
+### 12.2 Advance cancellation vs late cancellation
+1. မနက်ဖြန် (သို့ နောက်ရက်) 7:00 PM slot ကို booking တင်ပါ → ချက်ချင်း **Cancel** လုပ်ပါ (deposit မအမ်း/အမ်းရွေး)။
+2. Day view မှာ အဲဒီ slot က **free** ပြပြီး `Now`/cancelled tile မပေါ်ဘဲ ပြန်ဘွတ်ကင်တင်လို့ရလား?
+   Day summary ၏ cancelled count မတိုးလား?
+3. အဲဒီ slot ကို team အသစ်နဲ့ ပြန်ဘွတ်ကင်တင်ပါ → slot တွင် team အသစ်သာ ပြလား?
+   (record မဖျက်ခံရ — server DB/log မှာ cancelled record ကျန်သေးသည်; public page မှာ slot booked ပြ)
+4. အတိတ်ရက် (သို့) လက်ရှိအချိန်ကျော်ပြီးသား slot ကို cancel (late cancellation) လုပ်ပါ →
+   day view cancelled tile + cancelled count/list ထဲ ပါလား? Daily report API (`/reports/daily`) တွင်လည်း cancelledCount/bookings ထဲ ပါလား?
+5. Advance-cancelled booking တွင် deposit မအမ်းထားရင် home/day stats ဝင်ငွေထဲ deposit ဆက်ပါလား?
+   ပြန်အမ်းထားရင် မပါဘူးလား?
+
+### 12.3 Admin delete unused owner account
+> ⚠️ ဒီစမ်းသပ်မှုက data ကို အပြီးဖျက်မည်။ **စမ်းသပ်အကောင့်အသစ်** နဲ့သာ စမ်းပါ။
+1. စမ်းသပ်အကောင့်အသစ် register → booking/expense/custom category တစ်ခုစီထည့် → payment notice တစ်စောင်တင် → admin က Reject/Approve လုပ်ထားပါ။
+2. Admin → Owners → အဲဒီအကောင့်၏ **Edit** → modal အောက်က **Delete account…** → confirm နှစ်ဆင့်
+   (`Keep account` / `Delete permanently`) ပြလား? `Delete permanently` နှိပ်ပြီး success toast + list မှ ပျောက်လား?
+3. Admin → Payments → အဲဒီ payment record က ဆက်ရှိပြီး owner နေရာတွင် **Deleted owner** + audit note ပြလား?
+4. ဖုန်းထဲက app မှာ အဲဒီအကောင့် token နဲ့ sync/write လုပ်ကြည့်ပါ → `401 UNAUTHORIZED` / sign-in လိုအပ်ကြောင်း ပြလား?
+   Sign out → အဲဒီဖုန်း/စကားဝှက်နဲ့ login ပြန်ဝင်လို့ မရဘူးလား?
+5. အဲဒီအကောင့်ရဲ့ public schedule link ကို browser မှာဖွင့်ပါ → invalid/404 ဖြစ်လား?
+6. Admin က ဖျက်ထားတဲ့ owner id ကို ထပ်ဖျက်ရင် 404 error ပြလား?

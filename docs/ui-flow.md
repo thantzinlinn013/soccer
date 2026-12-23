@@ -1,9 +1,9 @@
 # UI Flow — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** မူကြမ်း (Draft v0.4 — Phase 10 SaaS flows)
+> **Status:** မူကြမ်း (Draft v0.5 — Phase 10 SaaS flows + current-time/advance-cancel/admin-delete)
 > **Platform:** Flutter (Android / iOS) + Public web page + Admin web panel
 > **Language:** မြန်မာ / English (admin panel = English)
-> **Last updated:** 2026-12-20
+> **Last updated:** 2026-12-23
 
 ---
 
@@ -141,10 +141,11 @@ Confirm dialog
   ▼
 Cancel အတည်ပြု
   ▼
-status = cancelled (မှတ်တမ်း မဖျက်)
-  ├── ပွဲအချိန် မရောက်သေးရင် day view slot = free (ပြန်ဘွတ်ကင်လုပ်နိုင်)
-  ├── ပွဲအချိန် ကျော်ပြီးမှ cancel ရင် cancelled tile
-  └── deposit မအမ်းရင် ဝင်ငွေထဲ ထည့်တွက်; ပြန်အမ်းရင် မပါ
+status = cancelled (မှတ်တမ်း မဖျက်; cancelledAt = true UTC instant)
+  ├── ပွဲအချိန် မရောက်သေးမှီ cancel (advance cancellation) ရင် day view slot = free (ပြန်ဘွတ်ကင်လုပ်နိုင်)
+  │     └── နေ့စဉ် cancelled စာရင်း/count ထဲ မထည့် (record DB ထဲ ကျန်)
+  ├── ပွဲအချိန် ကျော်ပြီးမှ cancel (cancel ချိန် ≥ start) ရင် cancelled tile + count/list ထဲ ပါ
+  └── deposit မအမ်းရင် ဝင်ငွေထဲ ထည့်တွက် (advance ဖြစ်လည်း ဆက်တွက်); ပြန်အမ်းရင် မပါ
 ```
 
 > No-show လည်း ဒီ flow အတိုင်း cancel လုပ်။
@@ -171,14 +172,20 @@ Report မှာ ဝင်ငွေ စတင် ပါ
 Bookings tab
   ▼
 Date picker (default ဒီနေ့)
+  ├── လက်ရှိ Myanmar အချိန် chip (`ယခု 7:30 AM` / `Now 7:30 AM`, 10s တစ်ခါ auto refresh)
   ▼
 အချိန်ဇယား (slot အလိုက်)
   ├── completed — အစိမ်း
   ├── booked — အပြာ
-  └── cancelled — မီးခိုး (သီးသန့် section)
+  ├── cancelled — မီးခိုး (သီးသန့် section; advance-cancelled မပါ)
+  ├── လက်ရှိအချိန်ကျရောက်နေသော booking/free slot — သီးသန့် highlight + `Now / ယခု` badge
+  │     (ဥပမာ 7:30 AM ဆိုရင် 7:00 AM–8:00 AM slot/card)
+  └── advance-cancelled slot — free slot အဖြစ်ပြ၊ tap → ပြန်ဘွတ်ကင်တင်နိုင်
   ▼
 Header summary: ကန်ပြီး X ပွဲ / ကျန် Y ပွဲ / ဝင်ငွေ Z ကျပ်
 ```
+
+> Home screen တွင်လည်း ဒီနေ့ ရက်စွဲဘေးမှာ လက်ရှိအချိန်ကို ပြပြီး လက်ရှိကန်နေသော booking card ကို highlight သည်။
 
 ### 3.7 လစဉ် / နှစ်စဉ် Report
 
@@ -276,7 +283,8 @@ Owner ဖုန်းနံပါတ် + "ဖုန်းဆက်မည်" (t
 | အချက် | သတ်မှတ်ချက် |
 | ----- | ----------- |
 | Auth | မလို — register/login/PIN မရှိ |
-| ပြသည် | date, slot start/end, အား/မအား/ကုန်ဆုံး, owner phone |
+| ပြသည် | date, slot start/end, အား/မအား/ကုန်ဆုံး, owner phone, လက်ရှိ Myanmar အချိန် (12h AM/PM) |
+| Now highlight | လက်ရှိအချိန် slot `[startTime, endTime)` အတွင်းရှိလျှင် အပြာရောင် border/background + `Now · Free/Booked` (`ယခု · အား/မအား`) badge; legend တွင် `Now / ယခု` dot; clock 15s တစ်ခါ refresh |
 | မပြပါ | အသင်းနာမည်, booking ဖုန်း, ဈေးနှုန်း, deposit, note, report |
 | ရက် | ဒီနေ့ + နောက် ၇ ရက် (၈ ရက်) |
 | အား/မအား | `booked`/`completed` = မအား၊ `cancelled` = အား၊ အချိန်ကုန်/အတိတ်ရက် = ကုန်ဆုံး |
@@ -374,10 +382,11 @@ Tabs:
   │     card: owner/field/phone/plan duration/expiry/access/public link
   │     badge: remaining months/days from today to expiry (Myanmar date, 30-day months; e.g. Dec 23, 2026 → May 22, 2027 = 5 months; leftover days show as `X months Y days`); extend response updates badge + expiry immediately
   │     `Edit` beside month badge → modal (Months from today 1–120 + expiry datetime; changing months auto-sets expiry = today + durationDays(months); editing expiry auto-updates months + live badge preview; `Recalculate expiry from today` button; Save sends both and updates card immediately)
+  │     modal အောက်က Danger zone: `Delete account…` → confirm နှစ်ဆင့် (`Keep account` / `Delete permanently`) → DELETE /admin/owners/:id → owner + bookings/expenses/categories/settings ဖျက်; payments audit ကျန်; card/list refresh
   │     actions: Suspend / Activate, configured plan extend buttons (+1 month / +3 months / …) + Custom months…
   ├── Payments
   │     filter (pending default / all / approved / rejected) + paging
-  │     card: owner, plan duration, amount, method, Transfer account name (senderName), sender phone, reference, note, createdAt
+  │     card: owner (ဖျက်ထားသော owner ဆို `Deleted owner`), plan duration, amount, method, Transfer account name (senderName), sender phone, reference, note, createdAt
   │     actions: Approve (extends by payment duration) / Reject — optional reviewNote
   └── Pricing & payment info
         Plan catalog editor: preset buttons 1 / 3 / 6 / 12 months + Custom months; rows show duration (months) + price (MMK) + Edit + Remove
@@ -393,6 +402,8 @@ Sign out → POST /admin/logout → token revoke + sessionStorage clear
 - CDN မသုံး — `/admin-assets/admin.css` + `/admin-assets/admin.js` (CSP-safe)။
 - Dark mode က CSS variables (`[data-theme="dark"]`) + `color-scheme` ဖြင့် login, cards, forms, badges, toast အားလုံး လိုက်ပြောင်း; accent button text contrast ကို dark အတွက် သီးသန့် သတ်မှတ်။
 - Reviewed payment ကို ထပ် approve/reject လုပ်ရင် "already reviewed" error ပြ။
+- Owner account ဖျက်ထားသော payment ကို approve/reject မပြတော့ဘဲ "Owner account was deleted; this payment record is kept for audit." note ပြသည်။
+- Admin assets cache version: `?v=13` (owner delete UI); public schedule assets `?v=2` (current-time highlight)။
 
 ---
 
@@ -414,6 +425,9 @@ Sign out → POST /admin/logout → token revoke + sessionStorage clear
 | Offline မှာ complete | Local မှာ complete၊ နောက် sync |
 | Deposit > price | Error ပြ |
 | Cancel ပြီး report | ချက်ချင်း update |
+| Advance cancellation | ပွဲမစမီ cancel ရင် slot free/ပြန်ဘွတ်ကင်; cancelled list/count မပါ; record ကျန် |
+| Current time | App/public clock ticker; လက်ရှိ slot/booking highlight (`Now / ယခု`) |
+| Deleted owner payment | Admin payments တွင် `Deleted owner` + audit note; payment record မပျက် |
 
 ---
 

@@ -1,5 +1,5 @@
 import { BookingModel, type Booking, type BookingStatus } from '../models/booking';
-import { myanmarNow } from '../utils/time';
+import { MYANMAR_OFFSET_MS, myanmarNow } from '../utils/time';
 
 /** Marks past `booked` matches as completed (Myanmar wall clock). */
 export async function autoCompleteExpiredBookings(
@@ -35,6 +35,30 @@ export async function autoCompleteExpiredBookings(
   );
 
   return result.modifiedCount;
+}
+
+/**
+ * A match cancelled before its scheduled start time was only a slot release.
+ * It is excluded from the day's cancelled count/list (and the slot remains
+ * free to rebook), but the cancelled record itself is never deleted. A late
+ * cancellation (at/after the start time) stays in the cancelled list/count.
+ */
+export function isReleasedCancellation(
+  booking: Pick<Booking, 'status' | 'date' | 'startTime' | 'cancelledAt'>,
+  now = new Date(),
+): boolean {
+  if (booking.status !== 'cancelled') return false;
+  let cancelledAt = booking.cancelledAt ?? now;
+  // Local app timestamps may be queued offline as Myanmar wall-clock fields
+  // marked UTC (up to +6:30 ahead of the real instant); normalize those.
+  if (cancelledAt.getTime() > now.getTime() + 5 * 60 * 1000) {
+    cancelledAt = new Date(cancelledAt.getTime() - MYANMAR_OFFSET_MS);
+  }
+  const cancelled = myanmarNow(cancelledAt);
+  return (
+    cancelled.date < booking.date ||
+    (cancelled.date === booking.date && cancelled.time < booking.startTime)
+  );
 }
 
 export interface Slot {

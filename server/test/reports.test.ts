@@ -60,7 +60,7 @@ describe('reports API', () => {
     return auth(request(app).post('/api/v1/expenses')).send(options);
   }
 
-  it('reports a day with all three statuses', async () => {
+  it('reports a day and excludes advance cancellations from the cancelled list', async () => {
     const completed = await createBooking({
       date: '2031-03-10',
       startTime: '19:00',
@@ -108,16 +108,15 @@ describe('reports API', () => {
       date: '2031-03-10',
       completedCount: 1,
       bookedCount: 1,
-      cancelledCount: 1,
+      cancelledCount: 0,
       income: 30000,
       expense: 12000,
       net: 18000,
     });
-    expect(report.body.bookings).toHaveLength(3);
+    expect(report.body.bookings).toHaveLength(2);
     expect(report.body.bookings.map((item: { startTime: string }) => item.startTime)).toEqual([
       '19:00',
       '20:00',
-      '21:00',
     ]);
   });
 
@@ -288,9 +287,10 @@ describe('reports API', () => {
     expect(daily.status).toBe(200);
     expect(daily.body).toMatchObject({
       completedCount: 1,
-      cancelledCount: 3,
+      cancelledCount: 0,
       income: 40000,
     });
+    expect(daily.body.bookings).toHaveLength(1);
 
     const monthly = await auth(
       request(app).get('/api/v1/reports/monthly').query({ month: '2031-05' }),
@@ -305,6 +305,66 @@ describe('reports API', () => {
     expect(yearly.body).toMatchObject({ matchCount: 1, income: 40000 });
     const may = yearly.body.months.find((month: { month: string }) => month.month === '2031-05');
     expect(may).toMatchObject({ matchCount: 1, income: 40000 });
+  });
+
+  it('counts a cancellation made at/after the match start in the daily cancelled list', async () => {
+    const created = await createBooking({
+      date: '2020-03-10',
+      startTime: '19:00',
+      price: 30000,
+    });
+    expect(created.status).toBe(201);
+    await cancel(created.body._id);
+
+    const report = await auth(
+      request(app).get('/api/v1/reports/daily').query({ date: '2020-03-10' }),
+    );
+    expect(report.status).toBe(200);
+    expect(report.body).toMatchObject({
+      completedCount: 0,
+      bookedCount: 0,
+      cancelledCount: 1,
+    });
+    expect(report.body.bookings).toHaveLength(1);
+    expect(report.body.bookings[0]).toMatchObject({
+      _id: created.body._id,
+      status: 'cancelled',
+    });
+
+    // Cancellation history is retained, never deleted.
+    const stillThere = await auth(
+      request(app).get(`/api/v1/bookings/${created.body._id}`),
+    );
+    expect(stillThere.status).toBe(200);
+    expect(stillThere.body.status).toBe('cancelled');
+  });
+
+  it('lets an advance-cancelled slot be rebooked and lists only the new match', async () => {
+    const first = await createBooking({
+      date: '2031-06-10',
+      startTime: '10:00',
+      teamName: 'First Team',
+      price: 30000,
+    });
+    expect(first.status).toBe(201);
+    await cancel(first.body._id);
+
+    const rebooked = await createBooking({
+      date: '2031-06-10',
+      startTime: '10:00',
+      teamName: 'Rebooked Team',
+      price: 35000,
+    });
+    expect(rebooked.status).toBe(201);
+
+    const report = await auth(
+      request(app).get('/api/v1/reports/daily').query({ date: '2031-06-10' }),
+    );
+    expect(report.status).toBe(200);
+    expect(report.body.cancelledCount).toBe(0);
+    expect(report.body.bookedCount).toBe(1);
+    expect(report.body.bookings).toHaveLength(1);
+    expect(report.body.bookings[0].teamName).toBe('Rebooked Team');
   });
 
   it('validates report query parameters', async () => {

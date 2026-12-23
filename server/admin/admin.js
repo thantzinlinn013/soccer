@@ -64,6 +64,12 @@
     editMonthsError: document.getElementById('edit-months-error'),
     editMonthsCancel: document.getElementById('edit-months-cancel'),
     editMonthsSave: document.getElementById('edit-months-save'),
+    deleteOwnerStart: document.getElementById('delete-owner-start'),
+    deleteOwnerConfirmBox: document.getElementById('delete-owner-confirm-box'),
+    deleteOwnerConfirmText: document.getElementById('delete-owner-confirm-text'),
+    deleteOwnerError: document.getElementById('delete-owner-error'),
+    deleteOwnerCancel: document.getElementById('delete-owner-cancel'),
+    deleteOwnerConfirm: document.getElementById('delete-owner-confirm'),
     editPlanModal: document.getElementById('edit-plan-modal'),
     editPlanTitle: document.getElementById('edit-plan-title'),
     editPlanSubtitle: document.getElementById('edit-plan-subtitle'),
@@ -509,6 +515,13 @@
     nodes.editExpiryInput.value = toDateTimeLocal(owner.planExpiresAt);
     nodes.editMonthsError.hidden = true;
     nodes.editMonthsError.textContent = '';
+    if (nodes.deleteOwnerConfirmBox) nodes.deleteOwnerConfirmBox.hidden = true;
+    if (nodes.deleteOwnerError) {
+      nodes.deleteOwnerError.hidden = true;
+      nodes.deleteOwnerError.textContent = '';
+    }
+    if (nodes.deleteOwnerStart) nodes.deleteOwnerStart.disabled = false;
+    if (nodes.deleteOwnerConfirm) nodes.deleteOwnerConfirm.disabled = false;
     updateEditMonthsPreview();
     nodes.editMonthsModal.hidden = false;
     nodes.editMonthsInput.focus();
@@ -518,6 +531,54 @@
     if (!nodes.editMonthsModal) return;
     nodes.editMonthsModal.hidden = true;
     state.editingOwnerId = null;
+  }
+
+  function armDeleteOwner() {
+    if (!state.editingOwnerId || !nodes.deleteOwnerConfirmBox) return;
+    var owner = null;
+    for (var i = 0; i < state.owners.items.length; i += 1) {
+      if (state.owners.items[i].id === state.editingOwnerId) {
+        owner = state.owners.items[i];
+        break;
+      }
+    }
+    if (nodes.deleteOwnerError) {
+      nodes.deleteOwnerError.hidden = true;
+      nodes.deleteOwnerError.textContent = '';
+    }
+    nodes.deleteOwnerConfirmText.textContent =
+      'Permanently delete ' +
+      (owner ? (owner.ownerName || '') + ' (' + (owner.phone || '') + ')' : 'this account') +
+      '? This cannot be undone.';
+    nodes.deleteOwnerConfirmBox.hidden = false;
+    if (nodes.deleteOwnerConfirm) {
+      nodes.deleteOwnerConfirm.disabled = false;
+      nodes.deleteOwnerConfirm.focus();
+    }
+  }
+
+  function showDeleteOwnerError(message) {
+    if (!nodes.deleteOwnerError) return;
+    nodes.deleteOwnerError.textContent = message;
+    nodes.deleteOwnerError.hidden = false;
+  }
+
+  async function deleteOwner() {
+    if (!state.editingOwnerId) return;
+    var ownerId = state.editingOwnerId;
+    if (nodes.deleteOwnerError) nodes.deleteOwnerError.hidden = true;
+    if (nodes.deleteOwnerConfirm) nodes.deleteOwnerConfirm.disabled = true;
+    try {
+      await api('DELETE', '/owners/' + encodeURIComponent(ownerId));
+      closeEditMonths();
+      toast('Owner account deleted');
+      await loadOwners();
+    } catch (error) {
+      if (error.message !== 'Unauthorized') {
+        showDeleteOwnerError(error.message);
+        if (nodes.deleteOwnerConfirm) nodes.deleteOwnerConfirm.disabled = false;
+      }
+    }
   }
 
   function showEditMonthsError(message) {
@@ -670,7 +731,7 @@
 
   function paymentCard(payment) {
     var owner = payment.owner || {};
-    var pending = payment.status === 'pending';
+    var pending = payment.status === 'pending' && !!payment.owner;
     return (
       '<article class="card" data-payment-id="' +
       escapeHtml(payment.id) +
@@ -678,7 +739,7 @@
       '<div class="card-head">' +
       '<div>' +
       '<p class="card-title">' +
-      escapeHtml(owner.ownerName || 'Unknown owner') +
+      escapeHtml(owner.ownerName || 'Deleted owner') +
       ' · ' +
       escapeHtml(money(payment.amount)) +
       ' · ' +
@@ -735,7 +796,9 @@
           '<button class="btn primary" data-action="approve" type="button">Approve &amp; extend</button>' +
           '<button class="btn danger" data-action="reject" type="button">Reject</button>' +
           '</div>'
-        : '') +
+        : !payment.owner
+          ? '<p class="muted small-text">Owner account was deleted; this payment record is kept for audit.</p>'
+          : '') +
       '</article>'
     );
   }
@@ -1262,6 +1325,17 @@
     nodes.editMonthsFromToday.addEventListener('click', function () {
       setExpiryFromMonths();
     });
+  }
+  if (nodes.deleteOwnerStart) {
+    nodes.deleteOwnerStart.addEventListener('click', armDeleteOwner);
+  }
+  if (nodes.deleteOwnerCancel) {
+    nodes.deleteOwnerCancel.addEventListener('click', function () {
+      if (nodes.deleteOwnerConfirmBox) nodes.deleteOwnerConfirmBox.hidden = true;
+    });
+  }
+  if (nodes.deleteOwnerConfirm) {
+    nodes.deleteOwnerConfirm.addEventListener('click', deleteOwner);
   }
   if (nodes.editMonthsModal) {
     nodes.editMonthsModal.addEventListener('click', function (event) {

@@ -1,8 +1,8 @@
 # Data Model — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** မူကြမ်း (Draft v0.9 — Phase 10 multi-tenant SaaS)
+> **Status:** မူကြမ်း (Draft v1.0 — Phase 10 multi-tenant SaaS + owner delete cascade)
 > **Database:** MongoDB Atlas (cloud) + SQLite (local)
-> **Last updated:** 2026-12-20
+> **Last updated:** 2026-12-23
 
 ---
 
@@ -25,7 +25,7 @@
 - ငွေပမာဏ = MMK, **integer** (ကျပ်)
 - `date` = `"YYYY-MM-DD"` (Myanmar local date) — timezone ပြဿနာ ရှောင်ရန် string သိမ်း
 - `startTime` / `endTime` = `"HH:mm"` (24-hour, storage/API) — UI (app + public schedule + admin) တွင် 12-hour AM/PM ဖြင့် ပြသည်
-- `createdAt` / `updatedAt` = UTC `Date`
+- `createdAt` / `updatedAt` = UTC `Date`; booking `cancelledAt` သည် true UTC instant (sync push မလုပ်ရသေးသော local pending row ပါ true UTC ဖြစ်ပြီး Myanmar wall clock နှင့် နှိုင်းရန် +6:30 ထည့်တွက်သည်)
 - `_id` = **UUID string** (offline မှာ generate လုပ်နိုင်ရန်)
 - Local DB = **SQLite** (encryption မသုံး)
 
@@ -115,6 +115,12 @@ booked ──(endTime ကုန် / manual)──▶ completed
 ```
 
 > No-show ကို သီးသန့် status မထားဘဲ `cancelled` အနေနဲ့ မှတ်မည်။
+>
+> **Advance cancellation rule (latest):** `cancelledAt` (true UTC → Myanmar wall clock) သည် `date + startTime` မတိုင်မီဖြစ်လျှင် အဲဒီ cancelled booking ကို slot release သာ အဖြစ် သတ်မှတ်သည် — day view slot လွတ်/ပြန်ဘွတ်ကင်ရပြီး နေ့စဉ် cancelled count/list (`/reports/daily` နှင့် app `DayStats`) မှ ဖယ်သည်။ Late cancellation (cancel ချိန် ≥ start) က cancelled စာရင်း/count ထဲ ပါသည်။ Record ကို ဘယ်တော့မှ မဖျက်ဘဲ သိမ်းထားပြီး မအမ်း deposit ကို ဝင်ငွေဆက်တွက်သည်။
+
+**Owner delete cascade (latest)**
+
+Admin က `DELETE /admin/owners/:id` လုပ်ရင် ထို owner ၏ `bookings`, `expenses`, `expenseCategories`, `settings` (`_id = ownerId`) နှင့် `owners` document ကို ဖျက်သည်။ `payments` ကို **မဖျက်ဘဲ** audit အတွက် ချန်ထားသည် — admin payments list တွင် `owner: null` ဖြစ်ပြီး UI က `Deleted owner` ပြသည်။ ဖျက်ခံရသော owner token သည် auth middleware တွင် owner မရှိတော့၍ `401 UNAUTHORIZED` ဖြစ်သည်။
 
 **ဥပမာ document**
 
@@ -253,11 +259,11 @@ Singleton (`_id = "platform-settings"`)။ Admin panel မှ ပြင်နိ
 
 ### 5.1 နေ့စဉ် (Schedule View)
 
-- `date = D` ဖြစ်တဲ့ booking အားလုံး (status ၃ မျိုးလုံး) ကို အချိန်အလိုက် ပြ
+- `date = D` ဖြစ်တဲ့ booking အားလုံး (status ၃ မျိုးလုံး) ကို အချိန်အလိုက် ပြ — ဒါပေမယ့် advance-cancelled booking (cancel timestamp < scheduled start) ကို cancelled list/tile မှ ဖယ်ပြီး slot ကို free အဖြစ် ပြသည် (record DB ထဲ ကျန်)
 - ကန်ပြီး = count(`completed`)
 - ကျန် = count(`booked`)
-- ဖျက်သိမ်း = count(`cancelled`) — သီးသန့်
-- ဝင်ငွေ = sum(`price`) where `completed`
+- ဖျက်သိမ်း = count(`cancelled` where not advance cancellation) — သီးသန့်
+- ဝင်ငွေ = sum(`price`) where `completed` + cancelled booking ရဲ့ မအမ်း deposit (advance cancellation ဖြစ်လည်း ဆက်တွက်)
 
 ### 5.2 လစဉ်
 
@@ -273,8 +279,7 @@ Singleton (`_id = "platform-settings"`)။ Admin panel မှ ပြင်နိ
 - Range: `YYYY-01-01` … `YYYY-12-31`
 - တစ်နှစ်တာ စုစုပေါင်း + လ ၁၂ လ breakdown
 
-> `booked` နဲ့ `cancelled` booking တွေ income/ပွဲအရေအတွက် report မှာ မပါ။
-> Deposit နဲ့ ပြန်အမ်းငွေက income/expense report မှာ မပါ (informational only)။
+> `booked` နဲ့ `cancelled` booking တွေ ပွဲအရေအတွက် (`matchCount`/`completedCount`) မှာ မပါ။ cancelled booking ရဲ့ **မအမ်း deposit** (`deposit > 0`, `depositRefunded ≠ true`) က ဝင်ငွေထဲ ပါသည်; ပြန်အမ်း deposit မပါ။
 > Soft delete လုပ်ထားတဲ့ expense (`deletedAt ≠ null`) က report မှာ မပါ။
 
 ---

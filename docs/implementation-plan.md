@@ -1,7 +1,7 @@
 # Implementation Plan — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
 > **Status:** မူကြမ်း (Draft v0.7 — Phase 10 SaaS)
-> **Last updated:** 2026-12-20
+> **Last updated:** 2026-12-23
 > **အခြေခံ docs:** `README.md`, `docs/requirements.md`, `docs/data-model.md`, `docs/security.md`, `docs/api.md`, `docs/ui-flow.md`
 > **မှတ်ချက်:** ဒီ doc က အစီအစဉ်ပဲ ဖြစ်တယ်။ Code ကို သုံးစွဲသူ ခွင့်ပြုမှသာ ရေးမည်။
 
@@ -21,7 +21,7 @@
 | Phase 7 — Polish & QA | ✅ error/empty states, slot picker, i18n+edge tests (app 110 tests) |
 | Phase 8 — Release | 🟡 package id/signing/Docker/CI + emulator sync QA ပြီး (real device/store/backup ကျန်) |
 | Phase 9 — Public schedule | ✅ auth မလို `/schedule` web page + public API + owner phone sync |
-| Phase 10 — Multi-tenant SaaS | ✅ owner accounts/trial, manual payment + admin panel, read-only mode, per-owner `/schedule/:publicId`, Requirements ၄–၁၀ (server 64 / app 157 tests) |
+| Phase 10 — Multi-tenant SaaS | ✅ owner accounts/trial, manual payment + admin panel, read-only mode, per-owner `/schedule/:publicId`, Requirements ၄–၁၀ + latest ၁–၃ (server 67 / app 161 tests) |
 
 ---
 
@@ -424,6 +424,16 @@ soccer/
 - [x] Flutter: `SyncApi.updateAccount`; `AuthController.updateAccount` saves updated profile locally; Settings → Account edit button opens name/login-phone dialog (`editAccountButton`, `editAccountNameField`, `editAccountPhoneField`, `saveAccountButton`), maps `PHONE_TAKEN`/network errors, success snackbar; ARB my/en keys
 - [x] Tests: server **63 pass / 9 suites**; Flutter **156 pass** (report breakdown hides zero categories + empty state, API PATCH, settings edit dialog success + conflict)
 - [x] Docs updated
+
+### Latest ၁–၃ — Current-time highlight, advance cancellation, admin owner delete (✅ code + tests)
+
+- [x] Server: `isReleasedCancellation` (cancelledAt < scheduled start, Myanmar wall clock; local wall-clock timestamp normalization) + `/reports/daily` excludes released cancellations from `bookings` array and `cancelledCount` (income keeps retained deposit); `GET /public/schedule/:publicId` adds `nowTime`; `DELETE /admin/owners/:id` cascades bookings/expenses/expenseCategories/settings + owner, retains Payments for audit; owner auth rejects deleted owner (`401 UNAUTHORIZED`)
+- [x] App domain: `isReleasedCancellation`, `isOngoingAt`, `isOngoingBooking`; `bookingAtSlot` hides released cancellations and allows rebooking; `DayStats.fromBookings(now:)` excludes released cancellations; `cancelBooking`/`createPastBooking` store `cancelledAt` as true UTC; l10n `now`, `currentTime` (my/en)
+- [x] App UI: Day view 10s ticker + current Myanmar time chip + today-slot/ongoing booking highlight + `Now` badge; Home ticker + current time + ongoing booking highlight; `BookingTile.isNow`; free slot highlight
+- [x] Public web: current Myanmar clock (15s refresh), `is-now` highlight on current slot, legend `Now`, `nowFree`/`nowBusy`/`clockLabel` my+en, assets `?v=2`
+- [x] Admin web: Edit modal danger zone `Delete account…` with two-step confirm + DELETE call/error/loading/refresh; deleted owner payments display `Deleted owner` + audit note, pending actions hidden; assets `?v=13`
+- [x] Tests: server **67 pass / 9 suites** (reports advance/late/rebook, public nowTime, admin delete cascade/audit/token rejection/404); Flutter **161 pass** (slot schedule/current-time/advance-cancel/domain + widget now badge + repository UTC)
+- [x] Docs updated (requirements/api/data-model/ui-flow/device-testing/implementation-plan/release/README)
 
 **မှတ်ချက်:** PIN/recovery/lockout သည် ယခု device-local သာ။ Owner phone/fieldName/publicId ကို `/account/me` ကနေ fetch; payment/pricing info ကို `/public/platform` ကနေ fetch။ Admin panel ကို server နဲ့အတူ static serve လုပ်သည် (`server/admin`, Dockerfile `COPY admin ./admin`)။ Storage/API times က 24-hour `HH:mm` ဖြစ်ပြီး UI အားလုံးမှာ 12-hour AM/PM ပြသည်။
 

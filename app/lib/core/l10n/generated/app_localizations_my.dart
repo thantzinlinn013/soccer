@@ -58,6 +58,14 @@ class AppLocalizationsMy extends AppLocalizations {
   String get free => 'လွတ်နေသည်';
 
   @override
+  String get now => 'ယခု';
+
+  @override
+  String currentTime(String time) {
+    return 'ယခု $time';
+  }
+
+  @override
   String get teamName => 'အသင်းနာမည်';
 
   @override

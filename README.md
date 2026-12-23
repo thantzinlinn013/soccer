@@ -1,7 +1,7 @@
 # ⚽ Soccer — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** Release candidate v2.8 (Phase 0–10 + Requirements ၄–၁၀: multi-tenant SaaS, owner accounts, manual subscription billing with plan catalog, web admin panel with light/dark mode, per-owner public schedule, custom expense categories, app light/dark theme, booking default fee 15,000, payment senderName, owner custom payment months, one pending notice per transfer, owner delete reviewed payment history, report hides zero-expense categories, owner account name/phone edit, expiry-matched remaining plan months + admin edit months + editable plan catalog (months & fee); production server live at `https://soccer-7do8.onrender.com`, signed APK/AAB built; real-device testing ကို direct APK ဖြင့် စမ်းနေဆဲ — Play Store upload ကို ခဏရပ်ထား; Atlas backup / legacy data decision ကျန်)
-> **Last updated:** 2026-12-23 — Requirements ၄–၉ (custom expense categories, app theme System/Light/Dark, admin plan presets 1/3/6/12m + custom months, booking default 15,000 MMK, payment senderName, admin dark mode, owner custom payment months, one pending notice per transfer, owner delete reviewed payment history, report hides zero-expense categories, owner account name/phone edit, expiry-matched remaining plan months + admin edit months + editable plan catalog months/fee)။
+> **Status:** Release candidate v2.9 (Phase 0–10 + Requirements ၄–၁၀ + latest ၁–၃: multi-tenant SaaS, owner accounts, manual subscription billing with plan catalog, web admin panel with light/dark mode, per-owner public schedule, custom expense categories, app light/dark theme, booking default fee 15,000, payment senderName, owner custom payment months, one pending notice per transfer, owner delete reviewed payment history, report hides zero-expense categories, owner account name/phone edit, expiry-matched remaining plan months + admin edit months + editable plan catalog (months & fee), live Myanmar current-time display + current slot/booking highlight in app and public schedule, advance cancellation excluded from daily cancelled count/list with reusable slot, admin delete unused owner account (payments audit retained); production server live at `https://soccer-7do8.onrender.com`, signed APK/AAB built; real-device testing ကို direct APK ဖြင့် စမ်းနေဆဲ — Play Store upload ကို ခဏရပ်ထား; Atlas backup / legacy data decision ကျန်)
+> **Last updated:** 2026-12-23 — Requirements ၄–၁၀ + latest ၁–၃ (custom expense categories, app theme System/Light/Dark, admin plan presets 1/3/6/12m + custom months, booking default 15,000 MMK, payment senderName, admin dark mode, owner custom payment months, one pending notice per transfer, owner delete reviewed payment history, report hides zero-expense categories, owner account name/phone edit, expiry-matched remaining plan months + admin edit months + editable plan catalog months/fee, current-time highlight, advance cancellation semantics, admin owner delete)။
 
 **စမ်းသပ်ရန်လမ်းညွှန်:** `docs/device-testing.md` (real Android device အဆင့်ဆင့်) နှင့်
 `docs/launch-operator-checklist.md` (သင် ကိုယ်တိုင်လုပ်ရမည့် Render/Atlas/legacy data အလုပ်များ)။
@@ -98,13 +98,15 @@
 | BR-18 | UI ကို မြန်မာ/English ၂ ဘာသာ ရွေးနိုင်။ |
 | BR-19 | Owner တစ်ဦး = data သီးသန့် (`ownerId`)။ တစ်ဦးရဲ့ booking/expense/settings/payment ကို အခြားသူ မမြင်ရ၊ မပြင်ရ။ |
 | BR-20 | Register ပြီး ၇ ရက် free trial။ Plan = `trial` / `monthly` (30d) / `yearly` (365d)။ Admin approve/extend လုပ်ရင် လက်ရှိသက်တမ်းထက် ပိုသေးရင် ယနေ့ကနေ၊ မကုန်သေးရင် ကုန်မည့်ရက်ကနေ ဆက်တိုး။ |
-| BR-27 | ပွဲအချိန်မရောက်သေးဘဲ cancel ရင် slot ကို free/ပြန်ဘွတ်ကင်လုပ်နိုင်အောင် ပြ; အချိန်ကျော်ပြီးမှ cancel ရင် cancelled ပြသည်။ |
+| BR-27 | ပွဲအချိန်မရောက်သေးဘဲ cancel ရင် slot ကို free/ပြန်ဘွတ်ကင်လုပ်နိုင်အောင် ပြ; advance cancellation (cancel timestamp < start) ကို နေ့စဉ် cancelled စာရင်း/count မှ ဖယ်သည်; အချိန်ကျော်ပြီးမှ cancel (cancel timestamp ≥ start) ရင် cancelled tile + count/list ပြသည်။ Record ကို မဖျက်ပါ။ |
 | BR-28 | Past slot အသစ်မှတ်တမ်းတင်ရင် "အချိန်ကျော်သွားပါပြီ" confirm ပြီးမှ `completed`/`cancelled` ၂ မျိုးသာ ခွင့်ပြုသည်။ |
 | BR-21 | Expired/suspended = read-only (GET/read/sync pull ရ၊ POST/PATCH/DELETE/sync push ပိတ် → 403 `SUBSCRIPTION_EXPIRED`/`ACCOUNT_SUSPENDED`)။ |
 | BR-22 | Payment amount ကို `PlatformSettings` ကနေ derive လုပ်၊ client ပို့တဲ့ amount ကို လက်မခံ။ Pricing မသတ်မှတ်သေးရင် `PRICING_NOT_SET`။ |
 | BR-23 | Admin က payment approve/reject တစ်ခါပဲ လုပ်နိုင် (ထပ်လုပ်ရင် `PAYMENT_ALREADY_REVIEWED`)။ Reject က သက်တမ်း မပြောင်း။ |
 | BR-24 | Owner က custom months (၁–၁၂၀) ရွေးနိုင်သည်; ကျသင့်ငွေ = 1-month plan price × months (server တွက်; app တွင် breakdown ပြ)။ Pending payment notice တစ်စောင်သာ ရှိနိုင်သည် (`PAYMENT_PENDING_EXISTS`)။ Reviewed payment ကို owner က history မှ ဖျက်နိုင်သည် (`deletedByOwnerAt`; admin audit ဆက်ရှိ)။ |
 | BR-25 | Report လစဉ်/နှစ်စဉ်တွင် ထွက်ငွေရှိသော category များကိုသာ ပြသည်။ Owner က Settings → Account မှ name နှင့် login phone ကို `PATCH /account/me` ဖြင့် ပြင်နိုင်သည် (phone unique; `PHONE_TAKEN` 409)။ |
+| BR-41 | App (Day view/Home) နှင့် public schedule တွင် လက်ရှိ Myanmar အချိန် (12h AM/PM) ပြပြီး လက်ရှိအချိန်ကျရောက်နေသော slot/booking ကို သီးသန့်အရောင်နှင့် `Now / ယခု` badge ဖြင့် highlight ပြသည် (app ticker 10s, public clock 15s; data 60s)။ Storage/API က 24h `HH:mm`။ |
+| BR-42 | Admin က `Edit` modal မှ owner account ကို confirm နှစ်ဆင့်ဖြင့် delete လုပ်နိုင်သည် — owner + bookings/expenses/expenseCategories/settings hard delete; payments audit ဆက်ရှိ (`Deleted owner`); old token `401 UNAUTHORIZED`; login/public link မအလုပ်လုပ်။ |
 | BR-26 | Admin owner card ရဲ့ active ဘေးက months badge သည် expiry မှ ယနေ့ (Myanmar date UTC+6:30၊ ၁ လ = ၃၀ ရက်) အထိ ကျန်လ/ရက် (`remainingMonths`, `remainingDays`, `remainingDaysTotal`) ကို ပြပြီး expiry နှင့် အမြဲကိုက်ညီသည် (Dec 23, 2026 → May 22, 2027 = `5 months`)။ `Edit` modal တွင် လပြောင်းရင် expiry ကို ယနေ့ကနေ auto-update လုပ်ပြီး expiry ပြောင်းရင် လ/badge preview auto-update ဖြစ်သည်။ Plan catalog တွင် ရှိပြီးသား plan ရဲ့ လနှင့် ကျသင့်ငွေကို `Edit` ဖြင့် ပြန်ပြင်နိုင်ပြီး ချက်ချင်း save ဖြစ်သည်။ |
 
 ---
@@ -207,7 +209,7 @@ soccer/
 | Phase 7 | Polish & QA (error/empty states, slot picker, i18n, edge cases) | ✅ code + tests (device QA ကျန်) |
 | Phase 8 | Release prep (package id, signing, Docker, CI build, runbook) | 🟡 config + emulator QA ပြီး (real device/store/backup ကျန်) |
 | Phase 9 | Public customer schedule (view-only, owner phone) | ✅ code + tests (public HTTPS deploy ကျန်) |
-| Phase 10 | Multi-tenant SaaS: owner accounts, trial/subscription, manual payment + admin panel, read-only mode, per-owner schedule | ✅ code + tests (server 64 / app 157) |
+| Phase 10 | Multi-tenant SaaS: owner accounts, trial/subscription, manual payment + admin panel, read-only mode, per-owner schedule | ✅ code + tests (server 67 / app 161) |
 | MVP   | Booking + completed/income + နေ့/လ/နှစ် report + ထွက်ငွေ + PIN recovery + biometric + offline auto sync + i18n | TBD |
 
 ---

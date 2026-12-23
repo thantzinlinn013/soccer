@@ -5,6 +5,9 @@ import { adminPassword, env } from '../config/env';
 import { ApiError, notFound } from '../errors';
 import { requireAdmin } from '../middleware/auth';
 import { authRateLimit } from '../middleware/rateLimit';
+import { BookingModel } from '../models/booking';
+import { ExpenseModel } from '../models/expense';
+import { ExpenseCategoryModel } from '../models/expenseCategory';
 import {
   OWNER_STATUSES,
   OwnerModel,
@@ -26,6 +29,7 @@ import {
   publicPlatformInfo,
   type PlatformPlan,
 } from '../models/platformSettings';
+import { SettingsModel } from '../models/settings';
 import { issueToken, revokeToken } from '../security/tokens';
 import { extendOwnerPlanMonths, setOwnerPlanMonths } from '../services/subscriptions';
 import { randomUUID } from 'node:crypto';
@@ -197,6 +201,23 @@ adminRouter.patch('/owners/:id', async (request, response) => {
   );
   if (!owner) throw notFound('Owner not found');
   response.json({ owner: publicOwner(owner.toObject()) });
+});
+
+adminRouter.delete('/owners/:id', async (request, response) => {
+  const owner = await OwnerModel.findById(request.params.id);
+  if (!owner) throw notFound('Owner not found');
+  const ownerId = owner._id;
+
+  await Promise.all([
+    BookingModel.deleteMany({ ownerId }),
+    ExpenseModel.deleteMany({ ownerId }),
+    ExpenseCategoryModel.deleteMany({ ownerId }),
+    SettingsModel.deleteOne({ _id: ownerId }),
+  ]);
+  await owner.deleteOne();
+  // Payment records are kept for the admin audit trail; they show without an
+  // owner profile after the account is removed.
+  response.json({ ok: true, deletedOwnerId: ownerId });
 });
 
 adminRouter.post('/owners/:id/extend', async (request, response) => {

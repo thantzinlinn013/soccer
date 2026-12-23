@@ -102,6 +102,7 @@ publicRouter.get('/schedule/:publicId', publicRateLimit, async (request, respons
     fieldName: owner.fieldName,
     date,
     today: now.date,
+    nowTime: now.time,
     days: Array.from({ length: PUBLIC_DAYS }, (_, index) =>
       addDays(now.date, index),
     ),

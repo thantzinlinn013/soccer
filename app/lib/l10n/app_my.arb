@@ -16,6 +16,15 @@
   "upcoming": "ကျန်ရှိ ပွဲများ",
   "noMatches": "ပွဲ မရှိသေးပါ",
   "free": "လွတ်နေသည်",
+  "now": "ယခု",
+  "currentTime": "ယခု {time}",
+  "@currentTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "teamName": "အသင်းနာမည်",
   "phone": "ဖုန်းနံပါတ်",
   "date": "ရက်စွဲ",

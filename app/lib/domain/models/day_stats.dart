@@ -1,5 +1,6 @@
 import 'booking.dart';
 import 'booking_status.dart';
+import '../services/slot_schedule.dart';
 
 class DayStats {
   const DayStats({
@@ -9,7 +10,7 @@ class DayStats {
     required this.income,
   });
 
-  factory DayStats.fromBookings(Iterable<Booking> bookings) {
+  factory DayStats.fromBookings(Iterable<Booking> bookings, {DateTime? now}) {
     var completed = 0;
     var booked = 0;
     var cancelled = 0;
@@ -23,7 +24,9 @@ class DayStats {
         case BookingStatus.booked:
           booked++;
         case BookingStatus.cancelled:
-          cancelled++;
+          // Early cancellations only release a slot; they stay out of the
+          // daily cancelled count/list (the record is still kept).
+          if (!isReleasedCancellation(booking, now: now)) cancelled++;
       }
     }
 

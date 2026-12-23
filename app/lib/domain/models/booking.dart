@@ -49,6 +49,8 @@ class Booking {
 
   bool get hasDeposit => (deposit ?? 0) > 0;
 
+  bool get isCancelled => status == BookingStatus.cancelled;
+
   /// Income recognized from this booking:
   /// - `completed` contributes the full field fee;
   /// - `cancelled` contributes a retained deposit (deposit present and not

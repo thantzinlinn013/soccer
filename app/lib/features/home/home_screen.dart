@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +11,7 @@ import '../../core/widgets/error_state.dart';
 import '../../domain/models/booking.dart';
 import '../../domain/models/booking_status.dart';
 import '../../domain/models/day_stats.dart';
+import '../../domain/services/slot_schedule.dart';
 import '../../providers.dart';
 import '../bookings/widgets/booking_tile.dart';
 import '../sync/widgets/read_only_banner.dart';
@@ -24,27 +27,40 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen>
     with WidgetsBindingObserver {
   String _today = MmtTime.today();
+  DateTime _now = MmtTime.now();
+  Timer? _ticker;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     Future.microtask(_refresh);
+    _ticker = Timer.periodic(const Duration(seconds: 10), (_) => _tick());
   }
 
   @override
   void dispose() {
+    _ticker?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  void _tick() {
+    if (!mounted) return;
+    final now = MmtTime.now();
+    final today = MmtTime.dateString(now);
+    final dayChanged = today != _today;
+    setState(() {
+      _now = now;
+      _today = today;
+    });
+    if (dayChanged) _refresh();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) return;
-    final today = MmtTime.today();
-    if (today != _today) {
-      setState(() => _today = today);
-    }
+    _tick();
     _refresh();
   }
 
@@ -56,12 +72,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   Widget build(BuildContext context) {
     final bookingsAsync = ref.watch(dayBookingsProvider(_today));
     final bookings = bookingsAsync.value ?? const <Booking>[];
-    final stats = DayStats.fromBookings(bookings);
+    final stats = DayStats.fromBookings(bookings, now: _now);
     final upcoming = bookings
         .where((booking) => booking.status == BookingStatus.booked)
         .toList();
     final theme = Theme.of(context);
     final readOnly = ref.watch(readOnlyProvider);
+    final currentTimeLabel = formatClockTime(MmtTime.timeString(_now));
 
     return Scaffold(
       appBar: AppBar(
@@ -70,12 +87,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           children: [
             Text(context.l10n.appTitle),
             Text(
-              formatDayLabel(
-                _today,
-                locale: Localizations.localeOf(context).languageCode,
-              ),
+              '${formatDayLabel(_today, locale: Localizations.localeOf(context).languageCode)} · ${context.l10n.currentTime(currentTimeLabel)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.outline,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ],
@@ -159,6 +176,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               ...upcoming.map(
                 (booking) => BookingTile(
                   booking: booking,
+                  isNow: isOngoingBooking(booking, now: _now),
                   onTap: () => context.push('/bookings/${booking.id}/edit'),
                 ),
               ),
