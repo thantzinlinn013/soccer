@@ -1,0 +1,476 @@
+import type { Express } from 'express';
+import request from 'supertest';
+import { createApp } from '../src/app';
+import { OnlineBookingModel } from '../src/models/onlineBooking';
+import { addDays, myanmarNow } from '../src/utils/time';
+import { closeTestDb, connectTestDb, provisionOwner, resetTestDb, type TestOwner } from './helpers/db';
+
+const QR_IMAGE = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+
+function futureDate(days = 2): string {
+  return addDays(myanmarNow().date, days);
+}
+
+function auth(token: string, builder: request.Test): request.Test {
+  return builder.set('Authorization', `Bearer ${token}`);
+}
+
+describe('online booking and MMQR prepayment', () => {
+  let app: Express;
+  let owner: TestOwner;
+  let date: string;
+
+  beforeAll(async () => {
+    await connectTestDb();
+    app = createApp();
+  });
+
+  beforeEach(async () => {
+    await resetTestDb();
+    owner = await provisionOwner(app);
+    date = futureDate();
+  });
+
+  afterAll(() => closeTestDb());
+
+  function schedulePath(targetDate = date): string {
+    return `/api/v1/public/schedule/${owner.owner.publicId}?date=${targetDate}`;
+  }
+
+  async function enableOnlineBooking(overrides: Record<string, unknown> = {}) {
+    const response = await auth(
+      owner.token,
+      request(app).patch('/api/v1/settings'),
+    ).send({
+      onlineBookingEnabled: true,
+      onlineBookingPrice: 15000,
+      paymentAccountName: 'Test Field KBZPay',
+      paymentAccountPhone: '09123456789',
+      paymentQrImage: QR_IMAGE,
+      paymentInstructions: 'Scan MMQR and transfer the exact amount.',
+      ...overrides,
+    });
+    expect(response.status).toBe(200);
+    return response;
+  }
+
+  async function createHold(startTime = '10:00', targetDate = date) {
+    return request(app)
+      .post(`/api/v1/public/schedule/${owner.owner.publicId}/online-bookings`)
+      .send({
+        teamName: 'Client FC',
+        phone: '09987654321',
+        date: targetDate,
+        startTime,
+      });
+  }
+
+  async function pay(bookingId: string, overrides: Record<string, unknown> = {}) {
+    return request(app)
+      .post(`/api/v1/public/online-bookings/${bookingId}/payment`)
+      .send({
+        senderName: 'Client Payer',
+        senderPhone: '09987654321',
+        transactionRef: 'TXN-123456',
+        ...overrides,
+      });
+  }
+
+  it('is off by default and exposes no payment details until enabled', async () => {
+    const schedule = await request(app).get(schedulePath());
+    expect(schedule.status).toBe(200);
+    expect(schedule.body.onlineBooking).toEqual({ enabled: false });
+    expect(JSON.stringify(schedule.body)).not.toContain('price');
+
+    const disabled = await createHold();
+    expect(disabled.status).toBe(403);
+    expect(disabled.body.error.code).toBe('ONLINE_BOOKING_DISABLED');
+
+    const settings = await auth(owner.token, request(app).get('/api/v1/settings'));
+    expect(settings.body).toMatchObject({
+      onlineBookingEnabled: false,
+      effectiveOnlineBookingPrice: 15000,
+      paymentQrImage: null,
+    });
+  });
+
+  it('publishes owner-configured online booking and MMQR details', async () => {
+    const patch = await enableOnlineBooking();
+    expect(patch.body).toMatchObject({
+      onlineBookingEnabled: true,
+      onlineBookingPrice: 15000,
+      effectiveOnlineBookingPrice: 15000,
+      paymentAccountName: 'Test Field KBZPay',
+      paymentAccountPhone: '09123456789',
+      paymentQrImage: QR_IMAGE,
+      paymentInstructions: 'Scan MMQR and transfer the exact amount.',
+    });
+
+    const schedule = await request(app).get(schedulePath());
+    expect(schedule.status).toBe(200);
+    expect(schedule.body.onlineBooking).toMatchObject({
+      enabled: true,
+      price: 15000,
+      payment: {
+        accountName: 'Test Field KBZPay',
+        accountPhone: '09123456789',
+        qrImage: QR_IMAGE,
+        instructions: 'Scan MMQR and transfer the exact amount.',
+      },
+    });
+    expect(schedule.body.onlineBooking.noRefundNotice).toContain('No refund');
+    expect(JSON.stringify(schedule.body)).not.toContain('Client FC');
+    expect(JSON.stringify(schedule.body)).not.toContain('TXN-123456');
+  });
+
+  it('validates booking windows and scheduled slot alignment', async () => {
+    await enableOnlineBooking();
+
+    const offGrid = await createHold('10:30');
+    expect(offGrid.status).toBe(400);
+
+    const tooFar = await createHold('10:00', futureDate(10));
+    expect(tooFar.status).toBe(409);
+    expect(tooFar.body.error.code).toBe('DATE_NOT_BOOKABLE');
+
+    const past = await createHold('10:00', addDays(myanmarNow().date, -1));
+    expect(past.status).toBe(409);
+    expect(past.body.error.code).toBe('DATE_NOT_BOOKABLE');
+  });
+
+  it('holds a slot, blocks conflicts, and confirms after payment approval', async () => {
+    await enableOnlineBooking();
+
+    const hold = await createHold();
+    expect(hold.status).toBe(201);
+    expect(hold.body).toMatchObject({
+      holdMinutes: 15,
+      onlineBooking: {
+        teamName: 'Client FC',
+        date,
+        startTime: '10:00',
+        endTime: '11:00',
+        price: 15000,
+        status: 'awaiting_payment',
+        paymentSubmitted: false,
+        noRefund: false,
+      },
+      payment: {
+        accountName: 'Test Field KBZPay',
+        qrImage: QR_IMAGE,
+      },
+    });
+    const id = hold.body.onlineBooking.id as string;
+
+    const heldSchedule = await request(app).get(schedulePath());
+    const heldSlot = heldSchedule.body.slots.find(
+      (slot: { startTime: string }) => slot.startTime === '10:00',
+    );
+    expect(heldSlot.available).toBe(false);
+
+    const duplicate = await createHold();
+    expect(duplicate.status).toBe(409);
+    expect(duplicate.body.error.code).toBe('SLOT_TAKEN');
+
+    const ownerConflict = await auth(
+      owner.token,
+      request(app).post('/api/v1/bookings'),
+    ).send({
+      teamName: 'Manual FC',
+      date,
+      startTime: '10:00',
+      durationMinutes: 60,
+      price: 15000,
+    });
+    expect(ownerConflict.status).toBe(409);
+    expect(ownerConflict.body.error.code).toBe('SLOT_TAKEN');
+
+    const listBeforePayment = await auth(
+      owner.token,
+      request(app).get('/api/v1/online-bookings'),
+    );
+    expect(listBeforePayment.status).toBe(200);
+    expect(listBeforePayment.body.total).toBe(1);
+    expect(listBeforePayment.body.items[0]).toMatchObject({
+      id,
+      phone: '09987654321',
+      status: 'awaiting_payment',
+      payment: null,
+    });
+
+    const approveEarly = await auth(
+      owner.token,
+      request(app).post(`/api/v1/online-bookings/${id}/approve`),
+    ).send({});
+    expect(approveEarly.status).toBe(409);
+    expect(approveEarly.body.error.code).toBe('PAYMENT_NOT_SUBMITTED');
+
+    const paid = await pay(id, { slipImage: QR_IMAGE });
+    expect(paid.status).toBe(200);
+    expect(paid.body.onlineBooking).toMatchObject({
+      status: 'pending_review',
+      paymentSubmitted: true,
+      senderName: 'Client Payer',
+      transactionRef: 'TXN-123456',
+      noRefund: false,
+    });
+
+    const duplicatePay = await pay(id);
+    expect(duplicatePay.status).toBe(409);
+    expect(duplicatePay.body.error.code).toBe('PAYMENT_ALREADY_SUBMITTED');
+
+    const ownerList = await auth(owner.token, request(app).get('/api/v1/online-bookings'));
+    expect(ownerList.body.items[0].payment).toMatchObject({
+      senderName: 'Client Payer',
+      senderPhone: '09987654321',
+      transactionRef: 'TXN-123456',
+      slipImage: QR_IMAGE,
+    });
+
+    const approved = await auth(
+      owner.token,
+      request(app).post(`/api/v1/online-bookings/${id}/approve`),
+    ).send({ reviewNote: 'Transfer received' });
+    expect(approved.status).toBe(200);
+    expect(approved.body.onlineBooking).toMatchObject({
+      id,
+      status: 'confirmed',
+      reviewNote: 'Transfer received',
+    });
+    expect(approved.body.booking).toMatchObject({
+      teamName: 'Client FC',
+      phone: '09987654321',
+      date,
+      startTime: '10:00',
+      endTime: '11:00',
+      price: 15000,
+      deposit: null,
+      depositRefunded: null,
+      status: 'booked',
+      source: 'online',
+      paymentStatus: 'paid',
+      paidAmount: 15000,
+      cancelledBy: null,
+      onlineBookingId: id,
+    });
+    const bookingId = approved.body.booking._id as string;
+    expect(approved.body.onlineBooking.bookingId).toBe(bookingId);
+
+    const publicStatus = await request(app).get(`/api/v1/public/online-bookings/${id}`);
+    expect(publicStatus.status).toBe(200);
+    expect(publicStatus.body.onlineBooking).toMatchObject({
+      id,
+      status: 'confirmed',
+      bookingId,
+      noRefund: false,
+    });
+
+    const approveAgain = await auth(
+      owner.token,
+      request(app).post(`/api/v1/online-bookings/${id}/approve`),
+    ).send({});
+    expect(approveAgain.status).toBe(409);
+    expect(approveAgain.body.error.code).toBe('ONLINE_BOOKING_NOT_PENDING');
+
+    const bookings = await auth(owner.token, request(app).get(`/api/v1/bookings?date=${date}`));
+    expect(bookings.body.total).toBe(1);
+    expect(bookings.body.items[0]._id).toBe(bookingId);
+  });
+
+  it('treats a paid cancellation as non-refundable and keeps the income', async () => {
+    await enableOnlineBooking();
+    const hold = await createHold('11:00');
+    const id = hold.body.onlineBooking.id as string;
+    expect((await pay(id)).status).toBe(200);
+    const approved = await auth(
+      owner.token,
+      request(app).post(`/api/v1/online-bookings/${id}/approve`),
+    ).send({});
+    expect(approved.status).toBe(200);
+    const bookingId = approved.body.booking._id as string;
+
+    const cancelled = await request(app).post(`/api/v1/public/online-bookings/${id}/cancel`);
+    expect(cancelled.status).toBe(200);
+    expect(cancelled.body.onlineBooking).toMatchObject({
+      status: 'cancelled',
+      cancelledBy: 'client',
+      noRefund: true,
+    });
+    expect(cancelled.body.onlineBooking.noRefundNotice).toContain('No refund');
+
+    const cancelledAgain = await request(app).post(`/api/v1/public/online-bookings/${id}/cancel`);
+    expect(cancelledAgain.status).toBe(200);
+    expect(cancelledAgain.body.onlineBooking.noRefund).toBe(true);
+
+    const booking = await auth(owner.token, request(app).get(`/api/v1/bookings/${bookingId}`));
+    expect(booking.body).toMatchObject({
+      status: 'cancelled',
+      cancelledBy: 'client',
+      paymentStatus: 'paid',
+      paidAmount: 15000,
+      deposit: null,
+    });
+
+    const schedule = await request(app).get(schedulePath());
+    const freedSlot = schedule.body.slots.find(
+      (slot: { startTime: string }) => slot.startTime === '11:00',
+    );
+    expect(freedSlot.available).toBe(true);
+
+    const dailyReport = await auth(
+      owner.token,
+      request(app).get(`/api/v1/reports/daily?date=${date}`),
+    );
+    expect(dailyReport.status).toBe(200);
+    expect(dailyReport.body.income).toBe(15000);
+
+    const month = date.slice(0, 7);
+    const monthlyReport = await auth(
+      owner.token,
+      request(app).get(`/api/v1/reports/monthly?month=${month}`),
+    );
+    expect(monthlyReport.body.income).toBe(15000);
+
+    // The freed slot can be booked online again.
+    const rebook = await createHold('11:00');
+    expect(rebook.status).toBe(201);
+  });
+
+  it('lets the owner reject a request and free the slot', async () => {
+    await enableOnlineBooking();
+    const hold = await createHold('12:00');
+    const id = hold.body.onlineBooking.id as string;
+    expect((await pay(id)).status).toBe(200);
+
+    const rejected = await auth(
+      owner.token,
+      request(app).post(`/api/v1/online-bookings/${id}/reject`),
+    ).send({ reviewNote: 'Transaction not found' });
+    expect(rejected.status).toBe(200);
+    expect(rejected.body.onlineBooking).toMatchObject({
+      status: 'rejected',
+      reviewNote: 'Transaction not found',
+      noRefund: false,
+    });
+
+    const schedule = await request(app).get(schedulePath());
+    const slot = schedule.body.slots.find(
+      (item: { startTime: string }) => item.startTime === '12:00',
+    );
+    expect(slot.available).toBe(true);
+
+    const publicStatus = await request(app).get(`/api/v1/public/online-bookings/${id}`);
+    expect(publicStatus.body.onlineBooking.status).toBe('rejected');
+    expect(publicStatus.body.onlineBooking.reviewNote).toBe('Transaction not found');
+
+    const again = await auth(
+      owner.token,
+      request(app).post(`/api/v1/online-bookings/${id}/reject`),
+    ).send({});
+    expect(again.status).toBe(409);
+  });
+
+  it('lets the owner cancel a confirmed paid booking with a no-refund notice', async () => {
+    await enableOnlineBooking();
+    const hold = await createHold('13:00');
+    const id = hold.body.onlineBooking.id as string;
+    expect((await pay(id)).status).toBe(200);
+    const approved = await auth(
+      owner.token,
+      request(app).post(`/api/v1/online-bookings/${id}/approve`),
+    ).send({});
+    const bookingId = approved.body.booking._id as string;
+
+    const ownerCancel = await auth(
+      owner.token,
+      request(app).post(`/api/v1/bookings/${bookingId}/cancel`),
+    ).send({});
+    expect(ownerCancel.status).toBe(200);
+    expect(ownerCancel.body).toMatchObject({
+      status: 'cancelled',
+      cancelledBy: 'owner',
+      paymentStatus: 'paid',
+      paidAmount: 15000,
+      noRefund: true,
+    });
+    expect(ownerCancel.body.noRefundNotice).toContain('No refund');
+
+    const publicStatus = await request(app).get(`/api/v1/public/online-bookings/${id}`);
+    expect(publicStatus.body.onlineBooking).toMatchObject({
+      status: 'cancelled',
+      cancelledBy: 'owner',
+      noRefund: true,
+    });
+  });
+
+  it('expires unpaid holds after the payment window', async () => {
+    await enableOnlineBooking();
+    const hold = await createHold('14:00');
+    const id = hold.body.onlineBooking.id as string;
+
+    await OnlineBookingModel.updateOne(
+      { _id: id },
+      { $set: { holdExpiresAt: new Date(Date.now() - 1000) } },
+    );
+
+    const schedule = await request(app).get(schedulePath());
+    const slot = schedule.body.slots.find(
+      (item: { startTime: string }) => item.startTime === '14:00',
+    );
+    expect(slot.available).toBe(true);
+
+    const status = await request(app).get(`/api/v1/public/online-bookings/${id}`);
+    expect(status.body.onlineBooking.status).toBe('expired');
+
+    const latePayment = await pay(id);
+    expect(latePayment.status).toBe(409);
+    expect(latePayment.body.error.code).toBe('ONLINE_BOOKING_NOT_PAYABLE');
+
+    const newHold = await createHold('14:00');
+    expect(newHold.status).toBe(201);
+  });
+
+  it('keeps online booking requests isolated per owner and requires login', async () => {
+    await enableOnlineBooking();
+    const hold = await createHold('15:00');
+    const id = hold.body.onlineBooking.id as string;
+
+    expect((await request(app).get('/api/v1/online-bookings')).status).toBe(401);
+
+    const other = await provisionOwner(app, {
+      phone: '09111111111',
+      ownerName: 'Other Owner',
+      fieldName: 'Other Field',
+    });
+    const otherList = await auth(other.token, request(app).get('/api/v1/online-bookings'));
+    expect(otherList.body.total).toBe(0);
+
+    const otherApprove = await auth(
+      other.token,
+      request(app).post(`/api/v1/online-bookings/${id}/approve`),
+    ).send({});
+    expect(otherApprove.status).toBe(404);
+
+    const otherReject = await auth(
+      other.token,
+      request(app).post(`/api/v1/online-bookings/${id}/reject`),
+    ).send({});
+    expect(otherReject.status).toBe(404);
+  });
+
+  it('hides online booking when the owner subscription is suspended', async () => {
+    await enableOnlineBooking();
+    const { OwnerModel } = await import('../src/models/owner');
+    await OwnerModel.updateOne(
+      { _id: owner.owner.id },
+      { $set: { status: 'suspended' } },
+    );
+
+    const schedule = await request(app).get(schedulePath());
+    expect(schedule.body.onlineBooking).toEqual({ enabled: false });
+
+    const hold = await createHold();
+    expect(hold.status).toBe(403);
+    expect(hold.body.error.code).toBe('ONLINE_BOOKING_DISABLED');
+  });
+});

@@ -4,7 +4,13 @@ import { z } from 'zod';
 import { ApiError, notFound } from '../errors';
 import { requireActiveSubscription, requireAuth } from '../middleware/auth';
 import { BOOKING_STATUSES, BookingModel, type Booking } from '../models/booking';
+import { OnlineBookingModel } from '../models/onlineBooking';
 import { autoCompleteExpiredBookings, findConflictingBooking } from '../services/bookings';
+import {
+  NO_REFUND_NOTICE,
+  expireStaleOnlineHolds,
+  findConflictingOnlineHold,
+} from '../services/onlineBookings';
 import { addMinutes, isValidDate, isValidTime } from '../utils/time';
 import { parse } from '../utils/validation';
 
@@ -109,13 +115,24 @@ async function assertSlotFree(
   ownerId: string,
   slot: { date: string; startTime: string; endTime: string },
   excludeId?: string,
+  excludeOnlineBookingId?: string | null,
 ): Promise<void> {
-  const conflict = await findConflictingBooking(ownerId, slot, excludeId);
+  await expireStaleOnlineHolds(ownerId, new Date());
+  const [conflict, holdConflict] = await Promise.all([
+    findConflictingBooking(ownerId, slot, excludeId),
+    findConflictingOnlineHold(ownerId, slot, excludeOnlineBookingId ?? undefined),
+  ]);
   if (conflict) {
     throw new ApiError(409, 'SLOT_TAKEN', 'This time slot is already booked', {
       id: conflict._id,
       startTime: conflict.startTime,
       endTime: conflict.endTime,
+    });
+  }
+  if (holdConflict) {
+    throw new ApiError(409, 'SLOT_TAKEN', 'This time slot is already booked or held', {
+      startTime: holdConflict.startTime,
+      endTime: holdConflict.endTime,
     });
   }
 }
@@ -234,10 +251,26 @@ bookingsRouter.patch('/:id', requireActiveSubscription, async (request, response
         endTime: booking.endTime,
       },
       booking._id,
+      booking.onlineBookingId,
     );
   }
 
   await booking.save();
+
+  if (booking.onlineBookingId) {
+    await OnlineBookingModel.updateOne(
+      { _id: booking.onlineBookingId, ownerId },
+      {
+        $set: {
+          date: booking.date,
+          startTime: booking.startTime,
+          durationMinutes: booking.durationMinutes,
+          endTime: booking.endTime,
+        },
+      },
+    );
+  }
+
   response.json(booking);
 });
 
@@ -272,9 +305,28 @@ bookingsRouter.post('/:id/cancel', requireActiveSubscription, async (request, re
     booking.status = 'cancelled';
     booking.cancelledAt = new Date();
     booking.completedAt = null;
+    booking.cancelledBy = 'owner';
     booking.depositRefunded = booking.deposit === null ? null : (body.depositRefunded ?? false);
     await booking.save();
+
+    if (booking.onlineBookingId) {
+      await OnlineBookingModel.updateOne(
+        { _id: booking.onlineBookingId, ownerId },
+        {
+          $set: {
+            status: 'cancelled',
+            cancelledAt: booking.cancelledAt,
+            cancelledBy: 'owner',
+          },
+        },
+      );
+    }
   }
 
-  response.json(booking);
+  const payload = booking.toJSON() as Record<string, unknown>;
+  if (booking.paymentStatus === 'paid' && booking.paidAmount > 0) {
+    payload.noRefund = true;
+    payload.noRefundNotice = NO_REFUND_NOTICE;
+  }
+  response.json(payload);
 });

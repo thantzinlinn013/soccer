@@ -429,3 +429,16 @@
 | App | `AppTheme` အသစ် + shared `design_system.dart` widgets; Home gradient income hero + quick actions; modern Day view/slots/stats pills/Now badge; booking/expense tiles; expense hero; report summary + net card; billing subscription hero + payment cards; grouped settings; gradient auth hero/splash; logo PIN unlock card။ |
 | Web | Admin `admin.css?v=15`; public schedule `schedule.css?v=4`; privacy `privacy.css?v=3`; `theme-color=#2563eb`; modern cards/buttons/tabs/badges/modals/call bar; light + dark mode။ |
 | Compatibility | လက်ရှိ function/keys/text/labels/i18n (my/en), 12h AM/PM, current-time highlight, offline/sync, read-only rules အားလုံး မပြောင်းဘဲ ထိန်းသိမ်းထားသည်။ |
+
+---
+
+## 11. Requirement အသစ် — Client online booking + MMQR prepayment (Phase 1 server)
+
+| အပိုင်း | အကောင်အထည်ဖော်မှု |
+| ------- | ------------------- |
+| Owner config | `Settings` တွင် `onlineBookingEnabled`, `onlineBookingPrice`, `paymentAccountName`, `paymentAccountPhone`, `paymentQrImage` (data URL/https, ≤600k chars), `paymentInstructions`; `PATCH /settings` validation + active subscription guard |
+| Public flow | `POST /public/schedule/:publicId/online-bookings` (15-min hold) → `POST /public/online-bookings/:id/payment` (`senderName`, `senderPhone`, `transactionRef`, optional slip) → owner approve/reject → `GET /public/online-bookings/:id` status/ticket |
+| Conflict safety | Active holds block schedule slots, manual bookings and sync push (`SLOT_TAKEN`); unique partial index on active holds; expired unpaid holds auto-release |
+| Paid cancellation | Client/owner cancel → `cancelledBy`, `noRefund: true`, bilingual `noRefundNotice`; linked `Booking` retained as cancelled; slot freed; retained `paidAmount` counted as income in reports |
+| Booking fields | `source: manual/online`, `paymentStatus: unpaid/paid`, `paidAmount`, `cancelledBy`, `onlineBookingId`; sync pull includes them |
+| Tests | `server/test/online.test.ts` — 10 tests; total server 77 tests / 10 suites |

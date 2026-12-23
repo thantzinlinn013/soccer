@@ -3,6 +3,15 @@ import { Schema, model, models, type HydratedDocument } from 'mongoose';
 export const BOOKING_STATUSES = ['booked', 'completed', 'cancelled'] as const;
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 
+export const BOOKING_SOURCES = ['manual', 'online'] as const;
+export type BookingSource = (typeof BOOKING_SOURCES)[number];
+
+export const BOOKING_PAYMENT_STATUSES = ['unpaid', 'paid'] as const;
+export type BookingPaymentStatus = (typeof BOOKING_PAYMENT_STATUSES)[number];
+
+export const BOOKING_CANCELLED_BY = ['owner', 'client'] as const;
+export type BookingCancelledBy = (typeof BOOKING_CANCELLED_BY)[number];
+
 export interface Booking {
   _id: string;
   ownerId: string;
@@ -19,6 +28,14 @@ export interface Booking {
   completedAt: Date | null;
   cancelledAt: Date | null;
   note: string | null;
+  /** Where the booking came from: owner app entry or the public booking page. */
+  source: BookingSource;
+  /** Online prepayments are recorded as paid; manual bookings stay unpaid. */
+  paymentStatus: BookingPaymentStatus;
+  /** Amount prepaid online (MMK). Zero for manual bookings. */
+  paidAmount: number;
+  cancelledBy: BookingCancelledBy | null;
+  onlineBookingId: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -42,6 +59,19 @@ const bookingSchema = new Schema<Booking>(
     completedAt: { type: Date, default: null },
     cancelledAt: { type: Date, default: null },
     note: { type: String, default: null },
+    source: { type: String, enum: BOOKING_SOURCES, default: 'manual' },
+    paymentStatus: {
+      type: String,
+      enum: BOOKING_PAYMENT_STATUSES,
+      default: 'unpaid',
+    },
+    paidAmount: { type: Number, default: 0, min: 0 },
+    cancelledBy: {
+      type: String,
+      enum: BOOKING_CANCELLED_BY,
+      default: null,
+    },
+    onlineBookingId: { type: String, default: null },
   },
   {
     timestamps: true,

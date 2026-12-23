@@ -1,17 +1,43 @@
+import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
+import { z } from 'zod';
 import { ApiError } from '../errors';
 import { BookingModel } from '../models/booking';
-import { OwnerModel } from '../models/owner';
+import {
+  ACTIVE_ONLINE_BOOKING_STATUSES,
+  OnlineBookingModel,
+} from '../models/onlineBooking';
+import { OwnerModel, ownerAccess } from '../models/owner';
 import { getPlatformSettings, publicPlatformInfo } from '../models/platformSettings';
-import { SettingsModel } from '../models/settings';
-import { autoCompleteExpiredBookings } from '../services/bookings';
-import { addDays, addMinutes, isValidDate, myanmarNow } from '../utils/time';
+import {
+  SettingsModel,
+  effectiveOnlineBookingPrice,
+  getOrCreateSettings,
+} from '../models/settings';
+import { autoCompleteExpiredBookings, findConflictingBooking } from '../services/bookings';
+import {
+  PUBLIC_CLOSE_TIME,
+  PUBLIC_DAYS,
+  PUBLIC_OPEN_TIME,
+  NO_REFUND_NOTICE,
+  expireStaleOnlineHolds,
+  findConflictingOnlineHold,
+  publicOnlineBooking,
+  publicOnlineBookingConfig,
+} from '../services/onlineBookings';
+import { parse } from '../utils/validation';
+import {
+  addDays,
+  addMinutes,
+  isValidDate,
+  isValidTime,
+  minutesOfDay,
+  myanmarNow,
+} from '../utils/time';
 
-/** Opening window for the public schedule (Myanmar wall clock). */
-const OPEN_TIME = '06:00';
-const CLOSE_TIME = '23:00';
-const PUBLIC_DAYS = 8;
+/** Payment must be submitted within this many minutes of holding a slot. */
+const PAYMENT_HOLD_MINUTES = 15;
 
 export interface PublicSlot {
   startTime: string;
@@ -20,9 +46,57 @@ export interface PublicSlot {
   past: boolean;
 }
 
+const dateSchema = z.string().refine(isValidDate, 'Use a valid YYYY-MM-DD date');
+const timeSchema = z.string().refine(isValidTime, 'Use a valid HH:mm time');
+const phonePattern = /^[0-9+\-\s()]{6,30}$/;
+const dataImagePattern = /^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/=\s]+$/;
+
+function isValidPaymentImage(value: string): boolean {
+  if (value.length > 600_000) return false;
+  if (/^https?:\/\//i.test(value)) return value.length <= 500;
+  return dataImagePattern.test(value);
+}
+
+const optionalImageSchema = z
+  .string()
+  .trim()
+  .max(600_000)
+  .refine((value) => value === '' || isValidPaymentImage(value), {
+    message: 'Use a PNG/JPEG/WebP image up to 450 KB or an https URL',
+  })
+  .nullable()
+  .optional();
+
+const createOnlineBookingSchema = z
+  .object({
+    teamName: z.string().trim().min(1).max(100),
+    phone: z
+      .string()
+      .trim()
+      .max(30)
+      .refine((value) => phonePattern.test(value), 'Use a valid phone number'),
+    date: dateSchema,
+    startTime: timeSchema,
+  })
+  .strict();
+
+const paymentSchema = z
+  .object({
+    senderName: z.string().trim().min(1).max(100),
+    senderPhone: z
+      .string()
+      .trim()
+      .max(30)
+      .refine((value) => phonePattern.test(value), 'Use a valid phone number'),
+    transactionRef: z.string().trim().min(3).max(120),
+    slipImage: optionalImageSchema,
+  })
+  .strict();
+
 /**
- * Read-only endpoints for customers. No PIN/token is required and only
- * free/busy information plus the owner's contact number is exposed.
+ * Read-only endpoints for customers plus prepaid online booking requests.
+ * No PIN/token is required; only free/busy slots, the owner's contact number
+ * and the owner-configured payment details are exposed.
  */
 export const publicRouter = Router();
 
@@ -44,6 +118,45 @@ publicRouter.get('/platform', publicRateLimit, async (_request, response) => {
   const settings = await getPlatformSettings();
   response.json(publicPlatformInfo(settings));
 });
+
+/** Returns the canonical end time when `startTime` is an on-grid public slot. */
+function resolvePublicSlot(
+  startTime: string,
+  slotMinutes: number,
+): { startTime: string; endTime: string } | null {
+  const startMinutes = minutesOfDay(startTime);
+  const openMinutes = minutesOfDay(PUBLIC_OPEN_TIME);
+  const closeMinutes = minutesOfDay(PUBLIC_CLOSE_TIME);
+  if (startMinutes === null || openMinutes === null || closeMinutes === null) {
+    return null;
+  }
+  if (startMinutes < openMinutes || startMinutes >= closeMinutes) return null;
+  if ((startMinutes - openMinutes) % slotMinutes !== 0) return null;
+  const candidate = addMinutes(startTime, slotMinutes) ?? PUBLIC_CLOSE_TIME;
+  const endTime = candidate > PUBLIC_CLOSE_TIME ? PUBLIC_CLOSE_TIME : candidate;
+  if (endTime > PUBLIC_CLOSE_TIME) return null;
+  return { startTime, endTime };
+}
+
+function isDuplicateKey(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: unknown }).code === 11000
+  );
+}
+
+async function expireIfStale(bookingId: string): Promise<void> {
+  await OnlineBookingModel.updateOne(
+    {
+      _id: bookingId,
+      status: 'awaiting_payment',
+      holdExpiresAt: { $lte: new Date() },
+    },
+    { $set: { status: 'expired' } },
+  );
+}
 
 publicRouter.get('/schedule/:publicId', publicRateLimit, async (request, response) => {
   const rawDate = request.query.date;
@@ -67,6 +180,7 @@ publicRouter.get('/schedule/:publicId', publicRateLimit, async (request, respons
   const slotMinutes = settings && settings.slotMinutes > 0 ? settings.slotMinutes : 60;
 
   await autoCompleteExpiredBookings(new Date(), owner._id);
+  await expireStaleOnlineHolds(owner._id);
 
   const bookings = await BookingModel.find({
     ownerId: owner._id,
@@ -76,13 +190,23 @@ publicRouter.get('/schedule/:publicId', publicRateLimit, async (request, respons
     .select('startTime endTime')
     .lean<Array<{ startTime: string; endTime: string }>>();
 
-  const slots: PublicSlot[] = [];
-  let start = OPEN_TIME;
+  // Unpaid (unexpired) and payment-submitted requests hold their slot.
+  const holds = await OnlineBookingModel.find({
+    ownerId: owner._id,
+    date,
+    status: { $in: ACTIVE_ONLINE_BOOKING_STATUSES },
+  })
+    .select('startTime endTime')
+    .lean<Array<{ startTime: string; endTime: string }>>();
 
-  while (start < CLOSE_TIME) {
-    const candidate = addMinutes(start, slotMinutes) ?? CLOSE_TIME;
-    const end = candidate > CLOSE_TIME ? CLOSE_TIME : candidate;
-    const busy = bookings.some(
+  const busyWindows = [...bookings, ...holds];
+  const slots: PublicSlot[] = [];
+  let start = PUBLIC_OPEN_TIME;
+
+  while (start < PUBLIC_CLOSE_TIME) {
+    const candidate = addMinutes(start, slotMinutes) ?? PUBLIC_CLOSE_TIME;
+    const end = candidate > PUBLIC_CLOSE_TIME ? PUBLIC_CLOSE_TIME : candidate;
+    const busy = busyWindows.some(
       (booking) => booking.startTime < end && booking.endTime > start,
     );
     const past = date < now.date || (date === now.date && end <= now.time);
@@ -94,7 +218,7 @@ publicRouter.get('/schedule/:publicId', publicRateLimit, async (request, respons
       past,
     });
 
-    if (end >= CLOSE_TIME) break;
+    if (end >= PUBLIC_CLOSE_TIME) break;
     start = end;
   }
 
@@ -108,9 +232,232 @@ publicRouter.get('/schedule/:publicId', publicRateLimit, async (request, respons
     ),
     timezone: 'Asia/Yangon',
     slotMinutes,
-    openTime: OPEN_TIME,
-    closeTime: CLOSE_TIME,
+    openTime: PUBLIC_OPEN_TIME,
+    closeTime: PUBLIC_CLOSE_TIME,
     ownerPhone: settings?.ownerPhone?.trim() || null,
+    onlineBooking: publicOnlineBookingConfig(settings, ownerAccess(owner) === 'active'),
     slots,
   });
 });
+
+/** Customer creates a 15-minute hold for a public slot. */
+publicRouter.post(
+  '/schedule/:publicId/online-bookings',
+  publicRateLimit,
+  async (request, response) => {
+    const body = parse(createOnlineBookingSchema, request.body);
+    const owner = await OwnerModel.findOne({ publicId: request.params.publicId });
+    if (!owner) {
+      throw new ApiError(404, 'OWNER_NOT_FOUND', 'Schedule link is not valid');
+    }
+    if (ownerAccess(owner) !== 'active') {
+      throw new ApiError(
+        403,
+        'ONLINE_BOOKING_DISABLED',
+        'Online booking is not enabled for this field',
+      );
+    }
+    const settings = await getOrCreateSettings(owner._id);
+    if (!settings.onlineBookingEnabled) {
+      throw new ApiError(
+        403,
+        'ONLINE_BOOKING_DISABLED',
+        'Online booking is not enabled for this field',
+      );
+    }
+
+    const slotMinutes = settings.slotMinutes > 0 ? settings.slotMinutes : 60;
+    const slot = resolvePublicSlot(body.startTime, slotMinutes);
+    if (!slot) {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid booking time', [
+        { field: 'startTime', message: 'Choose an available schedule slot' },
+      ]);
+    }
+
+    const nowInstant = new Date();
+    const now = myanmarNow(nowInstant);
+    const lastDate = addDays(now.date, PUBLIC_DAYS - 1);
+    if (body.date < now.date || body.date > lastDate) {
+      throw new ApiError(
+        409,
+        'DATE_NOT_BOOKABLE',
+        'Only the next 8 days can be booked online',
+      );
+    }
+    if (body.date === now.date && body.startTime <= now.time) {
+      throw new ApiError(409, 'SLOT_PAST', 'This time slot has already passed');
+    }
+
+    await autoCompleteExpiredBookings(nowInstant, owner._id);
+    await expireStaleOnlineHolds(owner._id, nowInstant);
+
+    const [bookingConflict, holdConflict] = await Promise.all([
+      findConflictingBooking(owner._id, {
+        date: body.date,
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+      }),
+      findConflictingOnlineHold(owner._id, {
+        date: body.date,
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+      }),
+    ]);
+    if (bookingConflict || holdConflict) {
+      throw new ApiError(409, 'SLOT_TAKEN', 'This time slot is already booked or held', {
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+      });
+    }
+
+    const price = effectiveOnlineBookingPrice(settings);
+    const holdExpiresAt = new Date(
+      nowInstant.getTime() + PAYMENT_HOLD_MINUTES * 60 * 1000,
+    );
+
+    try {
+      const created = await OnlineBookingModel.create({
+        _id: randomUUID(),
+        ownerId: owner._id,
+        teamName: body.teamName,
+        phone: body.phone,
+        date: body.date,
+        startTime: slot.startTime,
+        durationMinutes: slotMinutes,
+        endTime: slot.endTime,
+        price,
+        status: 'awaiting_payment',
+        holdExpiresAt,
+        payment: null,
+        reviewNote: null,
+        reviewedAt: null,
+        bookingId: null,
+        cancelledAt: null,
+        cancelledBy: null,
+      });
+
+      response.status(201).json({
+        onlineBooking: publicOnlineBooking(created.toObject()),
+        holdMinutes: PAYMENT_HOLD_MINUTES,
+        payment: publicOnlineBookingConfig(settings, true).payment ?? null,
+        noRefundNotice: NO_REFUND_NOTICE,
+      });
+    } catch (error) {
+      if (isDuplicateKey(error)) {
+        throw new ApiError(409, 'SLOT_TAKEN', 'This time slot is already booked or held');
+      }
+      throw error;
+    }
+  },
+);
+
+/** Customer submits transfer details; the request enters owner review. */
+publicRouter.post(
+  '/online-bookings/:id/payment',
+  publicRateLimit,
+  async (request, response) => {
+    const body = parse(paymentSchema, request.body);
+    const booking = await OnlineBookingModel.findById(request.params.id);
+    if (!booking) {
+      throw new ApiError(404, 'ONLINE_BOOKING_NOT_FOUND', 'Booking request not found');
+    }
+
+    await expireIfStale(booking._id);
+    const fresh = await OnlineBookingModel.findById(booking._id);
+    if (!fresh) {
+      throw new ApiError(404, 'ONLINE_BOOKING_NOT_FOUND', 'Booking request not found');
+    }
+
+    if (fresh.status === 'awaiting_payment' && fresh.holdExpiresAt.getTime() <= Date.now()) {
+      fresh.status = 'expired';
+      await fresh.save();
+      throw new ApiError(
+        409,
+        'HOLD_EXPIRED',
+        'The payment hold has expired. Please choose a slot again.',
+      );
+    }
+    if (fresh.status === 'pending_review' || fresh.status === 'confirmed') {
+      throw new ApiError(
+        409,
+        'PAYMENT_ALREADY_SUBMITTED',
+        'Payment details were already submitted for this request',
+      );
+    }
+    if (fresh.status !== 'awaiting_payment') {
+      throw new ApiError(
+        409,
+        'ONLINE_BOOKING_NOT_PAYABLE',
+        'This booking request can no longer be paid',
+      );
+    }
+
+    const slip = body.slipImage?.trim();
+    fresh.payment = {
+      senderName: body.senderName,
+      senderPhone: body.senderPhone,
+      transactionRef: body.transactionRef,
+      slipImage: slip ? slip : null,
+      submittedAt: new Date(),
+    };
+    fresh.status = 'pending_review';
+    await fresh.save();
+
+    response.json({ onlineBooking: publicOnlineBooking(fresh.toObject()) });
+  },
+);
+
+/** Customer polls the request status / ticket after payment. */
+publicRouter.get('/online-bookings/:id', publicRateLimit, async (request, response) => {
+  await expireIfStale(request.params.id);
+  const booking = await OnlineBookingModel.findById(request.params.id).lean();
+  if (!booking) {
+    throw new ApiError(404, 'ONLINE_BOOKING_NOT_FOUND', 'Booking request not found');
+  }
+  response.json({ onlineBooking: publicOnlineBooking(booking) });
+});
+
+/** Customer cancels their request/booking; paid cancellations are not refunded. */
+publicRouter.post(
+  '/online-bookings/:id/cancel',
+  publicRateLimit,
+  async (request, response) => {
+    const booking = await OnlineBookingModel.findById(request.params.id);
+    if (!booking) {
+      throw new ApiError(404, 'ONLINE_BOOKING_NOT_FOUND', 'Booking request not found');
+    }
+
+    if (booking.status === 'cancelled') {
+      response.json({ onlineBooking: publicOnlineBooking(booking.toObject()) });
+      return;
+    }
+    if (booking.status === 'rejected' || booking.status === 'expired') {
+      throw new ApiError(
+        409,
+        'ONLINE_BOOKING_NOT_CANCELLABLE',
+        'This booking request can no longer be cancelled',
+      );
+    }
+
+    const now = new Date();
+    if (booking.status === 'confirmed' && booking.bookingId) {
+      const linked = await BookingModel.findOne({
+        _id: booking.bookingId,
+        ownerId: booking.ownerId,
+      });
+      if (linked && linked.status !== 'cancelled') {
+        linked.status = 'cancelled';
+        linked.cancelledAt = now;
+        linked.completedAt = null;
+        linked.cancelledBy = 'client';
+        await linked.save();
+      }
+    }
+
+    booking.status = 'cancelled';
+    booking.cancelledAt = now;
+    booking.cancelledBy = 'client';
+    await booking.save();
+    response.json({ onlineBooking: publicOnlineBooking(booking.toObject()) });
+  },
+);

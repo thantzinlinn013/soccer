@@ -10,6 +10,14 @@ import {
 import { parse } from '../utils/validation';
 
 const phonePattern = /^[0-9+\-\s()]{6,30}$/;
+const dataImagePattern =
+  /^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/=\s]+$/;
+
+function isValidPaymentImage(value: string): boolean {
+  if (value.length > 600_000) return false;
+  if (/^https?:\/\//i.test(value)) return value.length <= 500;
+  return dataImagePattern.test(value);
+}
 
 const patchSchema = z
   .object({
@@ -31,6 +39,29 @@ const patchSchema = z
       })
       .nullable()
       .optional(),
+    onlineBookingEnabled: z.boolean().optional(),
+    onlineBookingPrice: z.number().int().min(0).max(100_000_000).nullable().optional(),
+    paymentAccountName: z.string().trim().max(100).nullable().optional(),
+    paymentAccountPhone: z
+      .string()
+      .trim()
+      .max(30)
+      .refine(
+        (value) => value === '' || value === null || phonePattern.test(value),
+        { message: 'Use a valid phone number' },
+      )
+      .nullable()
+      .optional(),
+    paymentQrImage: z
+      .string()
+      .trim()
+      .max(600_000)
+      .refine((value) => value === '' || isValidPaymentImage(value), {
+        message: 'Use a PNG/JPEG/WebP image up to 450 KB or an https URL',
+      })
+      .nullable()
+      .optional(),
+    paymentInstructions: z.string().trim().max(500).nullable().optional(),
   })
   .strict()
   .refine((body) => Object.keys(body).length > 0, {
@@ -51,9 +82,23 @@ settingsRouter.patch('/', requireActiveSubscription, async (request, response) =
   const ownerId = request.auth!.sub;
   await getOrCreateSettings(ownerId);
 
+  const updates: Record<string, unknown> = { ...body };
+  if (typeof body.paymentQrImage === 'string' && body.paymentQrImage.length === 0) {
+    updates.paymentQrImage = null;
+  }
+  for (const key of [
+    'paymentAccountName',
+    'paymentAccountPhone',
+    'paymentInstructions',
+  ] as const) {
+    if (typeof body[key] === 'string' && body[key].trim().length === 0) {
+      updates[key] = null;
+    }
+  }
+
   const updated = await SettingsModel.findByIdAndUpdate(
     ownerId,
-    { $set: body },
+    { $set: updates },
     { returnDocument: 'after', runValidators: true },
   );
   response.json(publicSettings(updated!.toObject()));

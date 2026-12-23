@@ -800,6 +800,33 @@ Admin က ရွေးထားသော စုစုပေါင်းလနှ
 
 ---
 
+## 9b. Online booking + MMQR prepayment (Phase 1 — server foundation)
+
+Static MMQR + owner approval flow. Customer never sees other bookings; only the owner-configured payment details are public while the owner subscription is active and online booking is enabled.
+
+### Owner settings (new fields on `GET/PATCH /settings`)
+
+`onlineBookingEnabled` (bool, default `false`), `onlineBookingPrice` (int MMK or `null`; effective price falls back to `defaultPrice` then `15000`), `effectiveOnlineBookingPrice` (response only), `paymentAccountName`, `paymentAccountPhone`, `paymentQrImage` (PNG/JPEG/WebP data URL up to 600,000 chars, or https URL), `paymentInstructions`. `PATCH /settings` requires active subscription. `GET/PATCH /settings` returns these fields in `publicSettings`.
+
+### Public endpoints (no auth, rate-limited)
+
+- `GET /public/schedule/:publicId` — adds `onlineBooking: { enabled: false }` when off, or `{ enabled: true, price, payment: { accountName, accountPhone, qrImage, instructions }, noRefundNotice }` when enabled and owner active. Unexpired `awaiting_payment` + `pending_review` holds mark slots unavailable; cancelled/expired holds release the slot.
+- `POST /public/schedule/:publicId/online-bookings` — body `{ teamName, phone, date, startTime }` (slot must be an on-grid public slot within today + 7 days, not past). Server derives `price`, `durationMinutes`, `endTime`; creates `OnlineBooking` status `awaiting_payment` with `holdExpiresAt` = +15 minutes. Returns `201 { onlineBooking, holdMinutes: 15, payment, noRefundNotice }`. Errors: `400 VALIDATION_ERROR`, `403 ONLINE_BOOKING_DISABLED`, `409 SLOT_TAKEN`, `409 DATE_NOT_BOOKABLE`, `409 SLOT_PAST`.
+- `POST /public/online-bookings/:id/payment` — body `{ senderName, senderPhone, transactionRef, slipImage? }` (slip optional image). Converts `awaiting_payment` → `pending_review`; returns `{ onlineBooking }`. Errors: `409 HOLD_EXPIRED`, `409 PAYMENT_ALREADY_SUBMITTED`, `409 ONLINE_BOOKING_NOT_PAYABLE`.
+- `GET /public/online-bookings/:id` — client polls status/ticket; returns `{ onlineBooking }` with `status`, `bookingId`, `reviewNote`, `cancelledBy`, `noRefund`, `noRefundNotice`. Expired unpaid holds become `expired` lazily.
+- `POST /public/online-bookings/:id/cancel` — cancels request or confirmed booking; `cancelledBy: 'client'`. Paid cancellations (`payment != null`) return `noRefund: true` + bilingual `noRefundNotice`; linked `Booking` becomes `cancelled` (retained payment). Idempotent on already cancelled.
+
+### Owner endpoints (Bearer owner token)
+
+- `GET /online-bookings?status=&date=&page=&limit=` — tenant-scoped list (`ownerOnlineBooking` includes customer `phone` and full `payment` with `slipImage`). Read-only allowed when expired/suspended.
+- `POST /online-bookings/:id/approve` — active subscription only; requires `pending_review`, not past, no booking/hold conflict. Atomically claims request (`confirmed`, `bookingId`) then creates `Booking` with `source: 'online'`, `paymentStatus: 'paid'`, `paidAmount: price`, `onlineBookingId`, `deposit: null`. Returns `{ onlineBooking, booking }`. Errors: `404 ONLINE_BOOKING_NOT_FOUND`, `409 PAYMENT_NOT_SUBMITTED`, `409 ONLINE_BOOKING_NOT_PENDING`, `409 SLOT_PAST`, `409 SLOT_TAKEN`.
+- `POST /online-bookings/:id/reject` — body `{ reviewNote? }`; active request only → `rejected`; releases slot.
+- `POST /bookings/:id/cancel` (existing) — now records `cancelledBy: 'owner'`, updates linked `OnlineBooking` to `cancelled`, and appends `noRefund: true` + `noRefundNotice` for paid online bookings. Booking model gains `source`, `paymentStatus`, `paidAmount`, `cancelledBy`, `onlineBookingId` (included in sync pull data; sync push still accepts legacy fields).
+- Manual booking create/patch and `/sync/push` reject slots occupied by active online holds (`409 SLOT_TAKEN`).
+- Reports: cancelled paid online bookings keep `paidAmount` as retained income in daily/monthly/yearly reports (no deposit double-count).
+
+---
+
 ## 10. Health
 
 ### GET `/health`

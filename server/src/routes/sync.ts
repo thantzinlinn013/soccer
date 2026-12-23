@@ -18,6 +18,10 @@ import {
   type ExpenseCategory,
 } from '../models/expenseCategory';
 import { autoCompleteExpiredBookings, findConflictingBooking } from '../services/bookings';
+import {
+  expireStaleOnlineHolds,
+  findConflictingOnlineHold,
+} from '../services/onlineBookings';
 import { addMinutes, isValidDate, isValidTime } from '../utils/time';
 import { parse } from '../utils/validation';
 
@@ -157,6 +161,11 @@ function bookingToData(booking: Booking): Record<string, unknown> {
     completedAt: jsonDate(booking.completedAt),
     cancelledAt: jsonDate(booking.cancelledAt),
     note: booking.note,
+    source: booking.source ?? 'manual',
+    paymentStatus: booking.paymentStatus ?? 'unpaid',
+    paidAmount: booking.paidAmount ?? 0,
+    cancelledBy: booking.cancelledBy ?? null,
+    onlineBookingId: booking.onlineBookingId ?? null,
     createdAt: booking.createdAt.toISOString(),
     updatedAt: booking.updatedAt.toISOString(),
   };
@@ -262,11 +271,19 @@ async function applyBookingChange(
   const endTime = endTimeFor(data.startTime, data.durationMinutes);
 
   if (status !== 'cancelled') {
-    const conflict = await findConflictingBooking(
-      ownerId,
-      { date: data.date, startTime: data.startTime, endTime },
-      change.id,
-    );
+    await expireStaleOnlineHolds(ownerId, new Date());
+    const [conflict, holdConflict] = await Promise.all([
+      findConflictingBooking(
+        ownerId,
+        { date: data.date, startTime: data.startTime, endTime },
+        change.id,
+      ),
+      findConflictingOnlineHold(
+        ownerId,
+        { date: data.date, startTime: data.startTime, endTime },
+        existing?.onlineBookingId ?? undefined,
+      ),
+    ]);
     if (conflict) {
       return {
         collection: 'bookings',
@@ -278,6 +295,19 @@ async function applyBookingChange(
           id: conflict._id,
           startTime: conflict.startTime,
           endTime: conflict.endTime,
+        },
+      };
+    }
+    if (holdConflict) {
+      return {
+        collection: 'bookings',
+        id: change.id,
+        ok: false,
+        code: 'SLOT_TAKEN',
+        message: 'This time slot is already booked or held',
+        details: {
+          startTime: holdConflict.startTime,
+          endTime: holdConflict.endTime,
         },
       };
     }
@@ -309,6 +339,11 @@ async function applyBookingChange(
         _id: change.id,
         ownerId,
         ...fields,
+        source: 'manual',
+        paymentStatus: 'unpaid',
+        paidAmount: 0,
+        cancelledBy: null,
+        onlineBookingId: null,
         createdAt: data.createdAt ? new Date(data.createdAt) : incomingUpdatedAt,
       });
       await created.save({ timestamps: false });

@@ -49,6 +49,13 @@ function summarize(bookings: Booking[], expenses: Expense[]): MoneySummary {
       income += booking.price;
     } else if (
       booking.status === 'cancelled' &&
+      booking.paymentStatus === 'paid' &&
+      (booking.paidAmount ?? 0) > 0
+    ) {
+      // Online prepayments are non-refundable once cancelled.
+      income += booking.paidAmount ?? 0;
+    } else if (
+      booking.status === 'cancelled' &&
       (booking.deposit ?? 0) > 0 &&
       booking.depositRefunded !== true
     ) {
@@ -106,6 +113,13 @@ reportsRouter.get('/daily', async (request, response) => {
   const completed = bookings.filter((booking) => booking.status === 'completed');
   const income = bookings.reduce((sum, booking) => {
     if (booking.status === 'completed') return sum + booking.price;
+    if (
+      booking.status === 'cancelled' &&
+      booking.paymentStatus === 'paid' &&
+      (booking.paidAmount ?? 0) > 0
+    ) {
+      return sum + (booking.paidAmount ?? 0);
+    }
     if (
       booking.status === 'cancelled' &&
       (booking.deposit ?? 0) > 0 &&

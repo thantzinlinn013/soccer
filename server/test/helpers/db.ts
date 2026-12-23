@@ -6,6 +6,7 @@ import request from 'supertest';
 import { BookingModel } from '../../src/models/booking';
 import { ExpenseModel } from '../../src/models/expense';
 import { ExpenseCategoryModel } from '../../src/models/expenseCategory';
+import { OnlineBookingModel } from '../../src/models/onlineBooking';
 import { OwnerModel } from '../../src/models/owner';
 import { PaymentModel } from '../../src/models/payment';
 import { PlatformSettingsModel } from '../../src/models/platformSettings';
@@ -57,6 +58,7 @@ export async function connectTestDb(): Promise<void> {
     PlatformSettingsModel.init(),
     SettingsModel.init(),
     BookingModel.init(),
+    OnlineBookingModel.init(),
     ExpenseModel.init(),
     ExpenseCategoryModel.init(),
     RevokedToken.init(),
