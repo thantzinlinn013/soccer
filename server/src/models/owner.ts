@@ -4,7 +4,8 @@ export const OWNER_STATUSES = ['active', 'suspended'] as const;
 export type OwnerStatus = (typeof OWNER_STATUSES)[number];
 
 export const OWNER_PLANS = ['trial', 'monthly', 'yearly'] as const;
-export type OwnerPlan = (typeof OWNER_PLANS)[number];
+/** Legacy plan keys plus configured/custom plan ids. */
+export type OwnerPlan = string;
 
 export type OwnerAccess = 'active' | 'expired' | 'suspended';
 
@@ -21,6 +22,7 @@ export interface Owner {
   publicId: string;
   status: OwnerStatus;
   plan: OwnerPlan;
+  planMonths: number;
   planExpiresAt: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -37,7 +39,8 @@ const ownerSchema = new Schema<Owner>(
     fieldName: { type: String, required: true, trim: true },
     publicId: { type: String, required: true, unique: true },
     status: { type: String, enum: OWNER_STATUSES, default: 'active' },
-    plan: { type: String, enum: OWNER_PLANS, default: 'trial' },
+    plan: { type: String, default: 'trial', trim: true, maxlength: 64 },
+    planMonths: { type: Number, default: 0 },
     planExpiresAt: { type: Date, required: true },
   },
   {
@@ -70,12 +73,14 @@ export interface PublicOwner {
   publicId: string;
   status: OwnerStatus;
   plan: OwnerPlan;
+  planMonths: number;
   planExpiresAt: string;
   access: OwnerAccess;
   trial: boolean;
 }
 
 export function publicOwner(owner: Owner, now = new Date()): PublicOwner {
+  const plan = owner.plan ?? 'trial';
   return {
     id: owner._id,
     phone: owner.phone,
@@ -83,13 +88,27 @@ export function publicOwner(owner: Owner, now = new Date()): PublicOwner {
     fieldName: owner.fieldName,
     publicId: owner.publicId,
     status: owner.status,
-    plan: owner.plan,
+    plan,
+    planMonths:
+      owner.planMonths && owner.planMonths > 0
+        ? owner.planMonths
+        : plan === 'trial'
+          ? 0
+          : plan === 'yearly'
+            ? 12
+            : 1,
     planExpiresAt: owner.planExpiresAt.toISOString(),
     access: ownerAccess(owner, now),
-    trial: owner.plan === 'trial',
+    trial: plan === 'trial',
   };
 }
 
-export function planDays(plan: Exclude<OwnerPlan, 'trial'>): number {
+/** Legacy monthly/yearly plans. */
+export function planDays(plan: string): number {
   return plan === 'yearly' ? YEARLY_DAYS : MONTHLY_DAYS;
+}
+
+/** One month = 30 days, one year (12 months) = 365 days. */
+export function durationDays(months: number): number {
+  return months === 12 ? YEARLY_DAYS : months * MONTHLY_DAYS;
 }

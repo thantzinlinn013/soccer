@@ -6,24 +6,24 @@ import { requireAuth } from '../middleware/auth';
 import { OwnerModel, publicOwner } from '../models/owner';
 import {
   PAYMENT_METHODS,
-  PAYMENT_PLANS,
   PaymentModel,
   publicPayment,
 } from '../models/payment';
-import { getPlatformSettings } from '../models/platformSettings';
+import { effectivePlans, getPlatformSettings } from '../models/platformSettings';
 import { parse } from '../utils/validation';
 
 const phonePattern = /^[0-9+\-\s()]{6,30}$/;
 
 const paymentSchema = z
   .object({
-    plan: z.enum(PAYMENT_PLANS),
+    plan: z.string().trim().min(1).max(64),
     method: z.enum(PAYMENT_METHODS),
     senderPhone: z
       .string()
       .trim()
       .max(30)
       .refine((value) => phonePattern.test(value), 'Use a valid phone number'),
+    senderName: z.string().trim().min(1).max(100),
     reference: z.string().trim().max(100).nullable().optional(),
     note: z.string().trim().max(500).nullable().optional(),
   })
@@ -64,19 +64,28 @@ accountRouter.get('/payments', async (request, response) => {
 accountRouter.post('/payments', async (request, response) => {
   const body = parse(paymentSchema, request.body);
   const platform = await getPlatformSettings();
-  const amount = body.plan === 'monthly' ? platform.monthlyPrice : platform.yearlyPrice;
+  const plans = effectivePlans(platform);
 
-  if (amount <= 0) {
+  if (plans.length === 0) {
     throw new ApiError(409, 'PRICING_NOT_SET', 'Subscription pricing is not configured yet');
+  }
+
+  const selected = plans.find((plan) => plan.id === body.plan);
+  if (!selected || selected.price <= 0) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'Selected plan is not available', [
+      { field: 'plan', message: 'Selected plan is not available' },
+    ]);
   }
 
   const payment = await PaymentModel.create({
     _id: randomUUID(),
     ownerId: request.auth!.sub,
-    plan: body.plan,
-    amount,
+    plan: selected.id,
+    durationMonths: selected.durationMonths,
+    amount: selected.price,
     method: body.method,
     senderPhone: body.senderPhone,
+    senderName: body.senderName,
     reference: nullIfBlank(body.reference),
     note: nullIfBlank(body.note),
     status: 'pending',

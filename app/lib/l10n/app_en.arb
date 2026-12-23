@@ -310,5 +310,42 @@
   "subscriptionExpiredBanner": "Your subscription has expired. Renew to add or edit data.",
   "accountSuspendedBanner": "Your account is suspended. Please contact support.",
   "syncRestricted": "Subscription inactive — read-only mode",
-  "publicLinkUnavailable": "Sign in to get your public schedule link."
+  "publicLinkUnavailable": "Sign in to get your public schedule link.",
+  "categoryNameRequired": "Category name is required",
+  "categoryNameTooLong": "Category name must be 60 characters or fewer",
+  "categoryDuplicate": "This category already exists",
+  "newCategory": "Add category",
+  "categoryName": "Category name",
+  "categoryAdded": "Category added",
+  "deleteCategory": "Delete category",
+  "deleteCategoryQuestion": "Delete this category?",
+  "deleteCategoryHint": "Existing expenses and reports keep their category name.",
+  "categoryDeleted": "Category deleted",
+  "expenseCategories": "Expense categories",
+  "customCategoryHint": "Add your own categories for expenses",
+  "appearance": "Appearance",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "planDuration": "{count, plural, =1{1 month} other{{count} months}}",
+  "@planDuration": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "transferAccountName": "Transfer account name",
+  "senderName": "Transfer account name",
+  "paymentAccountName": "Transfer account name",
+  "planCustom": "{count} months",
+  "@planCustom": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "defaultFee": "Default fee",
+  "add": "Add"
 }

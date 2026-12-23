@@ -124,6 +124,7 @@ class FakeSyncApi implements SyncApi {
     required String plan,
     required String method,
     required String senderPhone,
+    required String senderName,
     String? reference,
     String? note,
   }) async {
@@ -132,6 +133,7 @@ class FakeSyncApi implements SyncApi {
       'plan': plan,
       'method': method,
       'senderPhone': senderPhone,
+      'senderName': senderName,
       'reference': reference,
       'note': note,
     });
@@ -142,6 +144,8 @@ class FakeSyncApi implements SyncApi {
       amount: platform.priceFor(plan),
       method: method,
       senderPhone: senderPhone,
+      senderName: senderName,
+      durationMonths: platform.monthsFor(plan) ?? 1,
       reference: reference,
       note: note,
       status: 'pending',

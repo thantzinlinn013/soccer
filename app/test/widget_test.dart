@@ -64,7 +64,7 @@ void main() {
     await tester.pumpWidget(
       _wrap(
         'my',
-        const ReportSummaryCards(
+        ReportSummaryCards(
           totals: ReportTotals(
             completedCount: 3,
             income: 90000,

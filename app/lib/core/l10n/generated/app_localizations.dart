@@ -1540,6 +1540,144 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign in to get your public schedule link.'**
   String get publicLinkUnavailable;
+
+  /// No description provided for @categoryNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Category name is required'**
+  String get categoryNameRequired;
+
+  /// No description provided for @categoryNameTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Category name must be 60 characters or fewer'**
+  String get categoryNameTooLong;
+
+  /// No description provided for @categoryDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'This category already exists'**
+  String get categoryDuplicate;
+
+  /// No description provided for @newCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Add category'**
+  String get newCategory;
+
+  /// No description provided for @categoryName.
+  ///
+  /// In en, this message translates to:
+  /// **'Category name'**
+  String get categoryName;
+
+  /// No description provided for @categoryAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Category added'**
+  String get categoryAdded;
+
+  /// No description provided for @deleteCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete category'**
+  String get deleteCategory;
+
+  /// No description provided for @deleteCategoryQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this category?'**
+  String get deleteCategoryQuestion;
+
+  /// No description provided for @deleteCategoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Existing expenses and reports keep their category name.'**
+  String get deleteCategoryHint;
+
+  /// No description provided for @categoryDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Category deleted'**
+  String get categoryDeleted;
+
+  /// No description provided for @expenseCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense categories'**
+  String get expenseCategories;
+
+  /// No description provided for @customCategoryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your own categories for expenses'**
+  String get customCategoryHint;
+
+  /// No description provided for @appearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearance;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get themeSystem;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// No description provided for @planDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 month} other{{count} months}}'**
+  String planDuration(int count);
+
+  /// No description provided for @transferAccountName.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer account name'**
+  String get transferAccountName;
+
+  /// No description provided for @senderName.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer account name'**
+  String get senderName;
+
+  /// No description provided for @paymentAccountName.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer account name'**
+  String get paymentAccountName;
+
+  /// No description provided for @planCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} months'**
+  String planCustom(int count);
+
+  /// No description provided for @defaultFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Default fee'**
+  String get defaultFee;
+
+  /// No description provided for @add.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get add;
 }
 
 class _AppLocalizationsDelegate

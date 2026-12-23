@@ -166,6 +166,7 @@ abstract class SyncApi {
     required String plan,
     required String method,
     required String senderPhone,
+    required String senderName,
     String? reference,
     String? note,
   });
@@ -280,6 +281,7 @@ class ApiClient implements SyncApi {
     required String plan,
     required String method,
     required String senderPhone,
+    required String senderName,
     String? reference,
     String? note,
   }) async {
@@ -290,6 +292,7 @@ class ApiClient implements SyncApi {
         'plan': plan,
         'method': method,
         'senderPhone': senderPhone,
+        'senderName': senderName,
         'reference': reference,
         'note': note,
       },

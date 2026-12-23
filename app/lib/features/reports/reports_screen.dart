@@ -71,6 +71,11 @@ class _MonthlyReportViewState extends ConsumerState<_MonthlyReportView> {
     final report = reportAsync.value;
     final l10n = context.l10n;
     final locale = Localizations.localeOf(context).languageCode;
+    final customCategories = [
+      ...?ref.watch(allExpenseCategoriesProvider).value?.where(
+        (category) => !category.isDefault,
+      ),
+    ];
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -94,7 +99,10 @@ class _MonthlyReportViewState extends ConsumerState<_MonthlyReportView> {
           const SizedBox(height: 20),
           _SectionTitle(l10n.expenseByCategory),
           const SizedBox(height: 8),
-          ExpenseBreakdownList(totals: report.totals),
+          ExpenseBreakdownList(
+            totals: report.totals,
+            customCategories: customCategories,
+          ),
         ],
       ],
     );
@@ -140,6 +148,11 @@ class _YearlyReportViewState extends ConsumerState<_YearlyReportView> {
     final reportAsync = ref.watch(yearlyReportProvider(_year));
     final report = reportAsync.value;
     final l10n = context.l10n;
+    final customCategories = [
+      ...?ref.watch(allExpenseCategoriesProvider).value?.where(
+        (category) => !category.isDefault,
+      ),
+    ];
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -163,7 +176,10 @@ class _YearlyReportViewState extends ConsumerState<_YearlyReportView> {
           const SizedBox(height: 20),
           _SectionTitle(l10n.expenseByCategory),
           const SizedBox(height: 8),
-          ExpenseBreakdownList(totals: report.totals),
+          ExpenseBreakdownList(
+            totals: report.totals,
+            customCategories: customCategories,
+          ),
           const SizedBox(height: 20),
           _SectionTitle(l10n.monthlyBreakdown),
           const SizedBox(height: 8),

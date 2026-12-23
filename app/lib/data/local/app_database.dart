@@ -5,13 +5,22 @@ import 'tables.dart';
 
 part 'app_database.g.dart';
 
-@DriftDatabase(tables: [Bookings, Expenses, Settings, SyncStates, SyncOutbox])
+@DriftDatabase(
+  tables: [
+    Bookings,
+    Expenses,
+    ExpenseCategories,
+    Settings,
+    SyncStates,
+    SyncOutbox,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
     : super(executor ?? driftDatabase(name: 'soccer'));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -30,6 +39,10 @@ class AppDatabase extends _$AppDatabase {
       await customStatement(
         'CREATE INDEX IF NOT EXISTS expenses_date_idx '
         'ON expenses (date) WHERE deleted_at IS NULL',
+      );
+      await customStatement(
+        'CREATE INDEX IF NOT EXISTS expense_categories_active_idx '
+        'ON expense_categories (name) WHERE deleted_at IS NULL',
       );
       await customStatement(
         'CREATE INDEX IF NOT EXISTS sync_outbox_entity_idx '
@@ -63,6 +76,16 @@ class AppDatabase extends _$AppDatabase {
         // rows queued by previous versions.
         await customStatement(
           "DELETE FROM sync_outbox WHERE entity = 'credentials'",
+        );
+      }
+      if (from < 6) {
+        // App theme + custom expense categories + plan duration.
+        await migrator.addColumn(settings, settings.themeMode);
+        await migrator.addColumn(settings, settings.subscriptionMonths);
+        await migrator.createTable(expenseCategories);
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS expense_categories_active_idx '
+          'ON expense_categories (name) WHERE deleted_at IS NULL',
         );
       }
     },

@@ -48,6 +48,23 @@ class Expenses extends Table {
   String get tableName => 'expenses';
 }
 
+@DataClassName('ExpenseCategoryRow')
+class ExpenseCategories extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+  TextColumn get syncStatus => text().withDefault(const Constant('pending'))();
+  TextColumn get lastError => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  String get tableName => 'expense_categories';
+}
+
 @DataClassName('AppSetting')
 class Settings extends Table {
   TextColumn get id => text().withDefault(const Constant('app-settings'))();
@@ -65,12 +82,14 @@ class Settings extends Table {
   IntColumn get slotMinutes => integer().withDefault(const Constant(60))();
   IntColumn get defaultPrice => integer().nullable()();
   TextColumn get language => text().withDefault(const Constant('my'))();
+  TextColumn get themeMode => text().withDefault(const Constant('system'))();
   TextColumn get ownerPhone => text().nullable()();
   TextColumn get accountPhone => text().nullable()();
   TextColumn get ownerName => text().nullable()();
   TextColumn get fieldName => text().nullable()();
   TextColumn get publicId => text().nullable()();
   TextColumn get subscriptionPlan => text().nullable()();
+  IntColumn get subscriptionMonths => integer().nullable()();
   DateTimeColumn get subscriptionExpiresAt => dateTime().nullable()();
   TextColumn get accessMode => text().nullable()();
   IntColumn get schemaVersion => integer().withDefault(const Constant(1))();

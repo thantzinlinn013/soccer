@@ -4,9 +4,13 @@
   var API = '/api/v1/admin';
   var TOKEN_KEY = 'sfl.admin.token';
 
+  var THEME_KEY = 'sfl.admin.theme';
+
   var state = {
     token: null,
     tab: 'owners',
+    plans: [],
+    plansLoaded: false,
     owners: { page: 1, limit: 20, total: 0, items: [] },
     payments: { page: 1, limit: 20, total: 0, items: [] },
   };
@@ -41,6 +45,11 @@
     settingsError: document.getElementById('settings-error'),
     settingsSaved: document.getElementById('settings-saved'),
     toast: document.getElementById('toast'),
+    loginThemeToggle: document.getElementById('login-theme-toggle'),
+    appThemeToggle: document.getElementById('app-theme-toggle'),
+    plansList: document.getElementById('plans-list'),
+    addCustomPlan: document.getElementById('add-custom-plan'),
+    addPlanButtons: document.querySelectorAll('[data-add-plan]'),
   };
 
   function loadToken() {
@@ -58,6 +67,47 @@
     } catch (_) {
       // Storage may be disabled; the in-memory token still works.
     }
+  }
+
+  function currentTheme() {
+    return document.documentElement.getAttribute('data-theme') === 'dark'
+      ? 'dark'
+      : 'light';
+  }
+
+  function updateThemeButtons() {
+    var label = currentTheme() === 'dark' ? 'Light mode' : 'Dark mode';
+    if (nodes.loginThemeToggle) nodes.loginThemeToggle.textContent = label;
+    if (nodes.appThemeToggle) nodes.appThemeToggle.textContent = label;
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      window.localStorage.setItem(THEME_KEY, theme);
+    } catch (_) {
+      // Storage may be disabled; the toggle still applies for this page.
+    }
+    updateThemeButtons();
+  }
+
+  function toggleTheme() {
+    applyTheme(currentTheme() === 'dark' ? 'light' : 'dark');
+  }
+
+  function planDurationText(months) {
+    var value = Number(months || 0);
+    if (!value) return '—';
+    return value === 1 ? '1 month' : value + ' months';
+  }
+
+  function planText(plan, durationMonths) {
+    if (durationMonths && durationMonths > 0) {
+      return planDurationText(durationMonths);
+    }
+    if (plan === 'monthly') return '1 month';
+    if (plan === 'yearly') return '12 months';
+    return plan || '—';
   }
 
   function escapeHtml(value) {
@@ -217,7 +267,11 @@
       ' <span class="badge ' +
       (owner.plan === 'trial' ? 'trial' : 'neutral') +
       '">' +
-      escapeHtml(owner.plan) +
+      escapeHtml(
+        owner.plan === 'trial'
+          ? 'trial'
+          : planText(owner.plan, owner.planMonths)
+      ) +
       '</span>' +
       '</div>' +
       '</div>' +
@@ -236,8 +290,21 @@
       (suspended
         ? '<button class="btn" data-action="activate" type="button">Activate</button>'
         : '<button class="btn danger" data-action="suspend" type="button">Suspend</button>') +
-      '<button class="btn" data-action="extend-monthly" type="button">Extend 30 days</button>' +
-      '<button class="btn" data-action="extend-yearly" type="button">Extend 365 days</button>' +
+      (state.plans.length
+        ? state.plans
+            .map(function (plan) {
+              return (
+                '<button class="btn" data-action="extend-plan" data-plan="' +
+                escapeHtml(plan.id) +
+                '" type="button">+' +
+                escapeHtml(planDurationText(plan.durationMonths)) +
+                '</button>'
+              );
+            })
+            .join('') +
+          '<button class="btn" data-action="extend-custom" type="button">Custom months…</button>'
+        : '<button class="btn" data-action="extend-monthly" type="button">Extend 30 days</button>' +
+          '<button class="btn" data-action="extend-yearly" type="button">Extend 365 days</button>') +
       '</div>' +
       '</article>'
     );
@@ -278,7 +345,7 @@
     }
   }
 
-  async function ownerAction(id, action, card) {
+  async function ownerAction(id, action, card, button) {
     var buttons = card.querySelectorAll('button');
     for (var i = 0; i < buttons.length; i += 1) buttons[i].disabled = true;
     try {
@@ -297,7 +364,30 @@
         await api('POST', '/owners/' + encodeURIComponent(id) + '/extend', {
           plan: plan,
         });
-        toast('Subscription extended (' + plan + ')');
+        toast('Subscription extended (' + planText(plan, plan === 'yearly' ? 12 : 1) + ')');
+      } else if (action === 'extend-plan') {
+        var selectedPlan = button ? button.getAttribute('data-plan') : '';
+        await api('POST', '/owners/' + encodeURIComponent(id) + '/extend', {
+          plan: selectedPlan,
+        });
+        toast('Subscription extended');
+      } else if (action === 'extend-custom') {
+        var answer = window.prompt('Extend by how many months? (1-120)', '2');
+        if (answer === null) {
+          for (var k = 0; k < buttons.length; k += 1) buttons[k].disabled = false;
+          return;
+        }
+        var months = parseInt(answer, 10);
+        if (!months || months < 1 || months > 120) {
+          window.alert('Enter a number of months between 1 and 120.');
+          for (var m = 0; m < buttons.length; m += 1) buttons[m].disabled = false;
+          return;
+        }
+        await api('POST', '/owners/' + encodeURIComponent(id) + '/extend', {
+          durationMonths: months,
+          plan: 'custom-' + months + 'm',
+        });
+        toast('Subscription extended (' + planDurationText(months) + ')');
       }
       await loadOwners();
     } catch (error) {
@@ -322,7 +412,7 @@
       ' · ' +
       escapeHtml(money(payment.amount)) +
       ' · ' +
-      escapeHtml(payment.plan) +
+      escapeHtml(planText(payment.plan, payment.durationMonths)) +
       '</p>' +
       '<p class="card-sub">' +
       escapeHtml(owner.phone || '') +
@@ -340,6 +430,9 @@
       '<div class="meta-grid">' +
       '<div><span>Method</span>' +
       escapeHtml(payment.method) +
+      '</div>' +
+      '<div><span>Transfer account name</span>' +
+      escapeHtml(payment.senderName || '—') +
       '</div>' +
       '<div><span>Sender phone</span>' +
       escapeHtml(payment.senderPhone) +
@@ -432,8 +525,6 @@
   }
 
   var SETTINGS_FIELDS = [
-    'monthlyPrice',
-    'yearlyPrice',
     'kbzpayName',
     'kbzpayPhone',
     'wavepayName',
@@ -444,6 +535,101 @@
     'instructions',
   ];
 
+  function normalizePlans(data) {
+    var plans = Array.isArray(data.plans) ? data.plans : [];
+    if (!plans.length) {
+      plans = [];
+      if (Number(data.monthlyPrice) > 0) {
+        plans.push({
+          id: 'monthly',
+          durationMonths: 1,
+          price: Number(data.monthlyPrice),
+        });
+      }
+      if (Number(data.yearlyPrice) > 0) {
+        plans.push({
+          id: 'yearly',
+          durationMonths: 12,
+          price: Number(data.yearlyPrice),
+        });
+      }
+    }
+    return plans
+      .map(function (plan) {
+        return {
+          id: plan.id || '',
+          durationMonths: Number(plan.durationMonths || 0),
+          price: Number(plan.price || 0),
+        };
+      })
+      .sort(function (left, right) {
+        return left.durationMonths - right.durationMonths;
+      });
+  }
+
+  function renderPlans() {
+    if (!state.plans.length) {
+      nodes.plansList.innerHTML =
+        '<p class="muted small-text">No plans yet. Add a preset duration or a custom one.</p>';
+      return;
+    }
+    nodes.plansList.innerHTML = state.plans
+      .map(function (plan, index) {
+        return (
+          '<div class="plan-row" data-index="' +
+          index +
+          '">' +
+          '<label><span>Duration (months)</span>' +
+          '<input type="number" min="1" max="120" step="1" data-plan-field="durationMonths" value="' +
+          escapeHtml(plan.durationMonths) +
+          '" /></label>' +
+          '<label><span>Price (MMK)</span>' +
+          '<input type="number" min="0" step="1" data-plan-field="price" value="' +
+          escapeHtml(plan.price) +
+          '" /></label>' +
+          '<button class="btn danger" type="button" data-remove-plan="' +
+          index +
+          '">Remove</button>' +
+          '</div>'
+        );
+      })
+      .join('');
+  }
+
+  function addPlan(durationMonths, price) {
+    var months = Number(durationMonths);
+    if (!months || months < 1 || months > 120) {
+      toast('Enter a number of months between 1 and 120');
+      return;
+    }
+    var exists = state.plans.some(function (plan) {
+      return Number(plan.durationMonths) === months;
+    });
+    if (exists) {
+      toast('A ' + planDurationText(months) + ' plan already exists');
+      return;
+    }
+    state.plans.push({
+      id: months === 1 ? 'monthly' : months === 12 ? 'yearly' : '',
+      durationMonths: months,
+      price: price || 0,
+    });
+    state.plans.sort(function (left, right) {
+      return left.durationMonths - right.durationMonths;
+    });
+    renderPlans();
+  }
+
+  async function loadPlans() {
+    try {
+      var data = await api('GET', '/platform-settings');
+      state.plans = normalizePlans(data);
+      state.plansLoaded = true;
+    } catch (_) {
+      state.plansLoaded = true;
+    }
+  }
+
   async function loadPlatformSettings() {
     showError(nodes.settingsError, '');
     nodes.settingsSaved.hidden = true;
@@ -453,6 +639,9 @@
         var input = document.getElementById(field);
         if (input) input.value = data[field] == null ? '' : data[field];
       });
+      state.plans = normalizePlans(data);
+      state.plansLoaded = true;
+      renderPlans();
     } catch (error) {
       if (error.message !== 'Unauthorized') {
         showError(nodes.settingsError, error.message);
@@ -464,9 +653,26 @@
     event.preventDefault();
     showError(nodes.settingsError, '');
     nodes.settingsSaved.hidden = true;
+
+    var plans = [];
+    for (var i = 0; i < state.plans.length; i += 1) {
+      var months = parseInt(state.plans[i].durationMonths, 10) || 0;
+      var price = parseInt(state.plans[i].price, 10) || 0;
+      if (months < 1 || months > 120) {
+        showError(nodes.settingsError, 'Plan duration must be between 1 and 120 months.');
+        return;
+      }
+      if (price <= 0) {
+        showError(nodes.settingsError, 'Each plan price must be greater than zero.');
+        return;
+      }
+      var entry = { durationMonths: months, price: price };
+      if (state.plans[i].id) entry.id = state.plans[i].id;
+      plans.push(entry);
+    }
+
     var payload = {
-      monthlyPrice: Math.max(0, parseInt(document.getElementById('monthlyPrice').value || '0', 10) || 0),
-      yearlyPrice: Math.max(0, parseInt(document.getElementById('yearlyPrice').value || '0', 10) || 0),
+      plans: plans,
       kbzpayName: document.getElementById('kbzpayName').value.trim(),
       kbzpayPhone: document.getElementById('kbzpayPhone').value.trim(),
       wavepayName: document.getElementById('wavepayName').value.trim(),
@@ -479,7 +685,9 @@
     var button = nodes.settingsForm.querySelector('button[type="submit"]');
     button.disabled = true;
     try {
-      await api('PUT', '/platform-settings', payload);
+      var saved = await api('PUT', '/platform-settings', payload);
+      state.plans = normalizePlans(saved);
+      renderPlans();
       nodes.settingsSaved.hidden = false;
       toast('Platform settings saved');
     } catch (error) {
@@ -505,6 +713,9 @@
       saveToken(data.token);
       nodes.loginPassword.value = '';
       showApp();
+      loadPlans().then(function () {
+        if (state.tab === 'owners') renderOwners();
+      });
       switchTab('owners');
     } catch (error) {
       showError(nodes.loginError, error.message);
@@ -563,7 +774,12 @@
     if (!button) return;
     var card = button.closest('[data-owner-id]');
     if (!card) return;
-    ownerAction(card.getAttribute('data-owner-id'), button.getAttribute('data-action'), card);
+    ownerAction(
+      card.getAttribute('data-owner-id'),
+      button.getAttribute('data-action'),
+      card,
+      button
+    );
   });
 
   nodes.paymentStatus.addEventListener('change', function () {
@@ -597,9 +813,53 @@
 
   nodes.settingsForm.addEventListener('submit', savePlatformSettings);
 
+  if (nodes.loginThemeToggle) {
+    nodes.loginThemeToggle.addEventListener('click', toggleTheme);
+  }
+  if (nodes.appThemeToggle) {
+    nodes.appThemeToggle.addEventListener('click', toggleTheme);
+  }
+  updateThemeButtons();
+
+  for (var p = 0; p < nodes.addPlanButtons.length; p += 1) {
+    nodes.addPlanButtons[p].addEventListener('click', function (event) {
+      addPlan(event.currentTarget.getAttribute('data-add-plan'), 0);
+    });
+  }
+  if (nodes.addCustomPlan) {
+    nodes.addCustomPlan.addEventListener('click', function () {
+      var answer = window.prompt('How many months? (1-120)', '2');
+      if (answer === null) return;
+      addPlan(parseInt(answer, 10), 0);
+    });
+  }
+  if (nodes.plansList) {
+    nodes.plansList.addEventListener('input', function (event) {
+      var input = event.target.closest('[data-plan-field]');
+      if (!input) return;
+      var row = input.closest('.plan-row');
+      if (!row) return;
+      var index = parseInt(row.getAttribute('data-index'), 10);
+      if (Number.isNaN(index) || !state.plans[index]) return;
+      var field = input.getAttribute('data-plan-field');
+      state.plans[index][field] = parseInt(input.value, 10) || 0;
+    });
+    nodes.plansList.addEventListener('click', function (event) {
+      var button = event.target.closest('[data-remove-plan]');
+      if (!button) return;
+      var index = parseInt(button.getAttribute('data-remove-plan'), 10);
+      if (Number.isNaN(index)) return;
+      state.plans.splice(index, 1);
+      renderPlans();
+    });
+  }
+
   state.token = loadToken();
   if (state.token) {
     showApp();
+    loadPlans().then(function () {
+      if (state.tab === 'owners') renderOwners();
+    });
     switchTab('owners');
   } else {
     showLogin();

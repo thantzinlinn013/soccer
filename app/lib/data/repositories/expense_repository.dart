@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../core/utils/mm_time.dart';
 import '../../domain/models/expense.dart';
+import '../../domain/models/expense_category.dart';
 import '../../domain/models/expense_input.dart';
 import '../../domain/validators/expense_validator.dart';
 import '../../domain/validators/validation_error.dart';
@@ -83,6 +84,112 @@ class ExpenseRepository {
 
     final row = await query.getSingleOrNull();
     return row?.toDomain();
+  }
+
+  /// Default categories followed by the owner's active custom categories.
+  Stream<List<ExpenseCategory>> watchCategories({bool includeDeleted = false}) {
+    final query = _db.select(_db.expenseCategories);
+    if (!includeDeleted) {
+      query.where((table) => table.deletedAt.isNull());
+    }
+    query.orderBy([(table) => OrderingTerm.asc(table.name)]);
+
+    return query.watch().map(
+      (rows) => [
+        ...ExpenseCategory.values,
+        ...rows.map((row) => row.toDomain()),
+      ],
+    );
+  }
+
+  Future<List<ExpenseCategory>> getCategories({bool includeDeleted = false}) async {
+    final query = _db.select(_db.expenseCategories);
+    if (!includeDeleted) {
+      query.where((table) => table.deletedAt.isNull());
+    }
+    query.orderBy([(table) => OrderingTerm.asc(table.name)]);
+    final rows = await query.get();
+    return [
+      ...ExpenseCategory.values,
+      ...rows.map((row) => row.toDomain()),
+    ];
+  }
+
+  /// Adds an owner-defined category and queues it for sync.
+  Future<ExpenseCategory> createCustomCategory(String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      throw ExpenseValidationException({
+        'name': ValidationError.categoryNameRequired,
+      });
+    }
+    if (trimmed.length > 60) {
+      throw ExpenseValidationException({
+        'name': ValidationError.categoryNameTooLong,
+      });
+    }
+
+    final existing = await getCategories(includeDeleted: true);
+    final lowered = trimmed.toLowerCase();
+    final duplicate = existing.any(
+      (category) =>
+          (category.customName ?? category.value).trim().toLowerCase() ==
+          lowered,
+    );
+    if (duplicate) {
+      throw ExpenseValidationException({
+        'name': ValidationError.categoryDuplicate,
+      });
+    }
+
+    final now = _clock().toUtc();
+    final id = _uuid.v4();
+    final row = ExpenseCategoryRow(
+      id: id,
+      name: trimmed,
+      deletedAt: null,
+      createdAt: now,
+      updatedAt: now,
+      syncStatus: 'pending',
+      lastError: null,
+    );
+
+    await _db.transaction(() async {
+      await _db.into(_db.expenseCategories).insert(row);
+      await _enqueueCategory('create', row, now);
+    });
+
+    return row.toDomain();
+  }
+
+  /// Soft delete keeps the name for historical expenses/reports.
+  Future<void> softDeleteCustomCategory(String id) async {
+    final query = _db.select(_db.expenseCategories)
+      ..where((table) => table.id.equals(id));
+    final current = await query.getSingleOrNull();
+    if (current == null || current.deletedAt != null) return;
+
+    final now = _clock().toUtc();
+    final updated = current.copyWith(
+      deletedAt: Value(now),
+      updatedAt: now,
+      syncStatus: 'pending',
+      lastError: const Value(null),
+    );
+
+    await _db.transaction(() async {
+      await (_db.update(_db.expenseCategories)
+            ..where((table) => table.id.equals(id)))
+          .write(
+            ExpenseCategoriesCompanion(
+              deletedAt: Value(now),
+              updatedAt: Value(now),
+              syncStatus: const Value('pending'),
+              lastError: const Value(null),
+            ),
+          );
+      await _enqueueCategory('delete', updated, now);
+    });
   }
 
   Future<Expense> createExpense(ExpenseInput input) async {
@@ -186,6 +293,24 @@ class ExpenseRepository {
             entityId: expense.id,
             op: operation,
             payload: jsonEncode(expense.toSyncJson()),
+            createdAt: now,
+          ),
+        );
+  }
+
+  Future<void> _enqueueCategory(
+    String operation,
+    ExpenseCategoryRow category,
+    DateTime now,
+  ) {
+    return _db
+        .into(_db.syncOutbox)
+        .insert(
+          SyncOutboxCompanion.insert(
+            entity: 'expense_category',
+            entityId: category.id,
+            op: operation,
+            payload: jsonEncode(category.toCategorySyncJson()),
             createdAt: now,
           ),
         );

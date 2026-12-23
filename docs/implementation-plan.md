@@ -21,7 +21,7 @@
 | Phase 7 — Polish & QA | ✅ error/empty states, slot picker, i18n+edge tests (app 110 tests) |
 | Phase 8 — Release | 🟡 package id/signing/Docker/CI + emulator sync QA ပြီး (real device/store/backup ကျန်) |
 | Phase 9 — Public schedule | ✅ auth မလို `/schedule` web page + public API + owner phone sync |
-| Phase 10 — Multi-tenant SaaS | ✅ owner accounts/trial, manual payment + admin panel, read-only mode, per-owner `/schedule/:publicId` (server 54 / app 122 tests) |
+| Phase 10 — Multi-tenant SaaS | ✅ owner accounts/trial, manual payment + admin panel, read-only mode, per-owner `/schedule/:publicId`, Requirements ၄–၇ (server 61 / app 146 tests) |
 
 ---
 
@@ -377,7 +377,7 @@ soccer/
 - [x] Flutter DB schema v5: settings profile columns (`accountPhone`, `ownerName`, `fieldName`, `publicId`, `subscriptionPlan`, `subscriptionExpiresAt`, `accessMode`); migration deletes old `credentials` outbox rows; `AppSettings.isReadOnly/isExpired/isSuspended/hasAccount`
 - [x] Flutter sync: `SyncEngine.syncNow` fetch profile → active push settings/pending + pull; inactive → `restricted` skip; write-guard errors map to `restricted`; `SyncStatus.restricted`
 - [x] Flutter UI: `BillingScreen` (`/billing`) plan/price/transfer info/payment form/history/pricing-not-set notice; Settings Account/Subscription/Billing/sign-out/public link; `ReadOnlyBanner` + FAB/edit/save/complete/cancel/delete/ownerPhone/day-free-slot taps/forms disabled; `AppConfig.publicScheduleUrlFor(publicId)`; ARB my/en keys
-- [x] Tests: server auth/tenant/admin/sync/public/health suites **56 pass**; Flutter **129 pass** (account/auth/screens/sync engine/status/repository/API/12-hour formatters)
+- [x] Tests: server auth/tenant/admin/sync/public/health suites **56 pass**; Flutter **129 pass** (account/auth/screens/sync engine/status/repository/API/12-hour formatters) — ယခု Requirements ၄–၇ ပြီးနောက် **server 61 / app 146 pass**
 - [x] Docs: requirements/data-model/api/ui-flow/security/implementation-plan/release/README updated for Phase 10
 - [x] Production public HTTPS deploy (Render `https://soccer-7do8.onrender.com`, per-owner links, `/admin` panel, `/privacy` page)
 - [x] Emulator QA: owner register/login/PIN/recovery/home/settings/public link/billing/sign-out/relogin; admin approve/reject/extend/suspend/activate/read-only; airplane-mode offline booking → reconnect auto sync; 12-hour AM/PM display; bug fixes `6813744`
@@ -385,6 +385,18 @@ soccer/
 - [ ] Real device QA for account flow, read-only banner, Billing, sign-out, biometric/Keystore, airplane-mode sync
 - [ ] Store upload — ခဏရပ်ထား; real-device QA ကို direct APK ဖြင့် စမ်း (`docs/device-testing.md`); iOS build
 - [ ] Atlas backup/monitoring; Render paid instance; legacy pre-SaaS data decision
+
+### Requirements ၄–၇ — Custom categories, themes, plan catalog, default fee, senderName (✅ code + tests, emulator QA ပြီး)
+
+- [x] Server: `ExpenseCategory` owner-scoped model + `/sync` collection `expenseCategories` (create/update/delete conflict + pull) + expense/report custom UUID support; `PlatformSettings.plans` catalog (`effectivePlans` fallback legacy) + admin PUT plans + payment plan validation/duration; `Payment.senderName` required + `durationMonths`; owner `planMonths` + `extendOwnerPlanMonths`; admin extend accepts plan id or durationMonths; approve uses payment duration
+- [x] Flutter DB schema v6: `expense_categories` table; `settings.themeMode`, `settings.subscriptionMonths`; outbox entity `expense_category`; `ExpenseCategory` value-class + sync mapper; custom category create/validate/soft-delete repository + UI (expense form add dialog + Settings management) + dynamic report/tile labels
+- [x] Flutter theme: Settings → Appearance (System/Light/Dark) → `themeModeProvider` → `MaterialApp(themeMode, darkTheme: AppTheme.dark)`; theme persists across sign out
+- [x] Booking form default fee `15000` prefill for new bookings (editable; edit keeps actual price)
+- [x] Billing: configured plan chips (duration label via `planDuration`), `senderName` required field (`paymentSenderNameField`), history shows senderName/duration; `ApiClient.submitPayment` sends senderName
+- [x] Admin web: plan catalog editor (1/3/6/12 presets + custom months, duration/price rows, save `plans`); owners extend by configured plan or custom months; payment card shows Transfer account name + duration; light/dark toggle on login/topbar with CSS variables + localStorage + flash-free head script
+- [x] Tests: server 61 pass / 9 suites; Flutter 146 pass (added custom category repo/report/sync, theme persistence, default fee, plans/senderName API, custom category sync); analyzer/lint/typecheck clean
+- [x] Docs updated (requirements/api/data-model/ui-flow/security/release/device-testing/implementation-plan/README)
+- [x] Emulator QA + signed APK rebuilt with Render dart-defines; production QA owner/data cleaned before deploy
 
 **မှတ်ချက်:** PIN/recovery/lockout သည် ယခု device-local သာ။ Owner phone/fieldName/publicId ကို `/account/me` ကနေ fetch; payment/pricing info ကို `/public/platform` ကနေ fetch။ Admin panel ကို server နဲ့အတူ static serve လုပ်သည် (`server/admin`, Dockerfile `COPY admin ./admin`)။ Storage/API times က 24-hour `HH:mm` ဖြစ်ပြီး UI အားလုံးမှာ 12-hour AM/PM ပြသည်။
 

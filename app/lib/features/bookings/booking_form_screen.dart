@@ -15,6 +15,9 @@ import '../../providers.dart';
 import 'widgets/status_chip.dart';
 import '../sync/widgets/read_only_banner.dart';
 
+/// Default field fee prefilled for a new booking (editable by the owner).
+const int defaultBookingFee = 15000;
+
 class BookingFormScreen extends ConsumerStatefulWidget {
   const BookingFormScreen({
     super.key,
@@ -73,6 +76,7 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
       _loading = true;
       _load(bookingId);
     } else {
+      _priceController.text = defaultBookingFee.toString();
       WidgetsBinding.instance.addPostFrameCallback((_) => _promptPastGate());
     }
   }

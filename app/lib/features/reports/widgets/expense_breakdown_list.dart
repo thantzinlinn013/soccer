@@ -7,16 +7,37 @@ import '../../../domain/models/expense_category.dart';
 import '../../../domain/models/report.dart';
 import '../../expenses/widgets/category_icon.dart';
 
-/// Shows all five categories, including zero amounts.
+/// Shows the five default categories plus any owner-defined categories.
 class ExpenseBreakdownList extends StatelessWidget {
-  const ExpenseBreakdownList({super.key, required this.totals});
+  const ExpenseBreakdownList({
+    super.key,
+    required this.totals,
+    this.customCategories = const [],
+  });
 
   final ReportTotals totals;
+
+  /// Custom categories (with their display names) loaded by the reports screen.
+  final List<ExpenseCategory> customCategories;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final byValue = {
+      for (final category in customCategories) category.value: category,
+    };
+    final categories = <ExpenseCategory>[...ExpenseCategory.values];
+    for (final category in customCategories) {
+      if (!categories.any((item) => item.value == category.value)) {
+        categories.add(category);
+      }
+    }
+    for (final category in totals.expenseByCategory.keys) {
+      if (!categories.any((item) => item.value == category.value)) {
+        categories.add(byValue[category.value] ?? category);
+      }
+    }
 
     return Card(
       margin: EdgeInsets.zero,
@@ -24,7 +45,7 @@ class ExpenseBreakdownList extends StatelessWidget {
         children: [
           for (
             var index = 0;
-            index < ExpenseCategory.values.length;
+            index < categories.length;
             index++
           ) ...[
             if (index > 0) const Divider(height: 1),
@@ -33,19 +54,19 @@ class ExpenseBreakdownList extends StatelessWidget {
               child: Row(
                 children: [
                   Icon(
-                    ExpenseCategory.values[index].icon,
+                    categories[index].icon,
                     size: 20,
                     color: scheme.primary,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      ExpenseCategory.values[index].label(context),
+                      categories[index].label(context),
                       style: theme.textTheme.bodyMedium,
                     ),
                   ),
                   Text(
-                    formatMmk(totals.expenseFor(ExpenseCategory.values[index])),
+                    formatMmk(totals.expenseFor(categories[index])),
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),

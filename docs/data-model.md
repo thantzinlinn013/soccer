@@ -42,14 +42,15 @@
 | `fieldName` | string | ✅ | — | ၁–၁၂၀ စာလုံး |
 | `publicId` | string | ✅ | — | unique ၁၀ လုံး hex — public schedule slug |
 | `status` | string | ✅ | `"active"` | `active` \| `suspended` |
-| `plan` | string | ✅ | `"trial"` | `trial` \| `monthly` \| `yearly` |
+| `plan` | string | ✅ | `"trial"` | `trial` \| `monthly` \| `yearly` \| configured/custom plan id |
+| `planMonths` | int | ✅ | `0` | plan duration (months); trial = 0 |
 | `planExpiresAt` | Date | ✅ | register + 7d | subscription expiry (UTC) |
 | `createdAt` / `updatedAt` | Date | ✅ | — | timestamps |
 
-**Derived fields (`publicOwner`)**: `id`, `phone`, `ownerName`, `fieldName`, `publicId`, `status`, `plan`, `planExpiresAt`, `access` (`active` \| `expired` \| `suspended`), `trial` boolean။
+**Derived fields (`publicOwner`)**: `id`, `phone`, `ownerName`, `fieldName`, `publicId`, `status`, `plan`, `planMonths`, `planExpiresAt`, `access` (`active` \| `expired` \| `suspended`), `trial` boolean။
 
 - `access` = `suspended` (status suspended) သို့မဟုတ် `expired` (`planExpiresAt <= now`) သို့မဟုတ် `active`။
-- Trial = register + 7d; monthly extend = 30d; yearly extend = 365d; `max(now, currentExpiry)` ကနေ တွက်။
+- Trial = register + 7d; durationDays(months) = `months === 12 ? 365 : months * 30`; extend/approve က `max(now, currentExpiry)` ကနေ တွက်။ `planMonths` မရှိတဲ့ legacy owner ကို plan `yearly`=12 / တစ်ခြား=1 ဟု derive။
 
 ---
 
@@ -69,7 +70,7 @@ Owner တစ်ဦးစီအတွက် document တစ်ခု (`_id = owne
 | `createdAt` | Date | ✅ | — | |
 | `updatedAt` | Date | ✅ | — | sync |
 
-> Device SQLite `settings` row (singleton `app-settings`) မှာ PIN hash/salt၊ recovery code hash/salt၊ `failedAttempts`/`lockUntil` (device-only lockout)၊ `biometricEnabled` နှင့် account profile cache (`accountPhone`, `ownerName`, `fieldName`, `publicId`, `subscriptionPlan`, `subscriptionExpiresAt`, `accessMode`) ကို သိမ်းသည်။
+> Device SQLite `settings` row (singleton `app-settings`) မှာ PIN hash/salt၊ recovery code hash/salt၊ `failedAttempts`/`lockUntil` (device-only lockout)၊ `biometricEnabled`၊ `themeMode` (`system`/`light`/`dark`) နှင့် account profile cache (`accountPhone`, `ownerName`, `fieldName`, `publicId`, `subscriptionPlan`, `subscriptionMonths`, `subscriptionExpiresAt`, `accessMode`) ကို သိမ်းသည်။ Theme/language သည် sign out ပြီးလည်း ကျန်သည်။
 
 ---
 
@@ -147,7 +148,7 @@ booked ──(endTime ကုန် / manual)──▶ completed
 | `_id` | string (UUID) | ✅ | — | |
 | `ownerId` | string | ✅ | — | owner သီးသန့် |
 | `date` | string `YYYY-MM-DD` | ✅ | — | စရိတ် ကုန်တဲ့ရက် |
-| `category` | string | ✅ | — | `electricity` \| `water` \| `maintenance` \| `staff` \| `football` |
+| `category` | string | ✅ | — | default ၅ မျိုး သို့မဟုတ် owner custom category UUID |
 | `amount` | int | ✅ | — | MMK, > 0 |
 | `note` | string | ❌ | `null` | |
 | `deletedAt` | Date | ❌ | `null` | Soft delete timestamp (`null` = မဖျက်) |
@@ -176,6 +177,22 @@ booked ──(endTime ကုန် / manual)──▶ completed
 
 ---
 
+## 5b. Collection: `expenseCategories` (owner-defined)
+
+| Field | Type | Required | Default | မှတ်ချက် |
+| ----- | ---- | -------- | ------- | -------- |
+| `_id` | string (UUID) | ✅ | — | client generate = category value |
+| `ownerId` | string | ✅ | — | owner သီးသန့် |
+| `name` | string | ✅ | — | ၁–၆၀ စာလုံး; owner အတွင်း case-insensitive unique (deleted ပါ စစ်) |
+| `deletedAt` | Date | ❌ | `null` | Soft delete tombstone; historical expense/report မှာ name ဆက်ပြ |
+| `createdAt` / `updatedAt` | Date | ✅ | — | sync |
+
+- Default ၅ မျိုးကို server/db မသိမ်း — client built-in; custom categories သာ sync (`collection: "expenseCategories"`).
+- Expense `category` တွင် custom UUID ကို လက်ခံရန် server က owner ရဲ့ active/deleted category ရှိမရှိ စစ်။
+- Report `expenseByCategory` တွင် custom category UUID key များ ပါနိုင်သည်; client က `allExpenseCategoriesProvider` (deleted ပါ) ဖြင့် အမည်ဖြင့် ပြသည်။
+
+---
+
 ## 6. Collection: `payments`
 
 Manual subscription payment notice (owner ငွေလွှဲပြီး admin အတည်ပြုရန် တင်သည်)။
@@ -184,10 +201,12 @@ Manual subscription payment notice (owner ငွေလွှဲပြီး admi
 | ----- | ---- | -------- | ------- | -------- |
 | `_id` | string (UUID) | ✅ | — | |
 | `ownerId` | string | ✅ | — | |
-| `plan` | string | ✅ | — | `monthly` \| `yearly` |
-| `amount` | int | ✅ | — | `PlatformSettings` ကနေ server derive (client amount လက်မခံ) |
+| `plan` | string | ✅ | — | configured plan id (legacy `monthly`/`yearly` လည်း ရ) |
+| `durationMonths` | int | ✅ | — | plan duration (1–120); legacy payment ဆို 0 → derive |
+| `amount` | int | ✅ | — | ရွေးထားသော plan price ကနေ server derive (client amount လက်မခံ) |
 | `method` | string | ✅ | — | `kbzpay` \| `wavepay` \| `bank` |
 | `senderPhone` | string | ✅ | — | လွှဲငွေသုံးဖုန်း |
+| `senderName` | string | ✅ | — | ငွေလွှဲအကောင့် အမည် (၁–၁၀၀ စာလုံး) |
 | `reference` | string | ❌ | `null` | ငွေလွှဲ အမှတ်စဉ် (max 100) |
 | `note` | string | ❌ | `null` | owner မှတ်ချက် (max 500) |
 | `status` | string | ✅ | `"pending"` | `pending` \| `approved` \| `rejected` |
@@ -199,7 +218,7 @@ Manual subscription payment notice (owner ငွေလွှဲပြီး admi
 
 **Rules**
 
-- Approve → owner plan = payment.plan၊ `planExpiresAt = max(now, currentExpiry) + 30d/365d`၊ payment.status = approved။
+- Approve → owner plan = payment.plan၊ `planMonths = durationMonths`၊ `planExpiresAt = max(now, currentExpiry) + durationDays(durationMonths)`၊ payment.status = approved။
 - Reject → status = rejected သာ (owner expiry မပြောင်း)။
 - Reviewed payment ကို ထပ်ပြောင်းရင် `409 PAYMENT_ALREADY_REVIEWED`။
 - Admin list response မှာ `owner` summary（id/ownerName/fieldName/phone/publicId）ပါ။
@@ -213,15 +232,16 @@ Singleton (`_id = "platform-settings"`)။ Admin panel မှ ပြင်နိ
 | Field | Type | Default | မှတ်ချက် |
 | ----- | ---- | ------- | -------- |
 | `_id` | string | `"platform-settings"` | fixed |
-| `monthlyPrice` | int | `0` | MMK; ၀ = မသတ်မှတ်သေး |
-| `yearlyPrice` | int | `0` | MMK; ၀ = မသတ်မှတ်သေး |
+| `plans` | Array<{id, durationMonths, price}> | `[]` | Admin သတ်မှတ် plan catalog (duration 1–120 months, price > 0) |
+| `monthlyPrice` | int | `0` | Legacy field; `plans` ထဲက 1-month plan price နှင့် auto align |
+| `yearlyPrice` | int | `0` | Legacy field; `plans` ထဲက 12-month plan price နှင့် auto align |
 | `kbzpayName` / `kbzpayPhone` | string | `""` | KBZPay လွှဲရမည့် အကောင့် |
 | `wavepayName` / `wavepayPhone` | string | `""` | WavePay အကောင့် |
 | `bankName` / `bankAccountName` / `bankAccountNumber` | string | `""` | ဘဏ်အကောင့် |
 | `instructions` | string | `""` | owner တွေကို ပြမည့် လမ်းညွှန် (max 1000) |
 | `createdAt` / `updatedAt` | Date | — | public view မပါ |
 
-> `monthlyPrice` နှင့် `yearlyPrice` နှစ်ခုလုံး ၀ ဖြစ်ရင် payment submit ကို `409 PRICING_NOT_SET` နဲ့ ပိတ်သည်။
+> `effectivePlans(settings)` = `plans` မရှိရင် legacy `monthlyPrice`/`yearlyPrice` (1m/12m) ကနေ fallback လုပ်သည်။ Plan တစ်ခုမှ မရှိ / ဈေးနှုန်း ၀ ဖြစ်ရင် payment submit ကို `409 PRICING_NOT_SET` နဲ့ ပိတ်သည်။
 
 ---
 
@@ -240,7 +260,7 @@ Singleton (`_id = "platform-settings"`)။ Admin panel မှ ပြင်နိ
 - Range: `date >= YYYY-MM-01` and `date <= YYYY-MM-31`
 - ပွဲအရေအတွက် = count(`status = "completed"`)
 - စုစုပေါင်းဝင်ငွေ = sum(`price`) where `completed`
-- ထွက်ငွေ = group by `category`, sum(`amount`) — ၅ မျိုးစလုံး ပြ
+- ထွက်ငွေ = group by `category`, sum(`amount`) — default ၅ မျိုးစလုံး + ရှိသမျှ custom category key များ ပြ
 - စုစုပေါင်းထွက်ငွေ = sum(`amount`)
 - Net = income − expense
 
@@ -276,6 +296,7 @@ Flutter App (SQLite)  ←→  Sync Queue  ←→  Node.js API  ←→  MongoDB A
 - **Profile gate:** `syncNow()` က `/account/me` ကို အရင် fetch လုပ်ပြီး account profile/subscription state ကို local settings မှာ သိမ်း။ `access != active` ဆို `restricted` ပြန်ပြီး push/pull မလုပ်။
 - **PIN/recovery:** device-local သာ; sync မလုပ်၊ server မပို့။ Old `credentials` outbox rows ကို schema v5 migration မှာ ဖျက်သည်။
 - **Settings sync:** owner phone ပြောင်းတာကို `sync_outbox` (`entity = settings`, `entityId = app-settings`) ထဲ ထည့်၊ active token ရှိချိန် `PATCH /settings` နဲ့ push။
+- **Custom category sync:** `createCustomCategory`/`softDeleteCustomCategory` က `expense_category` outbox row ထည့်ပြီး push တွင် `expenseCategories` collection အဖြစ် ပို့; pull/conflict တွင် local `expense_categories` table ကို upsert; deleted categories ကို name resolution အတွက် keep။
 
 **Local SQLite tables (device-only, server မပို့)**
 
@@ -285,7 +306,7 @@ Flutter App (SQLite)  ←→  Sync Queue  ←→  Node.js API  ←→  MongoDB A
 | | `lastSyncedAt` | DateTime? | pull cursor (`updatedAt`) |
 | | `lastAttemptAt` | DateTime? | နောက်ဆုံး ကြိုးစားချိန် |
 | | `lastError` | string? | နောက်ဆုံး error message |
-| `sync_outbox` | `entity` | string | `booking` \| `expense` \| `settings` (`credentials` မရှိတော့) |
+| `sync_outbox` | `entity` | string | `booking` \| `expense` \| `expense_category` \| `settings` (`credentials` မရှိတော့) |
 | | `entityId` | string | target id (`app-settings` for credentials/settings) |
 | | `op` | string | `create` \| `update` \| `delete` |
 | | `payload` | string (JSON) | push `data` |
@@ -295,6 +316,7 @@ Flutter App (SQLite)  ←→  Sync Queue  ←→  Node.js API  ←→  MongoDB A
 > Schema version 3 မှာ `sync_state` ထည့်သည်။ `sync_outbox` က Phase 1 ကတည်းက ရှိပြီး Phase 6 မှာ အသုံးပြုသည်။
 > Schema version 4 (Phase 9) မှာ `settings.ownerPhone` ထည့်သည်။
 > Schema version 5 (Phase 10) မှာ `settings` ထဲ account profile/subscription cache columns (`accountPhone`, `ownerName`, `fieldName`, `publicId`, `subscriptionPlan`, `subscriptionExpiresAt`, `accessMode`) ထည့်ပြီး `credentials` outbox rows ကို ဖျက်သည်။
+> Schema version 6 (Requirements ၄–၇) မှာ `expense_categories` table (`id`, `name`, `deletedAt`, timestamps, `syncStatus`, `lastError`) နှင့် `settings.themeMode`, `settings.subscriptionMonths` columns ထည့်သည်။
 > Server `bookings`/`expenses` sync push တွင် foreign ownerId ပါလာရင် အဆိုပါ item ကို `FORBIDDEN` ပြန်။
 
 ---
@@ -312,7 +334,10 @@ Flutter App (SQLite)  ←→  Sync Queue  ←→  Node.js API  ←→  MongoDB A
 | `deposit` | optional၊ `0 ≤ deposit ≤ price` |
 | `depositRefunded` | `status = cancelled` နဲ့ `deposit ≠ null` ဖြစ်မှသာ `true`/`false` |
 | `status` | `booked` / `completed` / `cancelled` |
-| `category` | သတ်မှတ် ၅ မျိုးထဲက တစ်ခု |
+| `category` | default ၅ မျိုးထဲက တစ်ခု သို့မဟုတ် owner custom category UUID |
+| `category name` (custom) | မလွတ်ရ၊ ≤ ၆၀ စာလုံး၊ owner အတွင်း case-insensitive unique |
+| `senderName` | မလွတ်ရ၊ ၁–၁၀၀ စာလုံး |
+| `themeMode` | `system` / `light` / `dark` |
 | `amount` | integer > 0 |
 | `language` | `my` / `en` |
 

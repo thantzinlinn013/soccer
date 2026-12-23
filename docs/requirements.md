@@ -1,7 +1,7 @@
 # Requirements — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** မူကြမ်း (Draft v0.7 — Phase 10 SaaS)
-> **Last updated:** 2026-12-20
+> **Status:** မူကြမ်း (Draft v0.8 — Phase 10 SaaS + Requirements ၄–၇)
+> **Last updated:** 2026-12-23
 
 ---
 
@@ -21,7 +21,10 @@
 - Offline မှာလည်း အသုံးပြုနိုင်ရမည်၊ online ရလျှင် **auto sync**
 - PIN + recovery code + biometric နဲ့ device ကို ကာကွယ်ထားရမည် (local only)
 - ဈေးနှုန်းနှင့် လွှဲငွေအချက်အလက်ကို admin panel မှ နောက်မှ ပြင်နိုင်ရမည်; မသတ်မှတ်သေးလျှင် payment submit ပိတ်
-- UI ကို **မြန်မာ / English** ၂ ဘာသာ ရွေးနိုင်ရမည်
+- UI ကို **မြန်မာ / English** ၂ ဘာသာ ရွေးနိုင်ရမည်; app ကို **System / Light / Dark** theme ရွေးနိုင်ရမည်
+- Booking form တွင် ကွင်းကြေးကို default **15,000 MMK** ဖြည့်ထားပြီး ကိုယ်တိုင်ပြင်နိုင်ရမည်
+- ထွက်ငွေ အမျိုးအစားကို default ၅ မျိုးအပြင် ကိုယ်ပိုင် custom category ထပ်ထည့်/ဖျက်နိုင်ရမည်
+- Admin က subscription plan များကို ၁လ/၃လ/၆လ/၁နှစ် preset နှင့် ကိုယ်ပိုင် duration (months) ဖြင့် သတ်မှတ်နိုင်ရမည်
 - Customer တွေအတွက် **register/login မလို** public schedule web page (view-only) — အား/မအား slot နဲ့ owner ဖုန်းနံပါတ် ကြည့်နိုင်ရမည်
 
 ---
@@ -90,7 +93,8 @@
 **Acceptance Criteria**
 
 - ရက်၊ အမျိုးအစား၊ ပမာဏ၊ မှတ်ချက် ထည့်နိုင်ရမည်
-- အမျိုးအစားတွေ: မီးဖိုး၊ ရေဖိုး၊ ပြုပြင်ထိန်းသိမ်း၊ ဝန်ထမ်း၊ ဘောလုံးဖိုး
+- default အမျိုးအစားတွေ: မီးဖိုး၊ ရေဖိုး၊ ပြုပြင်ထိန်းသိမ်း၊ ဝန်ထမ်း၊ ဘောလုံးဖိုး
+- ကိုယ်ပိုင် အမျိုးအစား (custom category) ထပ်ထည့်နိုင်ရမည် (empty မရ၊ ≤ ၆၀ လုံး၊ အမည်တူ မရ); ဖျက်ရင် soft delete ဖြစ်ပြီး ရှိပြီးသား expense/report တွေမှာ အမည် ဆက်ပြရမည်
 - ပမာဏက ၀ ထက် ကြီးရမည်
 - Internet မရှိလည်း သိမ်းနိုင်ရမည်
 - ဖျက်တဲ့အခါ soft delete (မှတ်တမ်း ကျန်၊ report မှာ မပါ)
@@ -105,7 +109,7 @@
 - ပြရမည်:
   - ပွဲအရေအတွက် (completed only)
   - စုစုပေါင်းဝင်ငွေ
-  - ထွက်ငွေ — အမျိုးအစားတစ်ခုချင်းစီရဲ့ ပမာဏ (၅ မျိုးစလုံး၊ 0 ဖြစ်လည်း ပြ)
+  - ထွက်ငွေ — အမျိုးအစားတစ်ခုချင်းစီရဲ့ ပမာဏ (default ၅ မျိုး + ကိုယ်ပိုင် category များ၊ 0 ဖြစ်လည်း ပြ)
   - စုစုပေါင်းထွက်ငွေ
   - အသားတင် (net) = ဝင်ငွေ − ထွက်ငွေ
 
@@ -151,7 +155,8 @@
 **Acceptance Criteria**
 
 - Settings မှာ မြန်မာ / English ရွေးနိုင်ရမည်
-- ရွေးထားတဲ့ ဘာသာကို သိမ်းထားရမည်
+- Settings → Appearance မှာ System / Light / Dark theme ရွေးနိုင်ရမည်; app UI အားလုံး (dialogs, forms, cards) လိုက်ပြောင်းရမည်
+- ရွေးထားတဲ့ ဘာသာနှင့် theme ကို သိမ်းထားရမည် (sign out ပြီးလည်း ကျန်သည်)
 - ငွေပမာဏက MMK format (thousands separator) ဖြစ်ရမည်
 
 ### US-11 — Customer Public Schedule (view-only)
@@ -187,13 +192,13 @@
 
 **Acceptance Criteria**
 
-- Subscription & billing screen: current plan/status/expiry၊ monthly/yearly ဈေးနှုန်း၊ KBZPay/WavePay/bank အချက်အလက်၊ instructions၊ payment history
-- Pricing မသတ်မှတ်ရသေးရင် (`monthlyPrice = yearlyPrice = 0`) message ပြ + submit ပိတ် (`PRICING_NOT_SET`)
-- Payment notice: plan (`monthly`/`yearly`)၊ method (`kbzpay`/`wavepay`/`bank`)၊ senderPhone၊ reference (optional)၊ note (optional)
-- Amount ကို server က platform pricing ကနေ derive လုပ်; client ပို့တဲ့ amount လက်မခံ
-- Plan: `trial` (၇ ရက်)၊ `monthly` (၃၀ ရက်)၊ `yearly` (၃၆၅ ရက်)
-- Admin approve → current expiry နဲ့ ယနေ့ထဲက ပိုနောက်ကျတဲ့အချိန်ကနေ ဆက်တိုး; reject → status rejected only
-- My payment notices list — pending/approved/rejected + admin note
+- Subscription & billing screen: current plan/status/expiry၊ platform က သတ်မှတ်ထားသမျှ plan (၁လ/၃လ/၆လ/၁နှစ်/ကိုယ်ပိုင် months) နှင့် ဈေးနှုန်း၊ KBZPay/WavePay/bank အချက်အလက်၊ instructions၊ payment history
+- Pricing မသတ်မှတ်ရသေးရင် (plan မရှိ / ဈေးနှုန်း ၀) message ပြ + submit ပိတ် (`PRICING_NOT_SET`)
+- Payment notice: plan (configured plan id)၊ method (`kbzpay`/`wavepay`/`bank`)၊ senderPhone၊ **senderName (ငွေလွှဲအကောင့် အမည်, required ≤ ၁၀၀)**၊ reference (optional)၊ note (optional)
+- Amount နှင့် durationMonths ကို server က platform plan ကနေ derive လုပ်; client ပို့တဲ့ amount လက်မခံ
+- Plan: `trial` (၇ ရက်); ၁ လ = ရက် ၃၀၊ ၁၂ လ = ရက် ၃၆၅၊ အခြား custom N လ = N × ၃၀ ရက်
+- Admin approve → current expiry နဲ့ ယနေ့ထဲက ပိုနောက်ကျတဲ့အချိန်ကနေ payment ရဲ့ durationMonths အတိုင်း ဆက်တိုး; reject → status rejected only
+- My payment notices list — pending/approved/rejected + plan duration + senderName + admin note
 
 ### US-14 — Read-only (Expired / Suspended)
 
@@ -215,9 +220,10 @@
 
 - `/admin` login (username/password — env `ADMIN_USERNAME`/`ADMIN_PASSWORD`); token ကို `sessionStorage` မှာ သိမ်း; sign out
 - Owners list + search (phone/owner/field/publicId) + filter status/access + paging; card မှာ plan/expiry/access/public link
-- Owner card: activate/suspend၊ extend 30 days (monthly) / 365 days (yearly)
-- Payments list (status filter + paging): approve (သက်တမ်းတိုး) / reject — review note ထည့်နိုင်; reviewed ကို repeat ရင် 409
-- Pricing & payment info edit: monthlyPrice, yearlyPrice, KBZPay/WavePay/bank အချက်အလက်, instructions — /public/platform မှာ ချက်ချင်းထင်ဟပ်
+- Owner card: activate/suspend၊ configured plan များအတိုင်း extend (ဥပမာ +1 month/+3 months/+6 months/+1 year) သို့မဟုတ် custom months ထည့်
+- Payments list (status filter + paging): approve (သက်တမ်းတိုး) / reject — review note ထည့်နိုင်; reviewed ကို repeat ရင် 409; card မှာ senderName (Transfer account name) နှင့် durationMonths ပြ
+- Pricing & payment info edit: subscription plans (1/3/6/12 months preset + custom months + ဈေးနှုန်း)၊ KBZPay/WavePay/bank အချက်အလက်, instructions — /public/platform မှာ ချက်ချင်းထင်ဟပ်
+- Web panel light & dark mode toggle (login နှင့် app topbar); localStorage မှတ်ထား; first load တွင် system preference လိုက်
 - CDN မသုံး၊ responsive၊ CSP-safe (external JS/CSS self-hosted)
 
 ---
@@ -255,6 +261,11 @@
 | FR-27  | Multi-tenant isolation (`ownerId`, cross-tenant 404/`FORBIDDEN`) | Must |
 | FR-28  | Web admin panel (owners, payments, platform pricing/payment info) | Must |
 | FR-29  | Platform pricing/payment info configurable; `PRICING_NOT_SET` ကာကွယ် | Must |
+| FR-30  | Custom expense categories (add / soft delete / sync / report) | Must |
+| FR-31  | App theme System / Light / Dark (Settings) | Must |
+| FR-32  | Admin plan catalog: 1/3/6/12m presets + custom duration months | Must |
+| FR-33  | Booking form default field fee 15,000 MMK (editable) | Must |
+| FR-34  | Payment notice `senderName` required; admin web dark mode | Must |
 
 ---
 
@@ -273,7 +284,7 @@
 | BR-09 | Deposit က ဈေးနှုန်းထက် မကျော်ရ။ ပြန်အမ်းတဲ့အခါ အပြည့်အမ်း / မအမ်း ၂ မျိုးပဲ။ |
 | BR-10 | ငွေပမာဏအားလုံး MMK၊ ကိန်းပြည့်။ အနုတ်မရ။ |
 | BR-11 | Report က Myanmar time (UTC+6:30) အလိုက် နေ့/လ/နှစ် ခွဲ။ |
-| BR-12 | ထွက်ငွေ အမျိုးအစား ၅ မျိုး ပုံသေ: မီးဖိုး၊ ရေဖိုး၊ ပြုပြင်ထိန်းသိမ်း၊ ဝန်ထမ်း၊ ဘောလုံးဖိုး။ |
+| BR-12 | ထွက်ငွေ default အမျိုးအစား ၅ မျိုး: မီးဖိုး၊ ရေဖိုး၊ ပြုပြင်ထိန်းသိမ်း၊ ဝန်ထမ်း၊ ဘောလုံးဖိုး။ ကိုယ်ပိုင် custom category ထပ်ထည့်နိုင်ပြီး ဖျက်ရင် soft delete (`deletedAt`) — historical expense/report မှာ အမည် ဆက်ပြ။ |
 | BR-13 | Net = Total Income − Total Expense။ |
 | BR-14 | Booking ဖျက်တာ = status ကို `cancelled` ပြောင်း (မှတ်တမ်း မဖျက်)။ |
 | BR-15 | PIN/recovery code ကို bcrypt hash လုပ်ပြီး device local မှာပဲ သိမ်း (Keychain/Keystore + SQLite mirror)။ Server မပို့။ |
@@ -284,12 +295,15 @@
 | BR-20 | Public schedule က view-only ဖြစ်ပြီး auth မလို။ `booked`/`completed` = မအား၊ `cancelled` = အား၊ အချိန်ကုန်ပြီး/အတိတ်ရက် = ကုန်ဆုံး။ Booking အသေးစိတ်နဲ့ ငွေရေးကြေးရေး လုံးဝ မပြ။ |
 | BR-21 | Owner phone ကို app Settings မှာ သိမ်း၊ sync လုပ်ပြီး public page မှာ ပြ။ မထည့်ထားရင် ဖုန်းနံပါတ် မပြဘဲ မထည့်ရသေးကြောင်း ပြ။ |
 | BR-22 | Owner တစ်ဦးစီမှာ `ownerId` သီးသန့်; booking/expense/settings/payment query အားလုံး owner-scoped။ Cross-tenant id → 404 (sync push → `FORBIDDEN`)။ |
-| BR-23 | Register = ၇ ရက် trial; monthly = ၃၀ ရက်၊ yearly = ၃၆၅ ရက်။ Extend/approve က `max(now, currentExpiry)` ကနေ တွက်။ |
+| BR-23 | Register = ၇ ရက် trial; ၁ လ = ၃၀ ရက်၊ ၁၂ လ = ၃၆၅ ရက်၊ အခြား custom N လ = N×၃၀ ရက်။ Extend/approve က `max(now, currentExpiry)` ကနေ တွက်။ |
 | BR-24 | Expired/suspended အကောင့် = read-only; write endpoints အားလုံး 403 (`SUBSCRIPTION_EXPIRED`/`ACCOUNT_SUSPENDED`)။ |
-| BR-25 | Payment amount ကို platform settings ကနေ derive; pricing ၀ ဖြစ်ရင် `PRICING_NOT_SET` (409)။ Payment တစ်ခုကို တစ်ခါပဲ approve/reject လုပ်နိုင် (`PAYMENT_ALREADY_REVIEWED` 409)။ |
+| BR-25 | Payment amount/duration ကို ရွေးထားတဲ့ configured plan ကနေ derive; plan မရှိ/ pricing ၀ ဖြစ်ရင် `PRICING_NOT_SET` (409)။ Payment တစ်ခုကို တစ်ခါပဲ approve/reject လုပ်နိုင် (`PAYMENT_ALREADY_REVIEWED` 409)။ `senderName` (ငွေလွှဲအကောင့် အမည်) မဖြစ်မနေ ထည့်ရမည်။ |
 | BR-26 | Public schedule link က owner ရဲ့ unique `publicId` (၁၀ လုံး hex) နဲ့ `/schedule/:publicId`; JSON `/api/v1/public/schedule/:publicId`။ |
 | BR-27 | Booking အချိန်မရောက်သေးဘဲ cancel လုပ်ထားတဲ့ record ကို day view မှာ free slot အဖြစ်ပြ (ပြန်ဘွတ်ကင်လုပ်နိုင်); အချိန်ကျော်သွားပြီးမှ cancel လုပ်ထားတာကို cancelled အဖြစ်ပြ။ Record ကို မဖျက်ဘဲ သိမ်းထား။ |
 | BR-28 | Past slot ကို အသစ်မှတ်တမ်းတင်ရင် "အချိန်ကျော်သွားပါပြီ" confirm ပြီးမှ `completed` / `cancelled` ၂ မျိုးသာ ခွင့်ပြု။ |
+| BR-29 | Booking အသစ်ဖောင်းတွင် ကွင်းကြေး default `15000` MMK prefill; owner က ကိုယ်တိုင်ပြင်နိုင်သည်; edit တွင် မူလဈေးနှုန်း ပြ။ |
+| BR-30 | Booking form, reports, home, admin အားလုံး 12-hour AM/PM (`7:00 PM`) ဖြင့် ပြ; storage/API က `HH:mm` 24-hour ဆက်ထား။ |
+| BR-31 | App theme (`system`/`light`/`dark`) နှင့် admin web theme (`light`/`dark`) ကို local preference အဖြစ် သိမ်း; sign out ပြီး theme/language ကျန်။ |
 
 ---
 
@@ -317,3 +331,16 @@
 - Email/SMS OTP (နောက်ပိုင်း)
 - Deposit တစ်စိတ်တစ်ပိုင်း ပြန်အမ်းခြင်း
 - အခြား device များနဲ့ တစ်ပြိုင်နက် အသုံးပြုခြင်း
+
+
+---
+
+## 7. Requirement အသစ်များ (၄–၇) — 2026-12-23
+
+| # | Requirement | အကောင်အထည်ဖော်မှု |
+| - | ----------- | ------------------- |
+| ၄ | **Custom expense categories** — default ၅ မျိုးအပြင် ကိုယ်ပိုင် အမျိုးအစား ထပ်ထည့်နိုင်ရန် | Expense form တွင် add-category button/dialog; Settings → Expense categories တွင် add/delete; server `expenseCategories` collection + sync + report map; soft delete ဖြစ်လို့ historical data မပျက် |
+| ၅ | **App light & dark mode** — Settings မှာ ရွေးနိုင်ရန် | Settings → Appearance → System / Light / Dark; `settings.themeMode`; `AppTheme.dark`; MaterialApp `themeMode` |
+| ၅b | **Admin plan presets + custom duration** — လစဉ်/နှစ်စဉ်ကြေးကို ၁လ/၃လ/၆လ/၁နှစ်/ကိုယ်တိုင်သတ်မှတ် duration ဖြင့် သတ်မှတ်နိုင်ရန် | `PlatformSettings.plans = [{id, durationMonths, price}]`; admin Plans editor (presets + custom months); billing screen plan chips ကို configured plans အတိုင်း ပြ; admin owner extend ကို plan/custom months ဖြင့် လုပ်နိုင်; payment approve က payment durationMonths အတိုင်း တိုး |
+| ၆ | **Booking default fee** — ဘွတ်ကင်တင်လျှင် ကွင်းကြေး default `15000` ဖြည့်ထားပြီး ကိုယ်တိုင်ပြင်နိုင်ရမည် | Booking form အသစ်တွင် `15000` prefill; edit တွင် မူလ price; validation အတိုင်း ပြင်နိုင်သည် |
+| ၇ | **Payment senderName + admin dark mode** — ငွေလွှဲအကြောင်းကြားရာတွင် ဖုန်းနံပါတ်အပြင် ငွေလွှဲအကောင့် အမည် ထည့်ရန်; Admin web မှာ light & dark mode ပါ ထည့်ရန် | Payment model/API/UI တွင် `senderName` required (1–100); admin payment card တွင် Transfer account name ပြ; admin panel light/dark toggle + CSS variables + localStorage + flash-free head script |

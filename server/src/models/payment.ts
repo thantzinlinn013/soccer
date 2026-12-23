@@ -1,7 +1,7 @@
 import { Schema, model, models, type HydratedDocument } from 'mongoose';
 
 export const PAYMENT_PLANS = ['monthly', 'yearly'] as const;
-export type PaymentPlan = (typeof PAYMENT_PLANS)[number];
+export type PaymentPlan = string;
 
 export const PAYMENT_METHODS = ['kbzpay', 'wavepay', 'bank'] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
@@ -13,9 +13,11 @@ export interface Payment {
   _id: string;
   ownerId: string;
   plan: PaymentPlan;
+  durationMonths: number;
   amount: number;
   method: PaymentMethod;
   senderPhone: string;
+  senderName: string;
   reference: string | null;
   note: string | null;
   status: PaymentStatus;
@@ -31,10 +33,12 @@ const paymentSchema = new Schema<Payment>(
   {
     _id: { type: String, required: true },
     ownerId: { type: String, required: true, index: true },
-    plan: { type: String, enum: PAYMENT_PLANS, required: true },
+    plan: { type: String, required: true, trim: true, maxlength: 64 },
+    durationMonths: { type: Number, default: 0 },
     amount: { type: Number, required: true },
     method: { type: String, enum: PAYMENT_METHODS, required: true },
     senderPhone: { type: String, required: true },
+    senderName: { type: String, default: '', trim: true, maxlength: 100 },
     reference: { type: String, default: null },
     note: { type: String, default: null },
     status: { type: String, enum: PAYMENT_STATUSES, default: 'pending' },
@@ -55,9 +59,11 @@ export interface PublicPayment {
   id: string;
   ownerId: string;
   plan: PaymentPlan;
+  durationMonths: number;
   amount: number;
   method: PaymentMethod;
   senderPhone: string;
+  senderName: string;
   reference: string | null;
   note: string | null;
   status: PaymentStatus;
@@ -66,14 +72,21 @@ export interface PublicPayment {
   createdAt: string;
 }
 
+export function paymentDurationMonths(payment: Pick<Payment, 'plan' | 'durationMonths'>): number {
+  if (payment.durationMonths && payment.durationMonths > 0) return payment.durationMonths;
+  return payment.plan === 'yearly' ? 12 : 1;
+}
+
 export function publicPayment(payment: Payment): PublicPayment {
   return {
     id: payment._id,
     ownerId: payment.ownerId,
     plan: payment.plan,
+    durationMonths: paymentDurationMonths(payment),
     amount: payment.amount,
     method: payment.method,
     senderPhone: payment.senderPhone,
+    senderName: payment.senderName ?? '',
     reference: payment.reference,
     note: payment.note,
     status: payment.status,

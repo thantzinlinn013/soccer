@@ -1,6 +1,6 @@
 # Release Guide — Soccer Field Ledger
 
-> **Status:** Release candidate v0.5 — Phase 0–10 code + production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: real-device QA, Atlas backup/monitoring, legacy data decision
+> **Status:** Release candidate v0.7 — Phase 0–10 + Requirements ၄–၇ (custom expense categories, app light/dark mode, admin plan presets/custom months, booking default fee 15,000, payment senderName, admin dark mode); production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: real-device QA, Atlas backup/monitoring, legacy data decision
 > **Last updated:** 2026-12-21
 >
 > **Related guides:** `docs/device-testing.md` (real Android device အဆင့်ဆင့် စမ်းသပ်ရန်) နှင့်
@@ -195,9 +195,9 @@ curl -sI "https://<host>/schedule/<publicId>" | head -n 1
 ### 4.6 Admin panel & billing setup
 
 1. `https://<host>/admin` → login (`ADMIN_USERNAME`/`ADMIN_PASSWORD`)။ Token ကို `sessionStorage` မှာသာ သိမ်းသည်။
-2. **Pricing & payment info** → monthlyPrice, yearlyPrice, KBZPay/WavePay/bank အချက်အလက်, instructions ထည့် → Save။ မထည့်သေးရင် owner app က `PRICING_NOT_SET` ပြပြီး submit ပိတ်ထားမည်။
-3. **Owners** → register လုပ်ထားတဲ့ owner ကို ရှာ → suspend/activate စမ်း; extend 30d/365d စမ်း။
-4. **Payments** → owner app ကနေ လွှဲပြီး notice တင် → Approve (expiry တိုး) / Reject (reviewNote) စမ်း။ Approved/rejected ကို ထပ်လုပ်ရင် 409 error ပြ။
+2. **Pricing & payment info** → Subscription plans editor မှာ 1/3/6/12 months preset သို့မဟုတ် custom months ထည့်ပြီး plan တစ်ခုစီရဲ့ ဈေးနှုန်း (MMK) ထည့်; KBZPay/WavePay/bank အချက်အလက်, instructions ထည့် → Save။ Plan မရှိ/ဈေးနှုန်း ၀ ဆိုရင် owner app က `PRICING_NOT_SET` ပြပြီး submit ပိတ်ထားမည်။ Admin panel topbar (သို့) login screen မှာ **Dark mode / Light mode** toggle စမ်းပါ (refresh ပြီးလည်း မှတ်ထားသလား)။
+3. **Owners** → register လုပ်ထားတဲ့ owner ကို ရှာ → suspend/activate စမ်း; configured plan buttons (+1 month / +3 months / …) နှင့် Custom months စမ်း။
+4. **Payments** → owner app ကနေ senderName + senderPhone ထည့်ပြီး notice တင် → admin card မှာ Transfer account name (senderName) + plan duration ပြလား စစ် → Approve (payment duration အတိုင်း expiry တိုး) / Reject (reviewNote) စမ်း။ Approved/rejected ကို ထပ်လုပ်ရင် 409 error ပြ။
 5. Expired/suspended owner အကောင့်နဲ့ app ဝင်ကြည့် → read-only banner၊ writes disable၊ server 403 စစ်။ Renew → admin approve → app refresh → ပြန်သုံးနိုင်ကြောင်း စစ်။
 
 ---
@@ -211,8 +211,8 @@ curl -sI "https://<host>/schedule/<publicId>" | head -n 1
 
 CI တွင် keystore မရှိသောကြောင့် AAB သည် debug-signed ဖြစ်သည် (config စစ်ရုံ)။
 GitHub remote (`thantzinlinn013/soccer`) သို့ push ပြီး CI run များကို စစ်နိုင်သည်။
-လက်ရှိ suite: **server 56 tests / 9 suites**၊ **app 129 tests** (2026-12-21)။
-Latest verified CI commit `6813744` passed; နောက်ဆုံး commits (`2d408bf` privacy page, `96586da` 12-hour time) ကို push ပြီးပါပြီ။
+လက်ရှိ suite: **server 61 tests / 9 suites**၊ **app 146 tests** (2026-12-23)။
+Latest verified CI commit `6813744` passed; နောက်ဆုံး commits (`2d408bf` privacy page, `96586da` 12-hour time, `6f8f5a0` logo + booking rules) ကို push ပြီးပါပြီ။
 
 ---
 
@@ -282,6 +282,11 @@ settings (my + en).
 - Read-only mode for expired/suspended accounts
 - အချိန်အားလုံးကို 12-hour AM/PM (`7:00 PM`) ဖြင့် ပြခြင်း (app + public page + admin)
 - Privacy Policy page (`/privacy`)
+- ထွက်ငွေ custom category ထပ်ထည့်/ဖျက်နိုင်ခြင်း (default ၅ မျိုးအပြင်)
+- App Settings → Appearance တွင် System / Light / Dark theme
+- Booking အသစ်တွင် ကွင်းကြေး default 15,000 MMK (ပြင်နိုင်သည်)
+- Admin plan catalog: 1/3/6/12 months preset + custom months/price; custom plan အတိုင်း billing + approve
+- Payment notice တွင် ငွေလွှဲအကောင့် အမည် (senderName) ထည့်ရန်; admin web light/dark mode
 
 ### ပြင်ဆင်မှု
 - Auth screen Overlay crash နှင့် sign-out ပြီးနောက် route reset ပြင်ဆင်ခြင်း
@@ -306,9 +311,9 @@ settings (my + en).
 | iOS bundle id | ✅ (build အတွက် Xcode/CocoaPods/Apple account လိုအပ်) |
 | CI: server lint/typecheck/test/build + Docker build, app analyze/test/release APK | ✅ latest verified run passed |
 | Server deploy files | ✅ `Dockerfile`, `.dockerignore`, `.env.example` |
-| Full test suite | ✅ app **129** / server **56** |
+| Full test suite | ✅ app **146** / server **61** (2026-12-23) |
 | Production server deploy | ✅ Render `https://soccer-7do8.onrender.com` (`/api/v1/health` → db connected) |
-| Admin panel + pricing/payment info | ✅ `/admin` live; pricing configured; smoke tested |
+| Admin panel + pricing/payment info | ✅ `/admin` live; plans editor + light/dark mode + senderName (Requirements ၄–၇) |
 | Public schedule per-owner HTTPS link | ✅ `/schedule/:publicId` live; verified slots/phone/refresh |
 | Privacy policy | ✅ `/privacy` live (my + en) |
 | Signed release build | ✅ AAB ~61MB / APK ~62MB (signed with `~/soccer-release.jks`, Render dart-defines); APK copy at `~/Desktop/SoccerFieldLedger-v1.0.0-release.apk` |
@@ -316,6 +321,7 @@ settings (my + en).
 | Emulator QA — admin flows | ✅ approve/reject (+409 repeat), extend, suspend/activate, read-only banner, app refresh |
 | Emulator QA — offline sync | ✅ airplane mode booking saved locally → reconnect auto sync → server verified, no duplicates |
 | Emulator QA — 12-hour AM/PM display | ✅ app booking form/dropdown/settings expiry + public schedule live |
+| Emulator QA — Requirements ၄–၇ | ✅ custom category add/delete/sync/report; app dark/light theme; booking default 15,000; billing plan chips + senderName; admin plan editor/dark mode |
 | Real device QA (Android + iOS) | ⏳ device လိုအပ် — biometric, Keychain/Keystore, airplane mode |
 | Atlas cluster + connection | ✅ production Atlas connected |
 | Atlas backup/monitoring | 🟡 `npm run db:backup` / `db:restore` scripts + first production backup (2026-12-21) ✅; Atlas Backup (paid) + alerts/uptime monitor ဖွင့်ရန် ကျန် |

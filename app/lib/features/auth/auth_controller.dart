@@ -266,6 +266,9 @@ class AuthController extends Notifier<AuthState> {
   Future<void> setLanguage(String language) =>
       _repository.setLanguage(language);
 
+  Future<void> setThemeMode(String themeMode) =>
+      _repository.setThemeMode(themeMode);
+
   Future<void> setOwnerPhone(String? phone) =>
       _repository.setOwnerPhone(phone);
 

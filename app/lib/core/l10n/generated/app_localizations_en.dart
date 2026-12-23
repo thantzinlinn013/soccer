@@ -789,4 +789,85 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get publicLinkUnavailable =>
       'Sign in to get your public schedule link.';
+
+  @override
+  String get categoryNameRequired => 'Category name is required';
+
+  @override
+  String get categoryNameTooLong =>
+      'Category name must be 60 characters or fewer';
+
+  @override
+  String get categoryDuplicate => 'This category already exists';
+
+  @override
+  String get newCategory => 'Add category';
+
+  @override
+  String get categoryName => 'Category name';
+
+  @override
+  String get categoryAdded => 'Category added';
+
+  @override
+  String get deleteCategory => 'Delete category';
+
+  @override
+  String get deleteCategoryQuestion => 'Delete this category?';
+
+  @override
+  String get deleteCategoryHint =>
+      'Existing expenses and reports keep their category name.';
+
+  @override
+  String get categoryDeleted => 'Category deleted';
+
+  @override
+  String get expenseCategories => 'Expense categories';
+
+  @override
+  String get customCategoryHint => 'Add your own categories for expenses';
+
+  @override
+  String get appearance => 'Appearance';
+
+  @override
+  String get themeSystem => 'System';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String planDuration(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count months',
+      one: '1 month',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get transferAccountName => 'Transfer account name';
+
+  @override
+  String get senderName => 'Transfer account name';
+
+  @override
+  String get paymentAccountName => 'Transfer account name';
+
+  @override
+  String planCustom(int count) {
+    return '$count months';
+  }
+
+  @override
+  String get defaultFee => 'Default fee';
+
+  @override
+  String get add => 'Add';
 }

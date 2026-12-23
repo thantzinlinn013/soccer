@@ -265,4 +265,25 @@ void main() {
     expect(report.totals.income, 0);
     expect(report.totals.expenseByCategory, hasLength(5));
   });
+
+  test('custom expense category is grouped in monthly reports', () async {
+    final custom = await expenses.createCustomCategory('ဂိုးဘောလုံး');
+    await addExpense(
+      date: '2026-12-04',
+      category: custom,
+      amount: 15000,
+    );
+    await addExpense(
+      date: '2026-12-05',
+      category: ExpenseCategory.water,
+      amount: 2000,
+    );
+
+    final report = await reports.getMonthlyReport('2026-12');
+
+    expect(report.totals.expenseFor(custom), 15000);
+    expect(report.totals.expenseFor(ExpenseCategory.water), 2000);
+    expect(report.totals.totalExpense, 17000);
+    expect(report.totals.expenseByCategory.keys, contains(custom));
+  });
 }

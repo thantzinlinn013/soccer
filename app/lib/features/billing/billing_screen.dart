@@ -18,6 +18,7 @@ class BillingScreen extends ConsumerStatefulWidget {
 
 class _BillingScreenState extends ConsumerState<BillingScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _senderNameController = TextEditingController();
   final _senderPhoneController = TextEditingController();
   final _referenceController = TextEditingController();
   final _noteController = TextEditingController();
@@ -39,6 +40,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
 
   @override
   void dispose() {
+    _senderNameController.dispose();
     _senderPhoneController.dispose();
     _referenceController.dispose();
     _noteController.dispose();
@@ -64,10 +66,9 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       setState(() {
         _platform = platform;
         _payments = payments;
-        if (platform.monthlyPrice <= 0 && platform.yearlyPrice > 0) {
-          _plan = 'yearly';
-        } else if (platform.yearlyPrice <= 0 && platform.monthlyPrice > 0) {
-          _plan = 'monthly';
+        final plans = platform.effectivePlans;
+        if (plans.isNotEmpty && !plans.any((plan) => plan.id == _plan)) {
+          _plan = plans.first.id;
         }
         _loading = false;
       });
@@ -119,6 +120,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
             plan: _plan,
             method: _method,
             senderPhone: _senderPhoneController.text.trim(),
+            senderName: _senderNameController.text.trim(),
             reference: _referenceController.text.trim().isEmpty
                 ? null
                 : _referenceController.text.trim(),
@@ -153,13 +155,23 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     }
   }
 
-  String _planLabel(AppLocalizations l10n, String? plan) {
-    return switch (plan) {
-      'monthly' => l10n.planMonthly,
-      'yearly' => l10n.planYearly,
-      'trial' => l10n.planTrial,
-      _ => plan ?? '—',
-    };
+  int? _monthsFromPlanId(String plan) {
+    final match = RegExp(r'(\d+)m$').firstMatch(plan);
+    return match == null ? null : int.tryParse(match.group(1)!);
+  }
+
+  String _planLabel(
+    AppLocalizations l10n,
+    String? plan, {
+    int? durationMonths,
+  }) {
+    if (plan == null) return '—';
+    if (plan == 'monthly') return l10n.planMonthly;
+    if (plan == 'yearly') return l10n.planYearly;
+    if (plan == 'trial') return l10n.planTrial;
+    final months = durationMonths ?? _monthsFromPlanId(plan);
+    if (months != null && months > 0) return l10n.planDuration(months);
+    return plan;
   }
 
   String _paymentStatusLabel(AppLocalizations l10n, String status) {
@@ -187,6 +199,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     final platform = _platform;
     final pricingConfigured = platform?.pricingConfigured ?? false;
     final selectedPrice = platform?.priceFor(_plan) ?? 0;
+    final selectedMonths = platform?.monthsFor(_plan);
 
     return Scaffold(
       appBar: AppBar(
@@ -278,6 +291,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                     platform,
                     pricingConfigured,
                     selectedPrice,
+                    selectedMonths,
                   ),
                 const SizedBox(height: 24),
                 Text(
@@ -299,7 +313,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                       margin: const EdgeInsets.only(bottom: 8),
                       child: ListTile(
                         title: Text(
-                          '${_planLabel(l10n, payment.plan)} · ${formatMmk(payment.amount)}',
+                          '${_planLabel(l10n, payment.plan, durationMonths: payment.durationMonths > 0 ? payment.durationMonths : null)} · ${formatMmk(payment.amount)}',
                         ),
                         subtitle: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -308,6 +322,10 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                               '${_methodLabel(l10n, payment.method)} · '
                               '${formatSyncTimestamp(payment.createdAt, locale: Localizations.localeOf(context).languageCode)}',
                             ),
+                            if (payment.senderName.isNotEmpty)
+                              Text(
+                                '${l10n.senderName}: ${payment.senderName} · ${payment.senderPhone}',
+                              ),
                             if (payment.reference != null &&
                                 payment.reference!.isNotEmpty)
                               Text('${l10n.reference}: ${payment.reference}'),
@@ -342,6 +360,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     PlatformInfo platform,
     bool pricingConfigured,
     int selectedPrice,
+    int? selectedMonths,
   ) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -351,10 +370,13 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       return [
         Card(
           elevation: 0,
-          color: const Color(0xFFFFF4D6),
+          color: scheme.tertiaryContainer,
           child: Padding(
             padding: const EdgeInsets.all(16),
-            child: Text(l10n.pricingNotSet),
+            child: Text(
+              l10n.pricingNotSet,
+              style: TextStyle(color: scheme.onTertiaryContainer),
+            ),
           ),
         ),
       ];
@@ -405,18 +427,20 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       );
     }
 
-    final planOptions = <String, int>{
-      'monthly': platform.monthlyPrice,
-      'yearly': platform.yearlyPrice,
-    }..removeWhere((_, price) => price <= 0);
+    final planOptions = platform.effectivePlans
+        .where((plan) => plan.price > 0)
+        .toList();
     if (planOptions.isEmpty) {
       return [
         Card(
           elevation: 0,
-          color: const Color(0xFFFFF4D6),
+          color: scheme.tertiaryContainer,
           child: Padding(
             padding: const EdgeInsets.all(16),
-            child: Text(l10n.pricingNotSet),
+            child: Text(
+              l10n.pricingNotSet,
+              style: TextStyle(color: scheme.onTertiaryContainer),
+            ),
           ),
         ),
       ];
@@ -429,15 +453,15 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         spacing: 8,
         runSpacing: 8,
         children: [
-          for (final entry in planOptions.entries)
+          for (final planOption in planOptions)
             ChoiceChip(
               label: Text(
-                '${_planLabel(l10n, entry.key)} · ${formatMmk(entry.value)}',
+                '${_planLabel(l10n, planOption.id, durationMonths: planOption.durationMonths)} · ${formatMmk(planOption.price)}',
               ),
-              selected: _plan == entry.key,
+              selected: _plan == planOption.id,
               onSelected: _submitting
                   ? null
-                  : (_) => setState(() => _plan = entry.key),
+                  : (_) => setState(() => _plan = planOption.id),
             ),
         ],
       ),
@@ -486,7 +510,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
             ),
             const SizedBox(height: 12),
             Text(
-              '${l10n.paymentPlan}: ${_planLabel(l10n, _plan)} · ${formatMmk(selectedPrice)}',
+              '${l10n.paymentPlan}: ${_planLabel(l10n, _plan, durationMonths: selectedMonths)} · ${formatMmk(selectedPrice)}',
               style: theme.textTheme.titleSmall,
             ),
             const SizedBox(height: 12),
@@ -506,6 +530,23 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                   : (value) {
                       if (value != null) setState(() => _method = value);
                     },
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              key: const Key('paymentSenderNameField'),
+              controller: _senderNameController,
+              textCapitalization: TextCapitalization.words,
+              decoration: InputDecoration(
+                labelText: l10n.senderName,
+                prefixIcon: const Icon(Icons.badge_outlined),
+                border: const OutlineInputBorder(),
+              ),
+              validator: (value) {
+                final name = (value ?? '').trim();
+                if (name.isEmpty) return l10n.required;
+                if (name.length > 100) return l10n.teamTooLong;
+                return null;
+              },
             ),
             const SizedBox(height: 12),
             TextFormField(

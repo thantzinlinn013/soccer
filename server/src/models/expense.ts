@@ -7,15 +7,23 @@ export const EXPENSE_CATEGORIES = [
   'staff',
   'football',
 ] as const;
-export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export type ExpenseTotals = Record<ExpenseCategory, number>;
+/** Default key or a custom category id (UUID) created on a device. */
+export function isValidExpenseCategory(value: string): boolean {
+  return (
+    (EXPENSE_CATEGORIES as readonly string[]).includes(value) ||
+    UUID_PATTERN.test(value)
+  );
+}
+
+export type ExpenseTotals = Record<string, number>;
 
 export interface Expense {
   _id: string;
   ownerId: string;
   date: string;
-  category: ExpenseCategory;
+  category: string;
   amount: number;
   note: string | null;
   deletedAt: Date | null;
@@ -30,7 +38,14 @@ const expenseSchema = new Schema<Expense>(
     _id: { type: String, required: true },
     ownerId: { type: String, required: true },
     date: { type: String, required: true },
-    category: { type: String, enum: EXPENSE_CATEGORIES, required: true },
+    category: {
+      type: String,
+      required: true,
+      validate: {
+        validator: isValidExpenseCategory,
+        message: 'Invalid expense category',
+      },
+    },
     amount: { type: Number, required: true },
     note: { type: String, default: null },
     deletedAt: { type: Date, default: null },

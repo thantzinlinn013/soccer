@@ -1,7 +1,7 @@
 # ⚽ Soccer — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** Release candidate v2.3 (Phase 0–10: multi-tenant SaaS, owner accounts, manual subscription billing, web admin panel, per-owner public schedule; production server live at `https://soccer-7do8.onrender.com`, signed APK/AAB built; real-device testing ကို direct APK ဖြင့် စမ်းနေဆဲ — Play Store upload ကို ခဏရပ်ထား; Atlas backup / legacy data decision ကျန်)
-> **Last updated:** 2026-12-22 — new app/web logo + booking rule ၃ ခု (future cancel rebookable, cancelled retained deposit income, past-slot completed/cancelled flow)။
+> **Status:** Release candidate v2.5 (Phase 0–10 + Requirements ၄–၇: multi-tenant SaaS, owner accounts, manual subscription billing with plan catalog, web admin panel with light/dark mode, per-owner public schedule, custom expense categories, app light/dark theme, booking default fee 15,000, payment senderName; production server live at `https://soccer-7do8.onrender.com`, signed APK/AAB built; real-device testing ကို direct APK ဖြင့် စမ်းနေဆဲ — Play Store upload ကို ခဏရပ်ထား; Atlas backup / legacy data decision ကျန်)
+> **Last updated:** 2026-12-23 — Requirements ၄–၇ (custom expense categories, app theme System/Light/Dark, admin plan presets 1/3/6/12m + custom months, booking default 15,000 MMK, payment senderName, admin dark mode)။
 
 **စမ်းသပ်ရန်လမ်းညွှန်:** `docs/device-testing.md` (real Android device အဆင့်ဆင့်) နှင့်
 `docs/launch-operator-checklist.md` (သင် ကိုယ်တိုင်လုပ်ရမည့် Render/Atlas/legacy data အလုပ်များ)။
@@ -204,7 +204,7 @@ soccer/
 | Phase 7 | Polish & QA (error/empty states, slot picker, i18n, edge cases) | ✅ code + tests (device QA ကျန်) |
 | Phase 8 | Release prep (package id, signing, Docker, CI build, runbook) | 🟡 config + emulator QA ပြီး (real device/store/backup ကျန်) |
 | Phase 9 | Public customer schedule (view-only, owner phone) | ✅ code + tests (public HTTPS deploy ကျန်) |
-| Phase 10 | Multi-tenant SaaS: owner accounts, trial/subscription, manual payment + admin panel, read-only mode, per-owner schedule | ✅ code + tests (server 54 / app 122) |
+| Phase 10 | Multi-tenant SaaS: owner accounts, trial/subscription, manual payment + admin panel, read-only mode, per-owner schedule | ✅ code + tests (server 61 / app 146) |
 | MVP   | Booking + completed/income + နေ့/လ/နှစ် report + ထွက်ငွေ + PIN recovery + biometric + offline auto sync + i18n | TBD |
 
 ---

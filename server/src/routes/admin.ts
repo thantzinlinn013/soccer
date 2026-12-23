@@ -12,20 +12,23 @@ import {
   publicOwner,
 } from '../models/owner';
 import {
-  PAYMENT_PLANS,
   PAYMENT_STATUSES,
   PaymentModel,
+  paymentDurationMonths,
   publicPayment,
   type Payment,
 } from '../models/payment';
 import {
   PLATFORM_SETTINGS_ID,
   PlatformSettingsModel,
+  effectivePlans,
   getPlatformSettings,
   publicPlatformInfo,
+  type PlatformPlan,
 } from '../models/platformSettings';
 import { issueToken, revokeToken } from '../security/tokens';
-import { extendOwnerPlan } from '../services/subscriptions';
+import { extendOwnerPlanMonths } from '../services/subscriptions';
+import { randomUUID } from 'node:crypto';
 import { parse } from '../utils/validation';
 
 const loginSchema = z
@@ -56,7 +59,23 @@ const ownerPatchSchema = z
     message: 'At least one field is required',
   });
 
-const extendSchema = z.object({ plan: z.enum(PAYMENT_PLANS) }).strict();
+const extendSchema = z
+  .object({
+    plan: z.string().trim().min(1).max(64).optional(),
+    durationMonths: z.number().int().min(1).max(120).optional(),
+  })
+  .strict()
+  .refine((body) => body.plan !== undefined || body.durationMonths !== undefined, {
+    message: 'plan or durationMonths is required',
+  });
+
+const planSchema = z
+  .object({
+    id: z.string().trim().min(1).max(64).optional(),
+    durationMonths: z.number().int().min(1).max(120),
+    price: z.number().int().min(0).max(100_000_000),
+  })
+  .strict();
 
 const paymentListSchema = z
   .object({
@@ -74,6 +93,7 @@ const platformPatchSchema = z
   .object({
     monthlyPrice: z.number().int().min(0).max(100_000_000).optional(),
     yearlyPrice: z.number().int().min(0).max(100_000_000).optional(),
+    plans: z.array(planSchema).max(20).optional(),
     kbzpayName: z.string().trim().max(100).optional(),
     kbzpayPhone: z.string().trim().max(30).optional(),
     wavepayName: z.string().trim().max(100).optional(),
@@ -177,7 +197,31 @@ adminRouter.post('/owners/:id/extend', async (request, response) => {
   const owner = await OwnerModel.findById(request.params.id);
   if (!owner) throw notFound('Owner not found');
 
-  extendOwnerPlan(owner, body.plan);
+  let months: number;
+  let planKey: string;
+  if (body.durationMonths !== undefined) {
+    months = body.durationMonths;
+    planKey = body.plan ?? `custom-${months}m`;
+  } else {
+    const plan = body.plan!;
+    if (plan === 'monthly' || plan === 'yearly') {
+      months = plan === 'yearly' ? 12 : 1;
+      planKey = plan;
+    } else {
+      const configured = effectivePlans(await getPlatformSettings()).find(
+        (item) => item.id === plan,
+      );
+      if (!configured) {
+        throw new ApiError(400, 'VALIDATION_ERROR', 'Selected plan is not available', [
+          { field: 'plan', message: 'Selected plan is not available' },
+        ]);
+      }
+      months = configured.durationMonths;
+      planKey = plan;
+    }
+  }
+
+  extendOwnerPlanMonths(owner, months, planKey);
   await owner.save();
   response.json({ owner: publicOwner(owner.toObject()) });
 });
@@ -225,7 +269,7 @@ adminRouter.post('/payments/:id/approve', async (request, response) => {
   if (!owner) throw notFound('Owner not found');
 
   const now = new Date();
-  extendOwnerPlan(owner, payment.plan, now);
+  extendOwnerPlanMonths(owner, paymentDurationMonths(payment), payment.plan, now);
   await owner.save();
 
   payment.status = 'approved';
@@ -262,11 +306,43 @@ adminRouter.get('/platform-settings', async (_request, response) => {
 
 adminRouter.put('/platform-settings', async (request, response) => {
   const body = parse(platformPatchSchema, request.body);
-  await getPlatformSettings();
+  const existingSettings = await getPlatformSettings();
+
+  const { plans: rawPlans, ...rest } = body;
+  let plans: PlatformPlan[] = existingSettings.plans ?? [];
+  let monthlyPrice = rest.monthlyPrice;
+  let yearlyPrice = rest.yearlyPrice;
+
+  if (rawPlans !== undefined) {
+    const seen = new Set<string>();
+    plans = rawPlans.map((plan) => {
+      const id = plan.id && plan.id.trim().length > 0 ? plan.id.trim() : randomUUID();
+      if (seen.has(id)) {
+        throw new ApiError(400, 'VALIDATION_ERROR', `Duplicate plan id: ${id}`, [
+          { field: 'plans', message: 'Plan ids must be unique' },
+        ]);
+      }
+      seen.add(id);
+      return { id, durationMonths: plan.durationMonths, price: plan.price };
+    });
+    // Keep legacy fields aligned for older app builds.
+    monthlyPrice = plans.find((plan) => plan.durationMonths === 1 && plan.price > 0)?.price ?? 0;
+    yearlyPrice = plans.find((plan) => plan.durationMonths === 12 && plan.price > 0)?.price ?? 0;
+  } else if (rest.monthlyPrice !== undefined || rest.yearlyPrice !== undefined) {
+    // Legacy pricing payload clears configured plan durations.
+    plans = [];
+  }
 
   const updated = await PlatformSettingsModel.findByIdAndUpdate(
     PLATFORM_SETTINGS_ID,
-    { $set: body },
+    {
+      $set: {
+        ...rest,
+        ...(monthlyPrice !== undefined ? { monthlyPrice } : {}),
+        ...(yearlyPrice !== undefined ? { yearlyPrice } : {}),
+        plans,
+      },
+    },
     { returnDocument: 'after', runValidators: true },
   );
 

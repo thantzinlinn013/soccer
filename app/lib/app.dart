@@ -26,6 +26,7 @@ class _SoccerAppState extends ConsumerState<SoccerApp> {
   @override
   Widget build(BuildContext context) {
     final language = ref.watch(languageProvider);
+    final themeMode = ref.watch(themeModeProvider);
 
     // Signing out should reset the router stack so the next sign-in starts on
     // Home instead of the screen where the previous session signed out.
@@ -39,6 +40,8 @@ class _SoccerAppState extends ConsumerState<SoccerApp> {
       onGenerateTitle: (context) => context.l10n.appTitle,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: themeMode,
       locale: Locale(language),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,

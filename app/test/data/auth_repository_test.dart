@@ -307,4 +307,24 @@ void main() {
     expect(await database.select(database.bookings).get(), isEmpty);
     expect(await database.select(database.syncOutbox).get(), isEmpty);
   });
+
+  test('theme mode is stored locally and kept on sign out', () async {
+    await repository.setupPin('123456');
+    await repository.setThemeMode('dark');
+    expect((await repository.getSettings()).themeMode, 'dark');
+
+    expect(
+      () => repository.setThemeMode('purple'),
+      throwsA(isA<ArgumentError>()),
+    );
+
+    await repository.setThemeMode('light');
+    expect((await repository.getSettings()).themeMode, 'light');
+
+    await repository.setLanguage('en');
+    await repository.signOut();
+    final settings = await repository.getSettings();
+    expect(settings.themeMode, 'light');
+    expect(settings.language, 'en');
+  });
 }

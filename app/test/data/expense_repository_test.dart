@@ -162,4 +162,56 @@ void main() {
   test('validator accepts a minimal valid input', () {
     expect(ExpenseValidator.validate(_input()), isEmpty);
   });
+
+  test('creates, validates and soft-deletes custom categories', () async {
+    final created = await repository.createCustomCategory('  ဂိုးဘောလုံး  ');
+    expect(created.isDefault, isFalse);
+    expect(created.customName, 'ဂိုးဘောလုံး');
+
+    final categories = await repository.getCategories();
+    expect(categories.map((category) => category.value), [
+      ...ExpenseCategory.values.map((category) => category.value),
+      created.value,
+    ]);
+
+    expect(
+      () => repository.createCustomCategory('ဂိုးဘောလုံး'),
+      throwsA(isA<ExpenseValidationException>()),
+    );
+    expect(
+      () => repository.createCustomCategory('   '),
+      throwsA(isA<ExpenseValidationException>()),
+    );
+    expect(
+      () => repository.createCustomCategory('x' * 61),
+      throwsA(isA<ExpenseValidationException>()),
+    );
+
+    final customExpense = await repository.createExpense(
+      _input(category: created, amount: 12000),
+    );
+    expect(customExpense.category.value, created.value);
+    final stored = await repository.getByMonth('2026-12');
+    expect(stored.single.category, created);
+
+    await repository.softDeleteCustomCategory(created.value);
+    final active = await repository.getCategories();
+    expect(
+      active.any((category) => category.value == created.value),
+      isFalse,
+    );
+    final all = await repository.getCategories(includeDeleted: true);
+    expect(
+      all.any((category) => category.value == created.value),
+      isTrue,
+    );
+
+    final outbox = await database.select(database.syncOutbox).get();
+    expect(
+      outbox.where((entry) => entry.entity == 'expense_category').map(
+        (entry) => entry.op,
+      ),
+      ['create', 'delete'],
+    );
+  });
 }

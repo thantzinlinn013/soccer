@@ -13,11 +13,17 @@ extension BookingStatusL10n on BookingStatus {
 }
 
 extension ExpenseCategoryL10n on ExpenseCategory {
-  String label(BuildContext context) => switch (this) {
-    ExpenseCategory.electricity => context.l10n.categoryElectricity,
-    ExpenseCategory.water => context.l10n.categoryWater,
-    ExpenseCategory.maintenance => context.l10n.categoryMaintenance,
-    ExpenseCategory.staff => context.l10n.categoryStaff,
-    ExpenseCategory.football => context.l10n.categoryFootball,
-  };
+  String label(BuildContext context) {
+    final custom = customName?.trim();
+    if (custom != null && custom.isNotEmpty) return custom;
+
+    return switch (value) {
+      'electricity' => context.l10n.categoryElectricity,
+      'water' => context.l10n.categoryWater,
+      'maintenance' => context.l10n.categoryMaintenance,
+      'staff' => context.l10n.categoryStaff,
+      'football' => context.l10n.categoryFootball,
+      _ => value,
+    };
+  }
 }

@@ -130,6 +130,7 @@ void main() {
       final body = jsonDecode(request.body) as Map<String, dynamic>;
       expect(body['plan'], 'monthly');
       expect(body['method'], 'kbzpay');
+      expect(body['senderName'], 'U Kyaw');
       return http.Response(
         jsonEncode({
           'payment': {
@@ -139,6 +140,7 @@ void main() {
             'amount': 30000,
             'method': 'kbzpay',
             'senderPhone': '09111111111',
+            'senderName': 'U Kyaw',
             'status': 'pending',
             'createdAt': DateTime.now().toUtc().toIso8601String(),
           },
@@ -161,9 +163,11 @@ void main() {
       plan: 'monthly',
       method: 'kbzpay',
       senderPhone: '09111111111',
+      senderName: 'U Kyaw',
     );
     expect(payment.id, 'payment-1');
     expect(payment.status, 'pending');
+    expect(payment.senderName, 'U Kyaw');
   });
 
   test('push parses per-item results', () async {
@@ -318,5 +322,75 @@ void main() {
 
     expect(result.changes, isEmpty);
     expect((await store.read())!.token, 'token-2');
+  });
+
+  test('reads configured plans and submits a custom plan payment', () async {
+    final client = MockClient((request) async {
+      if (request.url.path == '/api/v1/public/platform') {
+        return http.Response(
+          jsonEncode({
+            'monthlyPrice': 30000,
+            'yearlyPrice': 300000,
+            'plans': [
+              {'id': '1m', 'durationMonths': 1, 'price': 30000},
+              {'id': '3m', 'durationMonths': 3, 'price': 80000},
+              {'id': '6m', 'durationMonths': 6, 'price': 150000},
+              {'id': '12m', 'durationMonths': 12, 'price': 300000},
+              {'id': 'custom-2m', 'durationMonths': 2, 'price': 55000},
+            ],
+            'kbzpayName': 'KBZ',
+            'kbzpayPhone': '0999',
+            'wavepayName': '',
+            'wavepayPhone': '',
+            'bankName': '',
+            'bankAccountName': '',
+            'bankAccountNumber': '',
+            'instructions': '',
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      expect(body['plan'], '3m');
+      expect(body['senderName'], 'Daw Hla');
+      return http.Response(
+        jsonEncode({
+          'payment': {
+            'id': 'payment-2',
+            'ownerId': 'owner-1',
+            'plan': '3m',
+            'durationMonths': 3,
+            'amount': 80000,
+            'method': 'wavepay',
+            'senderPhone': '09111111111',
+            'senderName': 'Daw Hla',
+            'status': 'pending',
+            'createdAt': DateTime.now().toUtc().toIso8601String(),
+          },
+        }),
+        201,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    final api = ApiClient(
+      InMemoryTokenStore(token),
+      client: client,
+      baseUrl: 'http://test/api/v1',
+    );
+
+    final info = await api.fetchPlatformInfo();
+    expect(info.effectivePlans, hasLength(5));
+    expect(info.monthsFor('3m'), 3);
+    expect(info.priceFor('3m'), 80000);
+
+    final payment = await api.submitPayment(
+      plan: '3m',
+      method: 'wavepay',
+      senderPhone: '09111111111',
+      senderName: 'Daw Hla',
+    );
+    expect(payment.durationMonths, 3);
+    expect(payment.senderName, 'Daw Hla');
   });
 }

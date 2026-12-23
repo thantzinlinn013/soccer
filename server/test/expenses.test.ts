@@ -107,6 +107,21 @@ describe('expenses API', () => {
     expect(filtered.body.items[0].category).toBe('electricity');
   });
 
+  it('accepts a custom category UUID', async () => {
+    const created = await createExpense({
+      category: 'c1000000-0000-4000-8000-000000000001',
+    });
+    expect(created.status).toBe(201);
+    expect(created.body.category).toBe('c1000000-0000-4000-8000-000000000001');
+
+    const filtered = await auth(
+      request(app)
+        .get('/api/v1/expenses')
+        .query({ category: 'c1000000-0000-4000-8000-000000000001' }),
+    );
+    expect(filtered.body.total).toBe(1);
+  });
+
   it('validates category, amount and date', async () => {
     const zero = await createExpense({ amount: 0 });
     expect(zero.status).toBe(400);

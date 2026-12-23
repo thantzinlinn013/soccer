@@ -3,18 +3,21 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { ApiError, notFound } from '../errors';
 import { requireActiveSubscription, requireAuth } from '../middleware/auth';
-import { EXPENSE_CATEGORIES, ExpenseModel, type Expense } from '../models/expense';
+import { ExpenseModel, isValidExpenseCategory, type Expense } from '../models/expense';
 import { isValidDate } from '../utils/time';
 import { parse } from '../utils/validation';
 
 const dateSchema = z.string().refine(isValidDate, 'Use a valid YYYY-MM-DD date');
 const noteSchema = z.string().trim().max(500).nullable().optional();
+const categorySchema = z
+  .string()
+  .refine(isValidExpenseCategory, 'Use a valid expense category');
 
 const createSchema = z
   .object({
     _id: z.string().uuid().optional(),
     date: dateSchema,
-    category: z.enum(EXPENSE_CATEGORIES),
+    category: categorySchema,
     amount: z.number().int().positive(),
     note: noteSchema,
   })
@@ -23,7 +26,7 @@ const createSchema = z
 const patchSchema = z
   .object({
     date: dateSchema.optional(),
-    category: z.enum(EXPENSE_CATEGORIES).optional(),
+    category: categorySchema.optional(),
     amount: z.number().int().positive().optional(),
     note: noteSchema,
   })
@@ -36,7 +39,7 @@ const listSchema = z
   .object({
     from: dateSchema.optional(),
     to: dateSchema.optional(),
-    category: z.enum(EXPENSE_CATEGORIES).optional(),
+    category: categorySchema.optional(),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(200).default(50),
   })

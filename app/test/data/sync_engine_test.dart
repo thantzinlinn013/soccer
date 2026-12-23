@@ -289,4 +289,53 @@ void main() {
     expect(settings.publicId, 'abcd123456');
     expect(settings.accountPhone, '09222222222');
   });
+
+  test('pushes custom expense categories and marks them synced', () async {
+    final category = await expenses.createCustomCategory('ဂိုးဘောလုံး');
+
+    final outcome = await engine.syncNow();
+
+    expect(outcome.phase, SyncOutcomePhase.synced);
+    expect(outcome.pendingCount, 0);
+    final change = api.pushes.single.single;
+    expect(change['collection'], 'expenseCategories');
+    expect(change['op'], 'create');
+    expect(change['id'], category.value);
+    expect((change['data'] as Map)['name'], 'ဂိုးဘောလုံး');
+
+    final rows = await database.select(database.expenseCategories).get();
+    expect(rows.single.syncStatus, 'synced');
+  });
+
+  test('pulls remote custom expense categories', () async {
+    api.pullResult = PullResult(
+      changes: [
+        RemoteChange(
+          collection: 'expenseCategories',
+          op: 'create',
+          id: 'c1000000-0000-4000-8000-000000000001',
+          data: {
+            'name': 'Remote Category',
+            'deletedAt': null,
+            'createdAt': _t1.toIso8601String(),
+          },
+          updatedAt: _t1,
+        ),
+      ],
+      hasMore: false,
+    );
+
+    final outcome = await engine.syncNow();
+
+    expect(outcome.phase, SyncOutcomePhase.synced);
+    final categories = await expenses.getCategories();
+    expect(
+      categories.any(
+        (category) =>
+            category.value == 'c1000000-0000-4000-8000-000000000001' &&
+            category.customName == 'Remote Category',
+      ),
+      isTrue,
+    );
+  });
 }

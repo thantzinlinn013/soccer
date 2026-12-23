@@ -151,7 +151,7 @@ Auth required။ လက်ရှိ owner profile + derived `access` (`active`/`
 **Response 200**
 
 ```json
-{ "owner": { "id": "...", "phone": "...", "ownerName": "...", "fieldName": "...", "publicId": "...", "status": "active", "plan": "monthly", "planExpiresAt": "2027-01-19T10:00:00Z", "access": "active", "trial": false } }
+{ "owner": { "id": "...", "phone": "...", "ownerName": "...", "fieldName": "...", "publicId": "...", "status": "active", "plan": "monthly", "planMonths": 1, "planExpiresAt": "2027-01-19T10:00:00Z", "access": "active", "trial": false } }
 ```
 
 > App ရဲ့ sync engine က ဒီ endpoint ကို အရင် fetch ပြီး profile/subscription cache ကို local မှာ သိမ်းသည်။ `access != active` ဆို read-only mode ဝင်သည်။
@@ -163,7 +163,7 @@ Auth required။ ကိုယ့် payment notices နောက်ဆုံး 
 **Response 200**
 
 ```json
-{ "items": [ { "id": "pay-uuid", "ownerId": "owner-uuid", "plan": "monthly", "amount": 30000, "method": "kbzpay", "senderPhone": "09123456789", "reference": "REF123", "note": null, "status": "pending", "reviewNote": null, "reviewedAt": null, "createdAt": "2026-12-20T10:00:00Z" } ] }
+{ "items": [ { "id": "pay-uuid", "ownerId": "owner-uuid", "plan": "monthly", "durationMonths": 1, "amount": 30000, "method": "kbzpay", "senderPhone": "09123456789", "senderName": "U Kyaw", "reference": "REF123", "note": null, "status": "pending", "reviewNote": null, "reviewedAt": null, "createdAt": "2026-12-20T10:00:00Z" } ] }
 ```
 
 ### POST `/account/payments`
@@ -174,20 +174,22 @@ Auth required (write guard မလို — expired/suspended owner လည်း
 
 ```json
 {
-  "plan": "monthly",
+  "plan": "3m",
   "method": "kbzpay",
+  "senderName": "U Kyaw",
   "senderPhone": "09 123 456 789",
   "reference": "REF123",
   "note": "ဒီနေ့ လွှဲထားသည်"
 }
 ```
 
-- `plan`: `monthly` \| `yearly`; `method`: `kbzpay` \| `wavepay` \| `bank`; `senderPhone` ဖုန်းပုံစံ ၆–၃၀; `reference` ≤ ၁၀၀; `note` ≤ ၅၀၀။
-- `amount` ကို client မပို့ရ — server က `platformSettings.monthlyPrice`/`yearlyPrice` ကနေ ယူသည်။
+- `plan`: platform admin သတ်မှတ်ထားသော configured plan id (legacy `monthly`/`yearly` လည်း ရ)။
+- `method`: `kbzpay` \| `wavepay` \| `bank`; `senderName` (ငွေလွှဲအကောင့် အမည်) မဖြစ်မနေ ၁–၁၀၀ စာလုံး; `senderPhone` ဖုန်းပုံစံ ၆–၃၀; `reference` ≤ ၁၀၀; `note` ≤ ၅၀၀။
+- `amount` နှင့် `durationMonths` ကို client မပို့ရ — server က `platformSettings.plans` ထဲက ရွေးထားသော plan ရဲ့ ဈေးနှုန်းနှင့် duration ကို ယူသည်။
 
-**Response 201:** `{ "payment": { ...publicPayment } }`
+**Response 201:** `{ "payment": { ...publicPayment } }` (`senderName`, `durationMonths` ပါ)
 
-**Errors:** `409 PRICING_NOT_SET` (ဈေးနှုန်း ၀ ဖြစ်နေသေးရင်), `400 VALIDATION_ERROR`။
+**Errors:** `409 PRICING_NOT_SET` (plans မရှိ / ဈေးနှုန်း ၀ ဖြစ်နေသေးရင်), `400 VALIDATION_ERROR` (plan မရှိ / senderName မပါ)။
 
 ---
 
@@ -337,6 +339,8 @@ Partial update (teamName, phone, date, startTime, durationMinutes, price, deposi
 }
 ```
 
+- `category` က default ၅ မျိုး (`electricity`/`water`/`maintenance`/`staff`/`football`) သို့မဟုတ် owner ရဲ့ custom category UUID ဖြစ်နိုင်သည်။ Custom category မရှိ/အခြားသူပိုင်ဖြစ်ရင် `400 VALIDATION_ERROR`။
+
 ### PATCH `/expenses/{id}`
 
 Partial update။
@@ -393,7 +397,8 @@ Soft delete — `deletedAt` သတ်မှတ် (record ဖျက်မပစ�
     "water": 10000,
     "maintenance": 30000,
     "staff": 100000,
-    "football": 20000
+    "football": 20000,
+    "<custom-category-uuid>": 15000
   },
   "totalExpense": 210000,
   "net": 1050000
@@ -568,7 +573,9 @@ Soft delete — `deletedAt` သတ်မှတ် (record ဖျက်မပစ�
 }
 ```
 
-- `op`: `create` / `update` / `delete`။ Expense delete က tombstone — client က local row ကို `deletedAt` သတ်မှတ် (မဖျက်)။
+- `op`: `create` / `update` / `delete`။ Expense delete နှင့် custom category delete က tombstone — client က local row ကို `deletedAt` သတ်မှတ် (မဖျက်)။
+- Sync collection အသစ် `expenseCategories`: `{ "name": "ဂိုးဘောလုံး", "deletedAt": null, "createdAt": "..." }`; server က `_id`/`name`/`deletedAt`/timestamps ပြန်; `deletedAt` tombstone ကို pull/push နှစ်ဖက်လုံး လက်ခံ။
+- Pull response မှာ `expenseCategories` changes ပါနိုင်သည် (default category ၅ မျိုးက server မသိမ်း၊ client built-in)။
 - Cursor = `updatedAt`။ `hasMore` ရှိရင် `nextSince` နဲ့ ထပ်ခေါ်။
 - Timestamp တူ changes တွေ page ခွဲရင် မပြတ်စေရန် server က တူတဲ့ timestamp အုပ်စုကို တစ် page ထဲ ထည့်။
 
@@ -589,6 +596,12 @@ Platform ဈေးနှုန်းနဲ့ manual transfer အချက်အ
 {
   "monthlyPrice": 30000,
   "yearlyPrice": 300000,
+  "plans": [
+    { "id": "monthly", "durationMonths": 1, "price": 30000 },
+    { "id": "3m-uuid", "durationMonths": 3, "price": 80000 },
+    { "id": "6m-uuid", "durationMonths": 6, "price": 150000 },
+    { "id": "yearly", "durationMonths": 12, "price": 300000 }
+  ],
   "kbzpayName": "U Aung",
   "kbzpayPhone": "09xxxxxxxxx",
   "wavepayName": "",
@@ -599,6 +612,8 @@ Platform ဈေးနှုန်းနဲ့ manual transfer အချက်အ
   "instructions": "လွှဲပြီး reference နဲ့ တင်ပါ"
 }
 ```
+
+- `plans`: admin သတ်မှတ်ထားသော plan catalog (durationMonths 1–120, price > 0); app က ဒီ list ကို plan chips အဖြစ် ပြသည်။ `monthlyPrice`/`yearlyPrice` က legacy client အတွက် ဆက်ပေးထားပြီး 1m/12m plan ကနေ derive လုပ်သည်။ Plan မရှိ / ဈေးနှုန်း ၀ ဆိုရင် `plans: []` နှင့် `PRICING_NOT_SET`။
 
 ### GET `/public/schedule/:publicId?date=YYYY-MM-DD`
 
@@ -666,7 +681,7 @@ Auth required။ Token revoke → `{ "ok": true }`။
 **Response 200**
 
 ```json
-{ "items": [ { "id": "...", "phone": "...", "ownerName": "...", "fieldName": "...", "publicId": "...", "status": "active", "plan": "trial", "planExpiresAt": "...", "access": "active", "trial": true } ], "total": 1, "page": 1, "limit": 50 }
+{ "items": [ { "id": "...", "phone": "...", "ownerName": "...", "fieldName": "...", "publicId": "...", "status": "active", "plan": "trial", "planMonths": 0, "planExpiresAt": "...", "access": "active", "trial": true } ], "total": 1, "page": 1, "limit": 50 }
 ```
 
 ### GET `/admin/owners/:id`
@@ -681,9 +696,9 @@ Auth required။ Token revoke → `{ "ok": true }`။
 
 ### POST `/admin/owners/:id/extend`
 
-**Request:** `{ "plan": "monthly" | "yearly" }`
+**Request:** `{ "plan": "monthly" | "yearly" | "<configured plan id>" }` သို့မဟုတ် `{ "durationMonths": 1..120, "plan"?: "custom-2m" }`
 
-**Response 200:** `{ "owner": publicOwner }` — `planExpiresAt = max(now, currentExpiry) + 30d/365d`, `plan` = ရွေးထားတဲ့ plan။
+**Response 200:** `{ "owner": publicOwner }` — `planExpiresAt = max(now, currentExpiry) + durationDays(months)` (၁ လ = ၃၀ ရက်၊ ၁၂ လ = ၃၆၅ ရက်၊ အခြား N လ = N×၃၀ ရက်); `plan`/`planMonths` update ဖြစ်သည်။ Plan id မရှိရင် `400 VALIDATION_ERROR`။
 
 ### GET `/admin/payments`
 
@@ -692,7 +707,7 @@ Auth required။ Token revoke → `{ "ok": true }`။
 **Response 200**
 
 ```json
-{ "items": [ { "id": "pay-uuid", "ownerId": "owner-uuid", "plan": "monthly", "amount": 30000, "method": "kbzpay", "senderPhone": "09123456789", "reference": "REF123", "note": null, "status": "pending", "reviewNote": null, "reviewedAt": null, "createdAt": "...", "owner": { "...": "publicOwner" } } ], "total": 1, "page": 1, "limit": 50 }
+{ "items": [ { "id": "pay-uuid", "ownerId": "owner-uuid", "plan": "3m-uuid", "durationMonths": 3, "amount": 80000, "method": "kbzpay", "senderPhone": "09123456789", "senderName": "U Kyaw", "reference": "REF123", "note": null, "status": "pending", "reviewNote": null, "reviewedAt": null, "createdAt": "...", "owner": { "...": "publicOwner" } } ], "total": 1, "page": 1, "limit": 50 }
 ```
 
 ### POST `/admin/payments/:id/approve`
@@ -705,7 +720,7 @@ Auth required။ Token revoke → `{ "ok": true }`။
 { "payment": { "...": "status approved", "reviewNote": "...", "reviewedAt": "..." }, "owner": { "...": "extended publicOwner" } }
 ```
 
-- Owner ရဲ့ current expiry နဲ့ ယနေ့ထဲက ပိုနောက်ကျတဲ့အချိန်ကနေ planDays ဆက်တိုး။
+- Owner ရဲ့ current expiry နဲ့ ယနေ့ထဲက ပိုနောက်ကျတဲ့အချိန်ကနေ payment ရဲ့ `durationMonths` အတိုင်း ဆက်တိုး (legacy payment ဆို plan monthly=1/yearly=12)။ `plan` = payment.plan; `planMonths = durationMonths`။
 - `pending` မဟုတ်တော့ရင် `409 PAYMENT_ALREADY_REVIEWED`။
 
 ### POST `/admin/payments/:id/reject`
@@ -720,9 +735,9 @@ Auth required။ Token revoke → `{ "ok": true }`။
 
 ### PUT `/admin/platform-settings`
 
-**Request:** `publicPlatformInfo` fields (partial; `monthlyPrice`/`yearlyPrice` int ≥ 0 ≤ 100,000,000; strings အရှည်ကန့်သတ်ချက်ပါ)
+**Request:** `publicPlatformInfo` fields (partial) — `plans: [{ "id"?: string, "durationMonths": 1..120, "price": 1..100000000 }]`, KBZPay/WavePay/bank fields, `instructions`; legacy `monthlyPrice`/`yearlyPrice` int ≥ 0 (client က `plans` မပို့ဘဲ legacy fields ပို့ရင် `plans` ရှင်းပြီး legacy pricing mode ပြန်သုံး။ `plans` ပို့ရင် 1m/12m price ကို `monthlyPrice`/`yearlyPrice` သို့ auto derive လုပ်။ `id` မပါရင် server က UUID generate လုပ်; id ထပ်ရင် `400 VALIDATION_ERROR`။)
 
-**Response 200:** updated `publicPlatformInfo` — `/api/v1/public/platform` မှာ ချက်ချင်းထင်ဟပ်။
+**Response 200:** updated `publicPlatformInfo` — `/api/v1/public/platform` မှာ ချက်ချင်းထင်ဟပ်။ /admin UI တွင် presets (1/3/6/12 months) + custom months/price rows ဖြင့် ပြင်နိုင်သည်။
 
 ---
 
@@ -749,4 +764,5 @@ Auth required။ Token revoke → `{ "ok": true }`။
 - [x] Expired/suspended read-only: write endpoints + `/sync/push` ကို 403; reads ဆက်
 - [x] Payment amount server-derived; one-time review only
 - [x] Public schedule per owner `/schedule/:publicId` + `/api/v1/public/schedule/:publicId`; platform info `/api/v1/public/platform`
-- [x] Admin web panel `/admin` static (CSP-safe, sessionStorage token)
+- [x] Admin web panel `/admin` static (CSP-safe, sessionStorage token; light/dark theme toggle localStorage)
+- [x] Plan catalog in `PlatformSettings.plans`; payment requires `senderName`; custom expense categories sync via `expenseCategories`

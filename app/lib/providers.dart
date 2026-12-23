@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart' as http;
 
 import 'core/network/connectivity_service.dart';
@@ -16,6 +17,7 @@ import 'data/sync/sync_engine.dart';
 import 'domain/models/app_settings.dart';
 import 'domain/models/booking.dart';
 import 'domain/models/expense.dart';
+import 'domain/models/expense_category.dart';
 import 'domain/models/report.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/sync/sync_controller.dart';
@@ -123,6 +125,30 @@ final monthExpensesProvider = StreamProvider.family<List<Expense>, String>((
   month,
 ) {
   return ref.watch(expenseRepositoryProvider).watchByMonth(month);
+});
+
+/// Active expense categories: the five defaults followed by custom ones.
+final expenseCategoriesProvider = StreamProvider<List<ExpenseCategory>>((ref) {
+  return ref.watch(expenseRepositoryProvider).watchCategories();
+});
+
+/// All custom categories, including soft-deleted ones (for report names).
+final allExpenseCategoriesProvider = StreamProvider<List<ExpenseCategory>>((
+  ref,
+) {
+  return ref
+      .watch(expenseRepositoryProvider)
+      .watchCategories(includeDeleted: true);
+});
+
+/// App theme choice (`system` | `light` | `dark`).
+final themeModeProvider = Provider<ThemeMode>((ref) {
+  final mode = ref.watch(settingsProvider).value?.themeMode;
+  return switch (mode) {
+    'light' => ThemeMode.light,
+    'dark' => ThemeMode.dark,
+    _ => ThemeMode.system,
+  };
 });
 
 final monthlyReportProvider = StreamProvider.family<MonthlyReport, String>((

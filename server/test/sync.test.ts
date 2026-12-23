@@ -39,7 +39,7 @@ function expenseData(overrides: Record<string, unknown> = {}) {
 }
 
 function change(
-  collection: 'bookings' | 'expenses',
+  collection: 'bookings' | 'expenses' | 'expenseCategories',
   op: 'create' | 'update' | 'delete',
   id: string,
   data: Record<string, unknown>,
@@ -201,6 +201,60 @@ describe('sync', () => {
       (item: { status: string }) => item.status === 'cancelled',
     );
     expect(cancelled.depositRefunded).toBe(false);
+  });
+
+  it('syncs custom expense categories and accepts UUID categories on expenses', async () => {
+    const categoryId = 'c1000000-0000-4000-8000-000000000001';
+    const expenseId = randomUUID();
+    const pushed = await push(app, token, [
+      change('expenseCategories', 'create', categoryId, {
+        name: 'ဂိုးဘောလုံး',
+        deletedAt: null,
+        createdAt: T1,
+      }),
+      change('expenses', 'create', expenseId, expenseData({ category: categoryId }), T2),
+    ]);
+    expect(pushed.status).toBe(200);
+    expect(pushed.body.results[0]).toMatchObject({
+      collection: 'expenseCategories',
+      ok: true,
+    });
+    expect(pushed.body.results[1]).toMatchObject({ collection: 'expenses', ok: true });
+
+    const pull = await request(app)
+      .get('/api/v1/sync/pull')
+      .query({ deviceId: TEST_DEVICE_ID })
+      .set('Authorization', `Bearer ${token}`);
+    expect(pull.status).toBe(200);
+    const category = pull.body.changes.find(
+      (entry: { collection: string; id: string }) =>
+        entry.collection === 'expenseCategories' && entry.id === categoryId,
+    );
+    expect(category).toMatchObject({ op: 'create' });
+    expect(category.data.name).toBe('ဂိုးဘောလုံး');
+
+    const expense = pull.body.changes.find(
+      (entry: { collection: string; id: string }) =>
+        entry.collection === 'expenses' && entry.id === expenseId,
+    );
+    expect(expense.data.category).toBe(categoryId);
+
+    const report = await request(app)
+      .get('/api/v1/reports/monthly?month=2030-06')
+      .set('Authorization', `Bearer ${token}`);
+    expect(report.status).toBe(200);
+    expect(report.body.expenseByCategory[categoryId]).toBe(50000);
+
+    const deleted = await push(app, token, [
+      change(
+        'expenseCategories',
+        'delete',
+        categoryId,
+        { name: 'ဂိုးဘောလုံး', deletedAt: T2, createdAt: T1 },
+        T2,
+      ),
+    ]);
+    expect(deleted.body.results[0].ok).toBe(true);
   });
 
   it('soft-deletes an expense and pulls the tombstone', async () => {

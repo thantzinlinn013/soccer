@@ -1,12 +1,14 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/l10n/l10n.dart';
 import '../../../core/l10n/model_labels.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../domain/models/expense.dart';
+import '../../../providers.dart';
 import 'category_icon.dart';
 
-class ExpenseTile extends StatelessWidget {
+class ExpenseTile extends ConsumerWidget {
   const ExpenseTile({
     super.key,
     required this.expense,
@@ -19,10 +21,16 @@ class ExpenseTile extends StatelessWidget {
   final VoidCallback? onDelete;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final l10n = context.l10n;
+    final allCategories =
+        ref.watch(allExpenseCategoriesProvider).value ?? const [];
+    final matched = allCategories
+        .where((category) => category.value == expense.category.value)
+        .firstOrNull;
+    final category = matched ?? expense.category;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
@@ -31,9 +39,9 @@ class ExpenseTile extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         leading: CircleAvatar(
           backgroundColor: scheme.surfaceContainerHighest,
-          child: Icon(expense.category.icon, color: scheme.primary),
+          child: Icon(category.icon, color: scheme.primary),
         ),
-        title: Text(expense.category.label(context)),
+        title: Text(category.label(context)),
         subtitle: Text(
           [
             formatShortDayLabel(

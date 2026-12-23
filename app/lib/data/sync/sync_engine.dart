@@ -274,7 +274,7 @@ class SyncEngine {
       };
 
       for (final entry in batch) {
-        final collection = entry.entity == 'booking' ? 'bookings' : 'expenses';
+        final collection = _collectionFor(entry.entity);
         final item = byKey['$collection:${entry.entityId}'];
 
         if (item == null) {
@@ -317,11 +317,19 @@ class SyncEngine {
     if (entry.entity == 'booking') data.remove('endTime');
 
     return {
-      'collection': entry.entity == 'booking' ? 'bookings' : 'expenses',
+      'collection': _collectionFor(entry.entity),
       'op': entry.op,
       'id': entry.entityId,
       'data': data,
       'updatedAt': updatedAt,
+    };
+  }
+
+  String _collectionFor(String entity) {
+    return switch (entity) {
+      'booking' => 'bookings',
+      'expense_category' => 'expenseCategories',
+      _ => 'expenses',
     };
   }
 
@@ -408,6 +416,36 @@ class SyncEngine {
       return;
     }
 
+    if (collection == 'expenseCategories') {
+      final existing = await (_db.select(_db.expenseCategories)
+            ..where((table) => table.id.equals(id)))
+          .getSingleOrNull();
+      if (!force &&
+          _keepLocalPending(
+            existing?.syncStatus,
+            existing?.updatedAt,
+            updatedAt,
+          )) {
+        return;
+      }
+
+      final createdAt = _date(data['createdAt']) ?? updatedAt;
+      await _db
+          .into(_db.expenseCategories)
+          .insertOnConflictUpdate(
+            ExpenseCategoriesCompanion(
+              id: Value(id),
+              name: Value(data['name'] as String? ?? ''),
+              deletedAt: Value(_date(data['deletedAt'])),
+              createdAt: Value(createdAt),
+              updatedAt: Value(updatedAt),
+              syncStatus: const Value('synced'),
+              lastError: const Value(null),
+            ),
+          );
+      return;
+    }
+
     final existing = await (_db.select(_db.expenses)
           ..where((table) => table.id.equals(id)))
         .getSingleOrNull();
@@ -459,24 +497,34 @@ class SyncEngine {
   }
 
   Future<void> _markSynced(SyncOutboxEntry entry) async {
-    if (entry.entity == 'booking') {
-      final query = _db.update(_db.bookings)
-        ..where((table) => table.id.equals(entry.entityId));
-      await query.write(
-        const BookingsCompanion(
-          syncStatus: Value('synced'),
-          lastError: Value(null),
-        ),
-      );
-    } else {
-      final query = _db.update(_db.expenses)
-        ..where((table) => table.id.equals(entry.entityId));
-      await query.write(
-        const ExpensesCompanion(
-          syncStatus: Value('synced'),
-          lastError: Value(null),
-        ),
-      );
+    switch (entry.entity) {
+      case 'booking':
+        final query = _db.update(_db.bookings)
+          ..where((table) => table.id.equals(entry.entityId));
+        await query.write(
+          const BookingsCompanion(
+            syncStatus: Value('synced'),
+            lastError: Value(null),
+          ),
+        );
+      case 'expense_category':
+        final query = _db.update(_db.expenseCategories)
+          ..where((table) => table.id.equals(entry.entityId));
+        await query.write(
+          const ExpenseCategoriesCompanion(
+            syncStatus: Value('synced'),
+            lastError: Value(null),
+          ),
+        );
+      default:
+        final query = _db.update(_db.expenses)
+          ..where((table) => table.id.equals(entry.entityId));
+        await query.write(
+          const ExpensesCompanion(
+            syncStatus: Value('synced'),
+            lastError: Value(null),
+          ),
+        );
     }
   }
 
@@ -487,24 +535,34 @@ class SyncEngine {
       SyncOutboxCompanion(lastError: Value(code)),
     );
 
-    if (entry.entity == 'booking') {
-      final query = _db.update(_db.bookings)
-        ..where((table) => table.id.equals(entry.entityId));
-      await query.write(
-        BookingsCompanion(
-          syncStatus: const Value('error'),
-          lastError: Value(code),
-        ),
-      );
-    } else {
-      final query = _db.update(_db.expenses)
-        ..where((table) => table.id.equals(entry.entityId));
-      await query.write(
-        ExpensesCompanion(
-          syncStatus: const Value('error'),
-          lastError: Value(code),
-        ),
-      );
+    switch (entry.entity) {
+      case 'booking':
+        final query = _db.update(_db.bookings)
+          ..where((table) => table.id.equals(entry.entityId));
+        await query.write(
+          BookingsCompanion(
+            syncStatus: const Value('error'),
+            lastError: Value(code),
+          ),
+        );
+      case 'expense_category':
+        final query = _db.update(_db.expenseCategories)
+          ..where((table) => table.id.equals(entry.entityId));
+        await query.write(
+          ExpenseCategoriesCompanion(
+            syncStatus: const Value('error'),
+            lastError: Value(code),
+          ),
+        );
+      default:
+        final query = _db.update(_db.expenses)
+          ..where((table) => table.id.equals(entry.entityId));
+        await query.write(
+          ExpensesCompanion(
+            syncStatus: const Value('error'),
+            lastError: Value(code),
+          ),
+        );
     }
   }
 

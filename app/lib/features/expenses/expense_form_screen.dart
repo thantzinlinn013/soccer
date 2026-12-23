@@ -13,6 +13,7 @@ import '../../domain/models/expense_category.dart';
 import '../../domain/models/expense_input.dart';
 import '../../providers.dart';
 import 'widgets/category_icon.dart';
+import 'widgets/category_name_dialog.dart';
 import 'widgets/delete_expense_dialog.dart';
 import '../sync/widgets/read_only_banner.dart';
 
@@ -104,6 +105,31 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
     });
   }
 
+  Future<void> _addCategory() async {
+    final l10n = context.l10n;
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => const CategoryNameDialog(
+        fieldKey: Key('customCategoryNameField'),
+        confirmKey: Key('confirmAddCategory'),
+      ),
+    );
+    if (name == null || !mounted) return;
+
+    try {
+      final category = await ref
+          .read(expenseRepositoryProvider)
+          .createCustomCategory(name);
+      if (!mounted) return;
+      setState(() => _category = category);
+      _showMessage(l10n.categoryAdded);
+    } on ExpenseValidationException catch (error) {
+      _showMessage(localizedErrorOf(l10n, error.errors.values.first));
+    } catch (_) {
+      _showMessage(l10n.genericError);
+    }
+  }
+
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
@@ -189,6 +215,19 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
     final theme = Theme.of(context);
     final l10n = context.l10n;
     final readOnly = ref.watch(readOnlyProvider);
+    final watchedCategories =
+        ref.watch(expenseCategoriesProvider).value ??
+        const <ExpenseCategory>[];
+    final categories = [
+      ...ExpenseCategory.values,
+      ...watchedCategories.where((category) => !category.isDefault),
+    ];
+    if (!categories.any((category) => category.value == _category.value)) {
+      categories.add(_category);
+    }
+    final selectedCategory = categories.firstWhere(
+      (category) => category.value == _category.value,
+    );
 
     return Scaffold(
       appBar: AppBar(title: Text(isEdit ? l10n.editExpense : l10n.newExpense)),
@@ -200,30 +239,50 @@ class _ExpenseFormScreenState extends ConsumerState<ExpenseFormScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
                 children: [
                   const ReadOnlyBanner(),
-                  DropdownButtonFormField<ExpenseCategory>(
-                    initialValue: _category,
-                    disabledHint: Text(_category.label(context)),
-                    decoration: InputDecoration(labelText: l10n.category),
-                    items: ExpenseCategory.values
-                        .map(
-                          (category) => DropdownMenuItem<ExpenseCategory>(
-                            value: category,
-                            child: Row(
-                              children: [
-                                Icon(category.icon, size: 20),
-                                const SizedBox(width: 8),
-                                Text(category.label(context)),
-                              ],
-                            ),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: readOnly
-                        ? null
-                        : (value) {
-                            if (value == null) return;
-                            setState(() => _category = value);
-                          },
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: DropdownButtonFormField<ExpenseCategory>(
+                          key: ValueKey(selectedCategory.value),
+                          initialValue: selectedCategory,
+                          disabledHint: Text(selectedCategory.label(context)),
+                          decoration: InputDecoration(labelText: l10n.category),
+                          items: categories
+                              .map(
+                                (category) => DropdownMenuItem<ExpenseCategory>(
+                                  value: category,
+                                  child: Row(
+                                    children: [
+                                      Icon(category.icon, size: 20),
+                                      const SizedBox(width: 8),
+                                      Flexible(
+                                        child: Text(
+                                          category.label(context),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: readOnly
+                              ? null
+                              : (value) {
+                                  if (value == null) return;
+                                  setState(() => _category = value);
+                                },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton.filledTonal(
+                        key: const Key('addCategoryButton'),
+                        tooltip: l10n.newCategory,
+                        onPressed: readOnly ? null : _addCategory,
+                        icon: const Icon(Icons.add),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 12),
                   TextFormField(

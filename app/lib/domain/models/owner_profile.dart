@@ -25,6 +25,7 @@ class OwnerProfile {
     required this.publicId,
     required this.status,
     required this.plan,
+    this.planMonths = 0,
     required this.planExpiresAt,
     required this.access,
     required this.trial,
@@ -39,6 +40,7 @@ class OwnerProfile {
       publicId: json['publicId'] as String? ?? '',
       status: json['status'] as String? ?? 'active',
       plan: json['plan'] as String? ?? 'trial',
+      planMonths: (json['planMonths'] as num?)?.toInt() ?? 0,
       planExpiresAt:
           DateTime.tryParse(json['planExpiresAt'] as String? ?? '')?.toUtc() ??
           DateTime.now().toUtc(),
@@ -54,8 +56,11 @@ class OwnerProfile {
   final String publicId;
   final String status;
 
-  /// `trial` | `monthly` | `yearly`.
+  /// `trial` | legacy `monthly` / `yearly` | configured plan id.
   final String plan;
+
+  /// Paid plan duration in months (0 for trial).
+  final int planMonths;
   final DateTime planExpiresAt;
   final OwnerAccess access;
   final bool trial;

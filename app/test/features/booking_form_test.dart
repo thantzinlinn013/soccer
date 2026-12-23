@@ -103,4 +103,29 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 1));
   });
+
+  testWidgets('new booking prefills the default field fee of 15000', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      wrap(
+        const BookingFormScreen(
+          initialDate: '2030-12-20',
+          initialStartTime: '18:00',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final fields = tester.widgetList<TextFormField>(
+      find.byType(TextFormField),
+    );
+    expect(
+      fields.any((field) => field.controller?.text == '15000'),
+      isTrue,
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
 }

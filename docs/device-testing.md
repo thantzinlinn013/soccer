@@ -150,13 +150,13 @@
 
 ### 7.1 App — Billing
 1. Settings → **သက်တမ်းနှင့် ငွေပေးချေမှု / Subscription & Billing**။
-2. ဈေးနှုန်း (monthly 30,000 / yearly 300,000) နှင့် KBZPay/WavePay အချက်အလက်၊
-   instructions ပေါ်လား?
-3. Plan တစ်ခုရွေး → sender phone, reference (ဥပမာ `TEST-20261221`), note ထည့် →
-   **ငွေပေးချေမှု အကြောင်းကြားမည်** နှိပ်ပါ။
+2. Admin က သတ်မှတ်ထားတဲ့ plan chips (ဥပမာ 1 month / 3 months / 6 months / 1 year / custom)
+   နှင့် ဈေးနှုန်း၊ KBZPay/WavePay အချက်အလက်၊ instructions ပေါ်လား?
+3. Plan တစ်ခုရွေး → **ငွေလွှဲအကောင့် အမည် (senderName)**၊ sender phone, reference
+   (ဥပမာ `TEST-20261221`), note ထည့် → **ငွေပေးချေမှု အကြောင်းကြားမည်** နှိပ်ပါ။
    - ⚠️ **ဒါဟာ စမ်းသပ်မှုအတွက်သာ ဖြစ်ပါတယ် — ငွေအမှန်လွှဲစရာ မလိုပါ။**
    - Submit ပြီးရင် **pending** status နဲ့ history မှာ ပေါ်ရမည်။
-   - Plan ရွေးချယ်မှုအလိုက် amount `30,000` / `300,000` ပြောင်းလား?
+   - Plan ရွေးချယ်မှုအလိုက် duration/amount ပြောင်းလား? senderName မထည့်ရင် validation error ပြလား?
 4. History မှာ payment ကို အောက်ကို scroll ကြည့်ပါ။
 
 ### 7.2 Admin Panel — `/admin`
@@ -174,9 +174,9 @@
 6. Admin → **Activate** ပြန်လုပ်ပါ → App refresh → read-only banner ပျောက်ပြီး
    booking အသစ် ပြန်လုပ်နိုင်လား?
 
-> **Approve စမ်းချင်ရင်:** Admin approve လုပ်ရင် သင့်အကောင့်ရဲ့ expiry ကို **၃၀ ရက် (monthly)
-> သို့မဟုတ် ၃၆၅ ရက် (yearly)** တိုးပေးမည်။ UI မှာ ပြန်လျှော့လို့ မရပါ — ဒါကြောင့်
-> ငွေအမှန်လွှဲပြီး သက်တမ်းတိုးချင်ချိန် သို့မဟုတ် သီးသန့် test account နဲ့သာ approve စမ်းပါ။
+> **Approve စမ်းချင်ရင်:** Admin approve လုပ်ရင် သင့်အကောင့်ရဲ့ expiry ကို payment ရဲ့ plan duration
+> (၁ လ = ၃၀ ရက်၊ ၁၂ လ = ၃၆၅ ရက်၊ custom N လ = N×၃၀ ရက်) အတိုင်း တိုးပေးမည်။ UI မှာ
+> ပြန်လျှော့လို့ မရပါ — ဒါကြောင့် ငွေအမှန်လွှဲပြီး သက်တမ်းတိုးချင်ချိန် သို့မဟုတ် သီးသန့် test account နဲ့သာ approve စမ်းပါ။
 >
 > **Admin password:** ဘယ်သူ့ကိုမှ မပြောပါနဲ့။ ဖုန်း/ကွန်ပျူတာ မျှဝေသုံးရင် browser ပိတ်ပြီး
 > **Logout** နှိပ်ပါ။
@@ -251,3 +251,34 @@
 | 14 | Admin — suspend → read-only → activate | ☐ | |
 | 15 | Airplane mode booking → reconnect auto sync | ☐ | |
 | 16 | Sign out → login → PIN setup → data restore | ☐ | |
+
+
+---
+
+## 8. Requirements ၄–၇ စမ်းသပ်ရန် (2026-12-23 အသစ်)
+
+### 8.1 Custom expense category (Requirement ၄)
+1. Expense → အသစ် → category dropdown ဘေး **+** button → အမျိုးအစားအမည် (ဥပမာ `ဂိုးဘောလုံး`) ထည့် → Add။
+2. အဲဒီ category ကို ရွေးပြီး expense သိမ်း → list/report တွင် အမည်မှန်ပြလား?
+3. Empty / ၆၀ လုံးကျော် / အမည်တူ ထည့်ရင် validation error ပြလား?
+4. Settings → **Expense categories** → category ကို delete (confirm) → အသစ်ထည့်ရာတွင် မပြဘဲ
+   ရှိပြီးသား expense/report တွင် အမည် ဆက်ပြလား?
+5. Online ရချိန် sync → admin/DB မှာ `expenseCategories` sync ဖြစ်ပြီး အခြား device login ရင် ပေါ်လား?
+
+### 8.2 App theme (Requirement ၅)
+1. Settings → **Appearance** → System / Light / Dark ရွေးပါ။
+2. Dark mode တွင် home/booking/expense/report/billing/settings အားလုံး နောက်ခံမည်း၊ စာသားဖတ်ရလွယ်လား?
+3. App ပိတ်/ဖွင့် (သို့) sign out → login ပြန် → theme ရွေးထားတာ မှတ်ထားလား?
+
+### 8.3 Booking default fee (Requirement ၆)
+1. Booking → အသစ် → ကွင်းကြေး field တွင် **15,000** ကြိုဖြည့်ထားလား?
+2. တခြားဂဏန်းနဲ့ ပြင်ပြီး သိမ်း → သိမ်းတဲ့ price မှန်/မမှန်; edit တွင် မူလ price ပြလား?
+
+### 8.4 Plans + senderName + admin dark mode (Requirements ၅b, ၇)
+1. Admin → Pricing & payment info → 1/3/6/12 months preset နှင့် Custom months ထည့်၊ ဈေးနှုန်းသတ်မှတ် → Save။
+2. Owner app Billing → plan chips အားလုံး ပေါ်လား? Plan ရွေးလျှင် duration/price ပြောင်းလား?
+3. Payment notice တွင် **ငွေလွှဲအကောင့် အမည်** + ဖုန်းနံပါတ် ထည့် → submit → history တွင် ပြလား?
+4. Admin → Payments → ခုနက payment card တွင် **Transfer account name** နှင့် duration ပြလား?
+   Approve → expiry က payment duration အတိုင်း တိုးလား?
+5. Admin login/topbar → **Dark mode / Light mode** toggle → refresh ပြီးလည်း မှတ်ထားလား?
+   Login screen, owners cards, payments, settings form, toast အားလုံး ဖတ်ရလွယ်လား?

@@ -8,6 +8,23 @@
     <link rel="icon" type="image/png" href="/public/logo.png" />
     <link rel="apple-touch-icon" href="/public/logo.png" />
     <link rel="stylesheet" href="/admin-assets/admin.css" />
+    <script>
+      (function () {
+        try {
+          var saved = window.localStorage.getItem('sfl.admin.theme');
+          var theme =
+            saved === 'dark' || saved === 'light'
+              ? saved
+              : window.matchMedia &&
+                  window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (_) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
   </head>
   <body>
     <main id="login-view" class="login-shell">
@@ -18,6 +35,11 @@
             <h1>Soccer Field Ledger</h1>
             <p class="muted">Platform administration</p>
           </div>
+        </div>
+        <div class="theme-row">
+          <button id="login-theme-toggle" class="btn ghost theme-toggle" type="button">
+            Dark mode
+          </button>
         </div>
         <form id="login-form" class="stack">
           <label>
@@ -43,7 +65,12 @@
             <p class="muted small-text">Platform admin</p>
           </div>
         </div>
-        <button id="logout" class="btn ghost" type="button">Sign out</button>
+        <div class="topbar-actions">
+          <button id="app-theme-toggle" class="btn ghost theme-toggle" type="button">
+            Dark mode
+          </button>
+          <button id="logout" class="btn ghost" type="button">Sign out</button>
+        </div>
       </header>
 
       <nav class="tabs" aria-label="Sections">
@@ -112,16 +139,21 @@
           their subscription.
         </p>
         <form id="settings-form" class="form-grid">
-          <fieldset>
-            <legend>Subscription pricing (MMK)</legend>
-            <label>
-              <span>Monthly price</span>
-              <input id="monthlyPrice" type="number" min="0" step="1" required />
-            </label>
-            <label>
-              <span>Yearly price</span>
-              <input id="yearlyPrice" type="number" min="0" step="1" required />
-            </label>
+          <fieldset class="wide">
+            <legend>Subscription plans (MMK)</legend>
+            <p class="muted small-text">
+              Choose preset durations (1 / 3 / 6 / 12 months) or add a custom
+              number of months. Owners pick one of these plans and transfer the
+              matching price. Leave no plans to show "pricing not set".
+            </p>
+            <div class="preset-row">
+              <button class="btn" type="button" data-add-plan="1">1 month</button>
+              <button class="btn" type="button" data-add-plan="3">3 months</button>
+              <button class="btn" type="button" data-add-plan="6">6 months</button>
+              <button class="btn" type="button" data-add-plan="12">1 year</button>
+              <button class="btn" id="add-custom-plan" type="button">Custom months</button>
+            </div>
+            <div id="plans-list" class="plans-list"></div>
           </fieldset>
 
           <fieldset>

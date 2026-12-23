@@ -774,4 +774,79 @@ class AppLocalizationsMy extends AppLocalizations {
   @override
   String get publicLinkUnavailable =>
       'Public အချိန်ဇယား လင့်ရရန် အကောင့်ဝင်ပါ။';
+
+  @override
+  String get categoryNameRequired => 'အမျိုးအစား နာမည် ထည့်ပါ';
+
+  @override
+  String get categoryNameTooLong => 'အမျိုးအစား နာမည် ၆၀ လုံးထက် မကျော်ရ';
+
+  @override
+  String get categoryDuplicate => 'ဒီအမျိုးအစား ရှိပြီးသားပါ';
+
+  @override
+  String get newCategory => 'အမျိုးအစား ထည့်';
+
+  @override
+  String get categoryName => 'အမျိုးအစား နာမည်';
+
+  @override
+  String get categoryAdded => 'အမျိုးအစား ထည့်ပြီးပါပြီ';
+
+  @override
+  String get deleteCategory => 'အမျိုးအစား ဖျက်မည်';
+
+  @override
+  String get deleteCategoryQuestion => 'ဒီအမျိုးအစားကို ဖျက်မလား?';
+
+  @override
+  String get deleteCategoryHint =>
+      'ရှိပြီးသား ထွက်ငွေနဲ့ report တွေမှာ အမျိုးအစားနာမည် ဆက်ပြပါမည်။';
+
+  @override
+  String get categoryDeleted => 'အမျိုးအစား ဖျက်ပြီးပါပြီ';
+
+  @override
+  String get expenseCategories => 'ထွက်ငွေ အမျိုးအစားများ';
+
+  @override
+  String get customCategoryHint =>
+      'ထွက်ငွေအတွက် ကိုယ်ပိုင် အမျိုးအစား ထည့်နိုင်ပါသည်';
+
+  @override
+  String get appearance => 'အသွင်အပြင်';
+
+  @override
+  String get themeSystem => 'စနစ်အတိုင်း';
+
+  @override
+  String get themeLight => 'အလင်း';
+
+  @override
+  String get themeDark => 'အမှောင်';
+
+  @override
+  String planDuration(int count) {
+    return '$count လ';
+  }
+
+  @override
+  String get transferAccountName => 'ငွေလွှဲအကောင့် အမည်';
+
+  @override
+  String get senderName => 'ငွေလွှဲအကောင့် အမည်';
+
+  @override
+  String get paymentAccountName => 'ငွေလွှဲအကောင့် အမည်';
+
+  @override
+  String planCustom(int count) {
+    return '$count လ';
+  }
+
+  @override
+  String get defaultFee => 'မူလ ကွင်းခ';
+
+  @override
+  String get add => 'ထည့်';
 }

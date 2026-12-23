@@ -21,6 +21,32 @@ extension ExpenseRowMapper on ExpenseRow {
   }
 }
 
+extension ExpenseCategoryRowMapper on ExpenseCategoryRow {
+  ExpenseCategory toDomain() {
+    return ExpenseCategory.custom(id: id, name: name);
+  }
+}
+
+extension ExpenseCategoryDomainMapper on ExpenseCategory {
+  ExpenseCategoriesCompanion toCategoryCompanion({
+    DateTime? deletedAt,
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    required String syncStatus,
+    String? lastError,
+  }) {
+    return ExpenseCategoriesCompanion(
+      id: Value(value),
+      name: Value(customName ?? ''),
+      deletedAt: Value(deletedAt),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      syncStatus: Value(syncStatus),
+      lastError: Value(lastError),
+    );
+  }
+}
+
 extension ExpenseDomainMapper on Expense {
   ExpensesCompanion toCompanion() {
     return ExpensesCompanion(
@@ -37,6 +63,22 @@ extension ExpenseDomainMapper on Expense {
     );
   }
 
+  /// Payload for a custom category sync outbox row.
+}
+
+extension ExpenseCategorySyncMapper on ExpenseCategoryRow {
+  Map<String, dynamic> toCategorySyncJson() {
+    return {
+      '_id': id,
+      'name': name,
+      'deletedAt': deletedAt?.toUtc().toIso8601String(),
+      'createdAt': createdAt.toUtc().toIso8601String(),
+      'updatedAt': updatedAt.toUtc().toIso8601String(),
+    };
+  }
+}
+
+extension ExpenseSyncMapper on Expense {
   /// Payload stored in the sync outbox. Mirrors the API shape (`_id`).
   Map<String, dynamic> toSyncJson() {
     return {

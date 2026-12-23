@@ -58,7 +58,8 @@ function summarize(bookings: Booking[], expenses: Expense[]): MoneySummary {
   }
 
   for (const expense of expenses) {
-    expenseByCategory[expense.category] += expense.amount;
+    expenseByCategory[expense.category] =
+      (expenseByCategory[expense.category] ?? 0) + expense.amount;
     totalExpense += expense.amount;
   }
 

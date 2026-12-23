@@ -49,13 +49,13 @@ Admin (browser, `/admin`, admin login):
 | 5 | PIN Unlock | PIN ဝင် / biometric / Forgot PIN |
 | 6 | Home Dashboard | ဒီနေ့ + ဒီလ summary၊ quick actions၊ read-only banner (သက်ဆိုင်ရာရင်) |
 | 7 | Booking Day View | ရက်အလိုက် အချိန်ဇယား |
-| 8 | Booking Form | Booking အသစ် / ပြင် (read-only ဆို disable) |
+| 8 | Booking Form | Booking အသစ် / ပြင် (ကွင်းကြေး default 15,000 prefill; read-only ဆို disable) |
 | 9 | Booking Detail | အချက်အလက် + complete/cancel |
 | 10 | Cancel Dialog | Deposit refund ရွေး |
 | 11 | Expense List | လအလိုက် စရိတ်စာရင်း + soft delete |
-| 12 | Expense Form | စရိတ် အသစ် / ပြင် (read-only ဆို disable) |
+| 12 | Expense Form | စရိတ် အသစ် / ပြင် (custom category ထည့်နိုင်; read-only ဆို disable) |
 | 13 | Report | လစဉ် / နှစ်စဉ် |
-| 14 | Settings | Account/Subscription၊ Public page/phone၊ PIN၊ biometric၊ sync၊ sign out |
+| 14 | Settings | Appearance (System/Light/Dark)၊ Expense categories (custom add/delete)၊ Account/Subscription၊ Public page/phone၊ PIN၊ biometric၊ sync၊ sign out |
 | 15 | Forgot PIN | Recovery code ထည့် (device verify) |
 | 16 | Change PIN | PIN အသစ် သတ်မှတ် |
 | 17 | Billing (`/billing`) | Subscription plan/expiry၊ ဈေးနှုန်း/လွှဲငွေအချက်အလက်၊ payment notice form၊ history |
@@ -237,8 +237,10 @@ Recovery Code ထည့် (device-local verify — server မလို)
 | Item | လုပ်ဆောင်ချက် |
 | ---- | ------------- |
 | Account | Owner name၊ field name၊ phone၊ publicId (copy) |
-| Subscription | Plan (trial/monthly/yearly)၊ status (active/expired/suspended)၊ expiry date; **Billing** tile → `/billing` |
+| Subscription | Plan label (trial / 1 month / N months)၊ status (active/expired/suspended)၊ expiry date; **Billing** tile → `/billing` |
 | ဘာသာစကား | မြန်မာ / English |
+| Appearance | System / Light / Dark SegmentedButton (`themeSelector`); ချက်ချင်း theme ပြောင်း၊ local မှတ်ထား |
+| Expense categories | ကိုယ်ပိုင် category list (delete = soft delete confirm); "အမျိုးအစား ထည့်" dialog (empty/≤၆၀/duplicate validation); read-only ဆို disable |
 | Public page | Owner ဖုန်းနံပါတ် သိမ်း → server sync → public page မှာ ပြ၊ ကိုယ်ပိုင် link `/schedule/:publicId` copy (read-only ဆို save disable) |
 | PIN ပြောင်း | current PIN → new PIN → recovery code အသစ် |
 | Biometric | on/off (device support ရှိမှ) |
@@ -292,15 +294,16 @@ Settings → Subscription & billing (သို့) ReadOnlyBanner → Renew
   ▼
 Billing Screen
   ├── Subscription summary: plan / access / expiry
-  ├── Plans: Monthly (30d) & Yearly (365d) ဈေးနှုန်း
+  ├── Plans: admin သတ်မှတ်ထားသော plan chips (ဥပမာ 1 month, 3 months, 6 months, N months, 1 year) + ဈေးနှုန်း
   ├── Transfer info: KBZPay (name/phone), WavePay (name/phone), Bank (name/account name/account number)
   ├── Instructions
   ▼
-Pricing မသတ်မှတ်သေးရင် (နှစ်ခုလုံး 0) → "ဈေးနှုန်း မသတ်မှတ်သေးပါ" notice + form submit ပိတ် (server က PRICING_NOT_SET)
+Pricing မသတ်မှတ်သေးရင် (plan မရှိ / 0) → "ဈေးနှုန်း မသတ်မှတ်သေးပါ" notice + form မပြ (server က PRICING_NOT_SET)
   ▼
 Payment notice form
-  ├── Plan: monthly / yearly (radio)
+  ├── Plan: configured plan chips (selected plan + duration/price)
   ├── Method: KBZPay / WavePay / Bank
+  ├── Transfer account name / senderName (required, ≤ 100)
   ├── Sender phone (required)
   ├── Reference (optional)
   └── Note (optional)
@@ -314,7 +317,7 @@ Admin reject → history မှာ rejected + reviewNote ပြ
 | အချက် | မှတ်ချက် |
 | ----- | -------- |
 | Amount | Server က platform pricing ကနေ derive — form မှာ amount မထည့် |
-| History | နောက်ဆုံး payment notices ၅၀ (pending/approved/rejected, reviewNote, createdAt) |
+| History | နောက်ဆုံး payment notices ၅၀ (plan duration, amount, senderName, phone, pending/approved/rejected, reviewNote, createdAt) |
 | Expired/suspended | Billing screen ကို ဝင်နိုင်သည် (payment submit ကို ခွင့်ပြု) |
 
 ### 3.14 Read-only Mode (Expired / Suspended)
@@ -349,7 +352,7 @@ Yes → dispose sync/login → local bookings/expenses/outbox/syncState/account 
       → PIN/recovery/biometric reset → token clear → Account Screen
 ```
 
-- Language preference သာ ကျန်သည်။
+- Language preference နှင့် theme preference သာ ကျန်သည်။
 
 ### 3.16 Admin Web Panel (`/admin`, English)
 
@@ -361,20 +364,24 @@ Login (ADMIN_USERNAME / ADMIN_PASSWORD) → token in sessionStorage
 Tabs:
   ├── Owners
   │     search (phone/owner/field/publicId) + status + access filter + paging
-  │     card: owner/field/phone/plan/expiry/access/public link
-  │     actions: Suspend / Activate, Extend +30d (monthly), Extend +365d (yearly)
+  │     card: owner/field/phone/plan duration/expiry/access/public link
+  │     actions: Suspend / Activate, configured plan extend buttons (+1 month / +3 months / …) + Custom months…
   ├── Payments
   │     filter (pending default / all / approved / rejected) + paging
-  │     card: owner, plan, amount, method, sender phone, reference, note, createdAt
-  │     actions: Approve (extends subscription) / Reject — optional reviewNote
+  │     card: owner, plan duration, amount, method, Transfer account name (senderName), sender phone, reference, note, createdAt
+  │     actions: Approve (extends by payment duration) / Reject — optional reviewNote
   └── Pricing & payment info
-        monthlyPrice, yearlyPrice; KBZPay/WavePay/Bank fields; instructions
+        Plan catalog editor: preset buttons 1 / 3 / 6 / 12 months + Custom months; rows duration (months) + price (MMK) + Remove
+        KBZPay/WavePay/Bank fields; instructions
         Save → PUT /admin/platform-settings → app/billing/public platform မှာ ချက်ချင်းထင်ဟပ်
+  ▼
+Topbar / Login: Light mode ⇄ Dark mode toggle (localStorage `sfl.admin.theme`; first load system preference; head script flash-free)
   ▼
 Sign out → POST /admin/logout → token revoke + sessionStorage clear
 ```
 
 - CDN မသုံး — `/admin-assets/admin.css` + `/admin-assets/admin.js` (CSP-safe)။
+- Dark mode က CSS variables (`[data-theme="dark"]`) + `color-scheme` ဖြင့် login, cards, forms, badges, toast အားလုံး လိုက်ပြောင်း; accent button text contrast ကို dark အတွက် သီးသန့် သတ်မှတ်။
 - Reviewed payment ကို ထပ် approve/reject လုပ်ရင် "already reviewed" error ပြ။
 
 ---
@@ -421,5 +428,5 @@ Sign out → POST /admin/logout → token revoke + sessionStorage clear
 - [x] Customer public view = login မလိုတဲ့ web page (`/schedule/:publicId`), view-only; booking create/edit/cancel မရ
 - [x] Account gate (Welcome register/login) before device PIN; PIN/recovery/biometric local only
 - [x] Expired/suspended = read-only + renewal via manual payment notice; admin approves/rejects in web panel
-- [x] Sign out clears local data + device lock; language stays
+- [x] Sign out clears local data + device lock; language + theme stay
 - [x] Admin panel = separate web app at `/admin`, English, sessionStorage token

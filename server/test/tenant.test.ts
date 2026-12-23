@@ -260,7 +260,12 @@ describe('multi-tenant isolation and subscription guards', () => {
     const payment = await request(app)
       .post('/api/v1/account/payments')
       .set('Authorization', `Bearer ${owner.token}`)
-      .send({ plan: 'monthly', method: 'kbzpay', senderPhone: '09123456789' });
+      .send({
+        plan: 'monthly',
+        method: 'kbzpay',
+        senderPhone: '09123456789',
+        senderName: 'U Kyaw',
+      });
     expect(payment.status).toBe(201);
   });
 

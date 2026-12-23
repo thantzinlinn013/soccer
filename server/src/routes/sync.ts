@@ -8,7 +8,15 @@ import {
   type Booking,
   type BookingStatus,
 } from '../models/booking';
-import { EXPENSE_CATEGORIES, ExpenseModel, type Expense } from '../models/expense';
+import {
+  ExpenseModel,
+  isValidExpenseCategory,
+  type Expense,
+} from '../models/expense';
+import {
+  ExpenseCategoryModel,
+  type ExpenseCategory,
+} from '../models/expenseCategory';
 import { autoCompleteExpiredBookings, findConflictingBooking } from '../services/bookings';
 import { addMinutes, isValidDate, isValidTime } from '../utils/time';
 import { parse } from '../utils/validation';
@@ -55,7 +63,9 @@ const expenseDataSchema = z
   .object({
     _id: z.string().uuid().optional(),
     date: dateSchema,
-    category: z.enum(EXPENSE_CATEGORIES),
+    category: z
+      .string()
+      .refine(isValidExpenseCategory, 'Use a valid expense category'),
     amount: z.number().int().positive(),
     note: noteSchema,
     deletedAt: isoDateSchema.nullable().optional(),
@@ -63,9 +73,20 @@ const expenseDataSchema = z
   })
   .strict();
 
+const expenseCategoryDataSchema = z
+  .object({
+    _id: z.string().uuid().optional(),
+    name: z.string().trim().min(1).max(60),
+    deletedAt: isoDateSchema.nullable().optional(),
+    createdAt: isoDateSchema.optional(),
+  })
+  .strict();
+
+type SyncCollection = 'bookings' | 'expenses' | 'expenseCategories';
+
 const changeSchema = z
   .object({
-    collection: z.enum(['bookings', 'expenses']),
+    collection: z.enum(['bookings', 'expenses', 'expenseCategories']),
     op: z.enum(['create', 'update', 'delete']),
     id: z.string().uuid(),
     data: z.record(z.string(), z.unknown()).default({}),
@@ -89,7 +110,7 @@ const pullSchema = z
   .strict();
 
 interface ChangeResult {
-  collection: 'bookings' | 'expenses';
+  collection: SyncCollection;
   id: string;
   ok: boolean;
   status?: 'applied';
@@ -154,10 +175,29 @@ function expenseToData(expense: Expense): Record<string, unknown> {
   };
 }
 
+function expenseCategoryToData(category: ExpenseCategory): Record<string, unknown> {
+  return {
+    _id: category._id,
+    name: category.name,
+    deletedAt: jsonDate(category.deletedAt),
+    createdAt: category.createdAt.toISOString(),
+    updatedAt: category.updatedAt.toISOString(),
+  };
+}
+
+function existingToData(
+  collection: SyncCollection,
+  existing: Booking | Expense | ExpenseCategory,
+): Record<string, unknown> {
+  if (collection === 'bookings') return bookingToData(existing as Booking);
+  if (collection === 'expenses') return expenseToData(existing as Expense);
+  return expenseCategoryToData(existing as ExpenseCategory);
+}
+
 function conflictResult(
-  collection: 'bookings' | 'expenses',
+  collection: SyncCollection,
   id: string,
-  existing: Booking | Expense,
+  existing: Booking | Expense | ExpenseCategory,
 ): ChangeResult {
   return {
     collection,
@@ -166,15 +206,12 @@ function conflictResult(
     code: 'CONFLICT',
     message: 'The server copy is newer',
     serverUpdatedAt: existing.updatedAt.toISOString(),
-    data:
-      collection === 'bookings'
-        ? bookingToData(existing as Booking)
-        : expenseToData(existing as Expense),
+    data: existingToData(collection, existing),
   };
 }
 
 function validationResult(
-  collection: 'bookings' | 'expenses',
+  collection: SyncCollection,
   id: string,
   error: z.ZodError,
 ): ChangeResult {
@@ -188,7 +225,7 @@ function validationResult(
   };
 }
 
-function foreignIdResult(collection: 'bookings' | 'expenses', id: string): ChangeResult {
+function foreignIdResult(collection: SyncCollection, id: string): ChangeResult {
   return {
     collection,
     id,
@@ -347,6 +384,60 @@ async function applyExpenseChange(
   return { collection: 'expenses', id: change.id, ok: true, status: 'applied' };
 }
 
+async function applyExpenseCategoryChange(
+  ownerId: string,
+  change: z.infer<typeof changeSchema>,
+): Promise<ChangeResult> {
+  const parsed = expenseCategoryDataSchema.safeParse(change.data);
+  if (!parsed.success) {
+    return validationResult('expenseCategories', change.id, parsed.error);
+  }
+
+  const data = parsed.data;
+  const incomingUpdatedAt = new Date(change.updatedAt);
+  const existing = await ExpenseCategoryModel.findById(change.id);
+
+  if (existing && existing.ownerId !== ownerId) {
+    return foreignIdResult('expenseCategories', change.id);
+  }
+  if (existing) {
+    if (existing.updatedAt.getTime() > incomingUpdatedAt.getTime()) {
+      return conflictResult('expenseCategories', change.id, existing);
+    }
+    if (existing.updatedAt.getTime() === incomingUpdatedAt.getTime()) {
+      return { collection: 'expenseCategories', id: change.id, ok: true, status: 'applied' };
+    }
+  }
+
+  const deletedAt =
+    change.op === 'delete'
+      ? new Date(data.deletedAt ?? change.updatedAt)
+      : data.deletedAt
+        ? new Date(data.deletedAt)
+        : null;
+
+  const fields = {
+    name: data.name,
+    deletedAt,
+    updatedAt: incomingUpdatedAt,
+  };
+
+  if (existing) {
+    existing.set(fields);
+    await existing.save({ timestamps: false });
+  } else {
+    const created = new ExpenseCategoryModel({
+      _id: change.id,
+      ownerId,
+      ...fields,
+      createdAt: data.createdAt ? new Date(data.createdAt) : incomingUpdatedAt,
+    });
+    await created.save({ timestamps: false });
+  }
+
+  return { collection: 'expenseCategories', id: change.id, ok: true, status: 'applied' };
+}
+
 function isDuplicateSlot(error: unknown): boolean {
   return (
     typeof error === 'object' &&
@@ -384,11 +475,13 @@ syncRouter.post('/push', requireActiveSubscription, async (request, response) =>
       continue;
     }
 
-    results.push(
-      change.collection === 'bookings'
-        ? await applyBookingChange(ownerId, change)
-        : await applyExpenseChange(ownerId, change),
-    );
+    if (change.collection === 'bookings') {
+      results.push(await applyBookingChange(ownerId, change));
+    } else if (change.collection === 'expenses') {
+      results.push(await applyExpenseChange(ownerId, change));
+    } else {
+      results.push(await applyExpenseCategoryChange(ownerId, change));
+    }
   }
 
   response.json({
@@ -409,7 +502,7 @@ syncRouter.get('/pull', async (request, response) => {
   await autoCompleteExpiredBookings(new Date(), ownerId);
 
   const since = query.since ? new Date(query.since) : new Date(0);
-  const [bookings, expenses] = await Promise.all([
+  const [bookings, expenses, categories] = await Promise.all([
     BookingModel.find({ ownerId, updatedAt: { $gt: since } })
       .sort({ updatedAt: 1 })
       .limit(query.limit)
@@ -418,6 +511,10 @@ syncRouter.get('/pull', async (request, response) => {
       .sort({ updatedAt: 1 })
       .limit(query.limit)
       .lean<Expense[]>(),
+    ExpenseCategoryModel.find({ ownerId, updatedAt: { $gt: since } })
+      .sort({ updatedAt: 1 })
+      .limit(query.limit)
+      .lean<ExpenseCategory[]>(),
   ]);
 
   const changes = [
@@ -438,6 +535,17 @@ syncRouter.get('/pull', async (request, response) => {
       id: expense._id,
       data: expenseToData(expense),
       updatedAt: expense.updatedAt.toISOString(),
+    })),
+    ...categories.map((category) => ({
+      collection: 'expenseCategories' as const,
+      op: category.deletedAt
+        ? ('delete' as const)
+        : category.createdAt > since
+          ? ('create' as const)
+          : ('update' as const),
+      id: category._id,
+      data: expenseCategoryToData(category),
+      updatedAt: category.updatedAt.toISOString(),
     })),
   ].sort((left, right) => left.updatedAt.localeCompare(right.updatedAt));
 

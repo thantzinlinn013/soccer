@@ -163,7 +163,12 @@ describe('platform admin', () => {
     const tooEarly = await request(app)
       .post('/api/v1/account/payments')
       .set('Authorization', `Bearer ${owner.token}`)
-      .send({ plan: 'monthly', method: 'kbzpay', senderPhone: '09123456789' });
+      .send({
+        plan: 'monthly',
+        method: 'kbzpay',
+        senderPhone: '09123456789',
+        senderName: 'U Kyaw',
+      });
     expect(tooEarly.status).toBe(409);
     expect(tooEarly.body.error.code).toBe('PRICING_NOT_SET');
 
@@ -179,6 +184,7 @@ describe('platform admin', () => {
         plan: 'monthly',
         method: 'kbzpay',
         senderPhone: '09123456789',
+        senderName: 'U Kyaw',
         reference: 'TXN-001',
         note: 'Paid this morning',
       });
@@ -188,6 +194,8 @@ describe('platform admin', () => {
       plan: 'monthly',
       amount: 30000,
       method: 'kbzpay',
+      senderName: 'U Kyaw',
+      durationMonths: 1,
       status: 'pending',
     });
 
@@ -230,7 +238,12 @@ describe('platform admin', () => {
     const second = await request(app)
       .post('/api/v1/account/payments')
       .set('Authorization', `Bearer ${owner.token}`)
-      .send({ plan: 'yearly', method: 'bank', senderPhone: '09123456789' });
+      .send({
+        plan: 'yearly',
+        method: 'bank',
+        senderPhone: '09123456789',
+        senderName: 'Daw Hla',
+      });
     expect(second.body.payment.amount).toBe(300000);
 
     const rejected = await request(app)
@@ -242,6 +255,91 @@ describe('platform admin', () => {
       status: 'rejected',
       reviewNote: 'Transfer not found',
     });
+  });
+
+  it('configures 1/3/6/12 month and custom plans and extends from them', async () => {
+    const token = await adminToken();
+    const owner = await provisionOwner(app);
+    const before = new Date(owner.owner.planExpiresAt);
+
+    const update = await request(app)
+      .put('/api/v1/admin/platform-settings')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        plans: [
+          { id: '1m', durationMonths: 1, price: 30000 },
+          { id: '3m', durationMonths: 3, price: 80000 },
+          { id: '6m', durationMonths: 6, price: 150000 },
+          { id: '12m', durationMonths: 12, price: 300000 },
+          { id: 'custom-2m', durationMonths: 2, price: 55000 },
+        ],
+      });
+    expect(update.status).toBe(200);
+    expect(update.body.monthlyPrice).toBe(30000);
+    expect(update.body.yearlyPrice).toBe(300000);
+    expect(update.body.plans).toHaveLength(5);
+    expect(update.body.plans).toEqual(
+      expect.arrayContaining([
+        { id: '3m', durationMonths: 3, price: 80000 },
+        { id: 'custom-2m', durationMonths: 2, price: 55000 },
+      ]),
+    );
+
+    const publicInfo = await request(app).get('/api/v1/public/platform');
+    expect(publicInfo.body.plans).toHaveLength(5);
+
+    const missingName = await request(app)
+      .post('/api/v1/account/payments')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({
+        plan: '3m',
+        method: 'kbzpay',
+        senderPhone: '09123456789',
+      });
+    expect(missingName.status).toBe(400);
+
+    const submitted = await request(app)
+      .post('/api/v1/account/payments')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({
+        plan: '3m',
+        method: 'kbzpay',
+        senderPhone: '09123456789',
+        senderName: 'Daw Hla',
+      });
+    expect(submitted.status).toBe(201);
+    expect(submitted.body.payment).toMatchObject({
+      plan: '3m',
+      durationMonths: 3,
+      amount: 80000,
+      senderName: 'Daw Hla',
+    });
+
+    const pending = await request(app)
+      .get('/api/v1/admin/payments')
+      .query({ status: 'pending' })
+      .set('Authorization', `Bearer ${token}`);
+    expect(pending.body.items[0].senderName).toBe('Daw Hla');
+
+    const approved = await request(app)
+      .post(`/api/v1/admin/payments/${submitted.body.payment.id}/approve`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({});
+    expect(approved.status).toBe(200);
+    expect(approved.body.owner.plan).toBe('3m');
+    expect(approved.body.owner.planMonths).toBe(3);
+    const expiry = new Date(approved.body.owner.planExpiresAt).getTime();
+    expect(expiry - before.getTime()).toBe(90 * 24 * 60 * 60 * 1000);
+
+    const manual = await request(app)
+      .post(`/api/v1/admin/owners/${owner.owner.id}/extend`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ durationMonths: 2, plan: 'custom-2m' });
+    expect(manual.status).toBe(200);
+    expect(manual.body.owner.planMonths).toBe(2);
+    expect(new Date(manual.body.owner.planExpiresAt).getTime() - expiry).toBe(
+      60 * 24 * 60 * 60 * 1000,
+    );
   });
 
   it('logs out an admin token', async () => {

@@ -238,6 +238,18 @@ class AuthRepository {
     );
   }
 
+  /// Stores the local app theme (`system` | `light` | `dark`).
+  Future<void> setThemeMode(String themeMode) async {
+    if (themeMode != 'system' && themeMode != 'light' && themeMode != 'dark') {
+      throw ArgumentError.value(themeMode, 'themeMode');
+    }
+
+    final row = await _ensureRow();
+    await _saveRow(
+      row.copyWith(themeMode: themeMode, updatedAt: _clock().toUtc()),
+    );
+  }
+
   /// Stores the signed-in owner profile + subscription state locally.
   Future<void> saveAccountProfile(OwnerProfile profile) async {
     final now = _clock().toUtc();
@@ -251,6 +263,7 @@ class AuthRepository {
             fieldName: Value(profile.fieldName),
             publicId: Value(profile.publicId),
             subscriptionPlan: Value(profile.plan),
+            subscriptionMonths: Value(profile.planMonths),
             subscriptionExpiresAt: Value(profile.planExpiresAt.toUtc()),
             accessMode: Value(profile.access.value),
             updatedAt: Value(now),
@@ -268,6 +281,7 @@ class AuthRepository {
     await _db.transaction(() async {
       await _db.delete(_db.bookings).go();
       await _db.delete(_db.expenses).go();
+      await _db.delete(_db.expenseCategories).go();
       await _db.delete(_db.syncOutbox).go();
       await _db.delete(_db.syncStates).go();
       await (_db.update(_db.settings)
@@ -289,6 +303,7 @@ class AuthRepository {
               fieldName: const Value(null),
               publicId: const Value(null),
               subscriptionPlan: const Value(null),
+              subscriptionMonths: const Value(null),
               subscriptionExpiresAt: const Value(null),
               accessMode: const Value(null),
               updatedAt: Value(now),
@@ -411,6 +426,7 @@ class AuthRepository {
       recoveryConfigured: row.recoveryCodeHash != null,
       biometricEnabled: row.biometricEnabled,
       language: row.language,
+      themeMode: row.themeMode,
       ownerPhone: row.ownerPhone,
       failedAttempts: row.failedAttempts,
       lockUntil: row.lockUntil,
@@ -419,6 +435,7 @@ class AuthRepository {
       fieldName: row.fieldName,
       publicId: row.publicId,
       subscriptionPlan: row.subscriptionPlan,
+      subscriptionMonths: row.subscriptionMonths,
       subscriptionExpiresAt: row.subscriptionExpiresAt,
       accessMode: row.accessMode,
     );
@@ -442,6 +459,7 @@ class AuthRepository {
       currency: 'MMK',
       slotMinutes: 60,
       language: 'my',
+      themeMode: 'system',
       schemaVersion: 1,
       updatedAt: now,
     );

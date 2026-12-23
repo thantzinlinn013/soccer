@@ -310,5 +310,42 @@
   "subscriptionExpiredBanner": "သက်တမ်း ကုန်သွားပါပြီ။ ဒေတာ အသစ်ထည့်/ပြင်ရန် သက်တမ်းတိုးပါ။",
   "accountSuspendedBanner": "အကောင့်ကို ပိတ်ထားပါသည်။ Support ကို ဆက်သွယ်ပါ။",
   "syncRestricted": "သက်တမ်း မသက်ဝင်ပါ — ဖတ်ရုံသာ",
-  "publicLinkUnavailable": "Public အချိန်ဇယား လင့်ရရန် အကောင့်ဝင်ပါ။"
+  "publicLinkUnavailable": "Public အချိန်ဇယား လင့်ရရန် အကောင့်ဝင်ပါ။",
+  "categoryNameRequired": "အမျိုးအစား နာမည် ထည့်ပါ",
+  "categoryNameTooLong": "အမျိုးအစား နာမည် ၆၀ လုံးထက် မကျော်ရ",
+  "categoryDuplicate": "ဒီအမျိုးအစား ရှိပြီးသားပါ",
+  "newCategory": "အမျိုးအစား ထည့်",
+  "categoryName": "အမျိုးအစား နာမည်",
+  "categoryAdded": "အမျိုးအစား ထည့်ပြီးပါပြီ",
+  "deleteCategory": "အမျိုးအစား ဖျက်မည်",
+  "deleteCategoryQuestion": "ဒီအမျိုးအစားကို ဖျက်မလား?",
+  "deleteCategoryHint": "ရှိပြီးသား ထွက်ငွေနဲ့ report တွေမှာ အမျိုးအစားနာမည် ဆက်ပြပါမည်။",
+  "categoryDeleted": "အမျိုးအစား ဖျက်ပြီးပါပြီ",
+  "expenseCategories": "ထွက်ငွေ အမျိုးအစားများ",
+  "customCategoryHint": "ထွက်ငွေအတွက် ကိုယ်ပိုင် အမျိုးအစား ထည့်နိုင်ပါသည်",
+  "appearance": "အသွင်အပြင်",
+  "themeSystem": "စနစ်အတိုင်း",
+  "themeLight": "အလင်း",
+  "themeDark": "အမှောင်",
+  "planDuration": "{count} လ",
+  "@planDuration": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "transferAccountName": "ငွေလွှဲအကောင့် အမည်",
+  "senderName": "ငွေလွှဲအကောင့် အမည်",
+  "paymentAccountName": "ငွေလွှဲအကောင့် အမည်",
+  "planCustom": "{count} လ",
+  "@planCustom": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "defaultFee": "မူလ ကွင်းခ",
+  "add": "ထည့်"
 }

@@ -141,7 +141,7 @@ npm run db:backup
    KBZPay / WavePay အကောင့်အမည်နှင့် ဖုန်း, bank အချက်အလက်, instructions။
 4. **Save** နှိပ်ပါ။
 5. App → Billing → refresh → ဈေးနှုန်း/အချက်အလက် အသစ်ပေါ်လား စစ်ပါ။
-6. ⚠️ **monthlyPrice နှင့် yearlyPrice နှစ်ခုလုံး 0 ဖြစ်နေရင်** owner app က
+6. ⚠️ **Subscription plans မသတ်မှတ်ရသေးရင် / ဈေးနှုန်း 0 ဖြစ်နေရင်** owner app က
    `PRICING_NOT_SET` ပြပြီး payment submit ပိတ်ထားမည် — ဈေးနှုန်း ထည့်ထားကြောင်း သေချာပါ။
 
 ---

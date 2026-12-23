@@ -118,9 +118,9 @@
 
 | အချက် | ဆုံးဖြတ်ချက် |
 | ------ | ------------ |
-| Local DB | SQLite (schema v5) |
+| Local DB | SQLite (schema v6) |
 | Encryption | **မသုံး** |
-| သိမ်း | bookings, expenses, sync outbox/state, settings (language, ownerPhone, account profile/subscription cache, accessMode), PIN/recovery hashes, lockout fields, biometric flag |
+| သိမ်း | bookings, expenses, custom expense categories, sync outbox/state, settings (language, themeMode, ownerPhone, account profile/subscription cache, accessMode), PIN/recovery hashes, lockout fields, biometric flag |
 | ကာကွယ်မှု | Device lock (PIN/pattern/biometric) + app PIN + secure storage (token/PIN hashes) |
 | Sign out | local data + credentials ဖျက် |
 

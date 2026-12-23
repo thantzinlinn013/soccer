@@ -10,6 +10,7 @@ import 'package:soccer/core/security/pin.dart';
 import 'package:soccer/core/security/token_store.dart';
 import 'package:soccer/data/local/app_database.dart';
 import 'package:soccer/data/repositories/auth_repository.dart';
+import 'package:soccer/data/repositories/expense_repository.dart';
 import 'package:soccer/domain/models/app_settings.dart';
 import 'package:soccer/features/auth/account_screen.dart';
 import 'package:soccer/features/auth/auth_gate.dart';
@@ -204,6 +205,9 @@ void main() {
     expect(find.text(_my.changePin), findsOneWidget);
     expect(find.text(_my.biometricUnavailable), findsOneWidget);
     expect(find.byKey(const Key('signOutButton')), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
   });
 
   testWidgets('settings saves the owner phone', (tester) async {
@@ -225,5 +229,47 @@ void main() {
     await tester.pump();
 
     expect((await repository.getSettings()).ownerPhone, '09 987 654 321');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
+  testWidgets('settings switches app theme and adds a custom category', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 3000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await repository.setupPin('123456');
+
+    await tester.pumpWidget(wrap(const SettingsScreen()));
+    await tester.pump();
+
+    expect(find.text(_my.appearance), findsOneWidget);
+    expect(find.text(_my.expenseCategories), findsOneWidget);
+    expect(find.byKey(const Key('themeSelector')), findsOneWidget);
+
+    await tester.tap(find.text(_my.themeDark));
+    await tester.pump();
+    expect((await repository.getSettings()).themeMode, 'dark');
+
+    await tester.tap(find.byKey(const Key('addCategoryTile')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('settingsCategoryNameField')),
+      'ဂိုးဘောလုံး',
+    );
+    await tester.tap(find.byKey(const Key('settingsConfirmAddCategory')));
+    await tester.pumpAndSettle();
+
+    final categories = await ExpenseRepository(database).getCategories();
+    expect(
+      categories.any((category) => category.customName == 'ဂိုးဘောလုံး'),
+      isTrue,
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
   });
 }

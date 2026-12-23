@@ -6,6 +6,7 @@ class AppSettings {
     required this.biometricEnabled,
     required this.language,
     required this.failedAttempts,
+    this.themeMode = 'system',
     this.ownerPhone,
     this.lockUntil,
     this.accountPhone,
@@ -13,6 +14,7 @@ class AppSettings {
     this.fieldName,
     this.publicId,
     this.subscriptionPlan,
+    this.subscriptionMonths,
     this.subscriptionExpiresAt,
     this.accessMode,
   });
@@ -24,6 +26,7 @@ class AppSettings {
       biometricEnabled: false,
       language: 'my',
       failedAttempts: 0,
+      themeMode: 'system',
     );
   }
 
@@ -33,6 +36,9 @@ class AppSettings {
 
   /// `my` | `en`.
   final String language;
+
+  /// `system` | `light` | `dark`.
+  final String themeMode;
 
   /// Owner contact number shown on the public schedule page.
   final String? ownerPhone;
@@ -47,8 +53,11 @@ class AppSettings {
   /// Per-owner slug used by the public schedule URL.
   final String? publicId;
 
-  /// `trial` | `monthly` | `yearly`.
+  /// `trial` | legacy `monthly` / `yearly` | configured plan id.
   final String? subscriptionPlan;
+
+  /// Duration of the current paid plan in months (0/null for trial).
+  final int? subscriptionMonths;
   final DateTime? subscriptionExpiresAt;
 
   /// `active` | `expired` | `suspended`.
@@ -75,6 +84,7 @@ class AppSettings {
     bool? recoveryConfigured,
     bool? biometricEnabled,
     String? language,
+    String? themeMode,
     Object? ownerPhone = _unset,
     int? failedAttempts,
     Object? lockUntil = _unset,
@@ -83,6 +93,7 @@ class AppSettings {
     Object? fieldName = _unset,
     Object? publicId = _unset,
     Object? subscriptionPlan = _unset,
+    Object? subscriptionMonths = _unset,
     Object? subscriptionExpiresAt = _unset,
     Object? accessMode = _unset,
   }) {
@@ -91,6 +102,7 @@ class AppSettings {
       recoveryConfigured: recoveryConfigured ?? this.recoveryConfigured,
       biometricEnabled: biometricEnabled ?? this.biometricEnabled,
       language: language ?? this.language,
+      themeMode: themeMode ?? this.themeMode,
       ownerPhone: identical(ownerPhone, _unset)
           ? this.ownerPhone
           : ownerPhone as String?,
@@ -113,6 +125,9 @@ class AppSettings {
       subscriptionPlan: identical(subscriptionPlan, _unset)
           ? this.subscriptionPlan
           : subscriptionPlan as String?,
+      subscriptionMonths: identical(subscriptionMonths, _unset)
+          ? this.subscriptionMonths
+          : subscriptionMonths as int?,
       subscriptionExpiresAt: identical(subscriptionExpiresAt, _unset)
           ? this.subscriptionExpiresAt
           : subscriptionExpiresAt as DateTime?,

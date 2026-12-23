@@ -1,8 +1,30 @@
+/// One plan duration + price configured by the platform admin.
+class PlatformPlan {
+  const PlatformPlan({
+    required this.id,
+    required this.durationMonths,
+    required this.price,
+  });
+
+  factory PlatformPlan.fromJson(Map<String, dynamic> json) {
+    return PlatformPlan(
+      id: json['id'] as String? ?? '',
+      durationMonths: (json['durationMonths'] as num?)?.toInt() ?? 1,
+      price: (json['price'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  final String id;
+  final int durationMonths;
+  final int price;
+}
+
 /// Subscription pricing and manual transfer details shown to owners.
 class PlatformInfo {
   const PlatformInfo({
     required this.monthlyPrice,
     required this.yearlyPrice,
+    this.plans = const [],
     required this.kbzpayName,
     required this.kbzpayPhone,
     required this.wavepayName,
@@ -14,9 +36,32 @@ class PlatformInfo {
   });
 
   factory PlatformInfo.fromJson(Map<String, dynamic> json) {
+    final monthlyPrice = (json['monthlyPrice'] as num?)?.toInt() ?? 0;
+    final yearlyPrice = (json['yearlyPrice'] as num?)?.toInt() ?? 0;
+    var plans = (json['plans'] as List<dynamic>? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(PlatformPlan.fromJson)
+        .where((plan) => plan.price > 0 && plan.durationMonths > 0)
+        .toList()
+      ..sort((left, right) => left.durationMonths.compareTo(right.durationMonths));
+    if (plans.isEmpty) {
+      // Backward compatibility with older servers exposing only two prices.
+      if (monthlyPrice > 0) {
+        plans = [
+          PlatformPlan(id: 'monthly', durationMonths: 1, price: monthlyPrice),
+        ];
+      }
+      if (yearlyPrice > 0) {
+        plans = [
+          ...plans,
+          PlatformPlan(id: 'yearly', durationMonths: 12, price: yearlyPrice),
+        ];
+      }
+    }
     return PlatformInfo(
-      monthlyPrice: (json['monthlyPrice'] as num?)?.toInt() ?? 0,
-      yearlyPrice: (json['yearlyPrice'] as num?)?.toInt() ?? 0,
+      monthlyPrice: monthlyPrice,
+      yearlyPrice: yearlyPrice,
+      plans: plans,
       kbzpayName: json['kbzpayName'] as String? ?? '',
       kbzpayPhone: json['kbzpayPhone'] as String? ?? '',
       wavepayName: json['wavepayName'] as String? ?? '',
@@ -30,6 +75,7 @@ class PlatformInfo {
 
   final int monthlyPrice;
   final int yearlyPrice;
+  final List<PlatformPlan> plans;
   final String kbzpayName;
   final String kbzpayPhone;
   final String wavepayName;
@@ -39,9 +85,39 @@ class PlatformInfo {
   final String bankAccountNumber;
   final String instructions;
 
-  bool get pricingConfigured => monthlyPrice > 0 || yearlyPrice > 0;
+  /// Configured plans, falling back to the two legacy prices when a caller
+  /// constructed [PlatformInfo] without explicit [plans].
+  List<PlatformPlan> get effectivePlans {
+    if (plans.isNotEmpty) return plans;
+    final fallback = <PlatformPlan>[];
+    if (monthlyPrice > 0) {
+      fallback.add(
+        PlatformPlan(id: 'monthly', durationMonths: 1, price: monthlyPrice),
+      );
+    }
+    if (yearlyPrice > 0) {
+      fallback.add(
+        PlatformPlan(id: 'yearly', durationMonths: 12, price: yearlyPrice),
+      );
+    }
+    return fallback;
+  }
 
-  int priceFor(String plan) => plan == 'yearly' ? yearlyPrice : monthlyPrice;
+  bool get pricingConfigured => effectivePlans.isNotEmpty;
+
+  int priceFor(String plan) {
+    for (final item in effectivePlans) {
+      if (item.id == plan) return item.price;
+    }
+    return plan == 'yearly' ? yearlyPrice : monthlyPrice;
+  }
+
+  int? monthsFor(String plan) {
+    for (final item in effectivePlans) {
+      if (item.id == plan) return item.durationMonths;
+    }
+    return plan == 'yearly' ? 12 : plan == 'monthly' ? 1 : null;
+  }
 }
 
 class PaymentRecord {
@@ -49,9 +125,11 @@ class PaymentRecord {
     required this.id,
     required this.ownerId,
     required this.plan,
+    this.durationMonths = 0,
     required this.amount,
     required this.method,
     required this.senderPhone,
+    this.senderName = '',
     this.reference,
     this.note,
     required this.status,
@@ -65,9 +143,11 @@ class PaymentRecord {
       id: json['id'] as String? ?? '',
       ownerId: json['ownerId'] as String? ?? '',
       plan: json['plan'] as String? ?? 'monthly',
+      durationMonths: (json['durationMonths'] as num?)?.toInt() ?? 0,
       amount: (json['amount'] as num?)?.toInt() ?? 0,
       method: json['method'] as String? ?? 'kbzpay',
       senderPhone: json['senderPhone'] as String? ?? '',
+      senderName: json['senderName'] as String? ?? '',
       reference: json['reference'] as String?,
       note: json['note'] as String?,
       status: json['status'] as String? ?? 'pending',
@@ -83,13 +163,15 @@ class PaymentRecord {
   final String id;
   final String ownerId;
 
-  /// `monthly` | `yearly`.
+  /// `monthly` | `yearly` | configured plan id.
   final String plan;
+  final int durationMonths;
   final int amount;
 
   /// `kbzpay` | `wavepay` | `bank`.
   final String method;
   final String senderPhone;
+  final String senderName;
   final String? reference;
   final String? note;
 

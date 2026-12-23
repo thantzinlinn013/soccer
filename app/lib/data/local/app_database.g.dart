@@ -1614,6 +1614,471 @@ class ExpensesCompanion extends UpdateCompanion<ExpenseRow> {
   }
 }
 
+class $ExpenseCategoriesTable extends ExpenseCategories
+    with TableInfo<$ExpenseCategoriesTable, ExpenseCategoryRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ExpenseCategoriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _syncStatusMeta = const VerificationMeta(
+    'syncStatus',
+  );
+  @override
+  late final GeneratedColumn<String> syncStatus = GeneratedColumn<String>(
+    'sync_status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('pending'),
+  );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
+    'lastError',
+  );
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    deletedAt,
+    createdAt,
+    updatedAt,
+    syncStatus,
+    lastError,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'expense_categories';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ExpenseCategoryRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    if (data.containsKey('sync_status')) {
+      context.handle(
+        _syncStatusMeta,
+        syncStatus.isAcceptableOrUnknown(data['sync_status']!, _syncStatusMeta),
+      );
+    }
+    if (data.containsKey('last_error')) {
+      context.handle(
+        _lastErrorMeta,
+        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ExpenseCategoryRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ExpenseCategoryRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      syncStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_status'],
+      )!,
+      lastError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error'],
+      ),
+    );
+  }
+
+  @override
+  $ExpenseCategoriesTable createAlias(String alias) {
+    return $ExpenseCategoriesTable(attachedDatabase, alias);
+  }
+}
+
+class ExpenseCategoryRow extends DataClass
+    implements Insertable<ExpenseCategoryRow> {
+  final String id;
+  final String name;
+  final DateTime? deletedAt;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final String syncStatus;
+  final String? lastError;
+  const ExpenseCategoryRow({
+    required this.id,
+    required this.name,
+    this.deletedAt,
+    required this.createdAt,
+    required this.updatedAt,
+    required this.syncStatus,
+    this.lastError,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    map['sync_status'] = Variable<String>(syncStatus);
+    if (!nullToAbsent || lastError != null) {
+      map['last_error'] = Variable<String>(lastError);
+    }
+    return map;
+  }
+
+  ExpenseCategoriesCompanion toCompanion(bool nullToAbsent) {
+    return ExpenseCategoriesCompanion(
+      id: Value(id),
+      name: Value(name),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+      syncStatus: Value(syncStatus),
+      lastError: lastError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastError),
+    );
+  }
+
+  factory ExpenseCategoryRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ExpenseCategoryRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      syncStatus: serializer.fromJson<String>(json['syncStatus']),
+      lastError: serializer.fromJson<String?>(json['lastError']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'syncStatus': serializer.toJson<String>(syncStatus),
+      'lastError': serializer.toJson<String?>(lastError),
+    };
+  }
+
+  ExpenseCategoryRow copyWith({
+    String? id,
+    String? name,
+    Value<DateTime?> deletedAt = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+    String? syncStatus,
+    Value<String?> lastError = const Value.absent(),
+  }) => ExpenseCategoryRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    syncStatus: syncStatus ?? this.syncStatus,
+    lastError: lastError.present ? lastError.value : this.lastError,
+  );
+  ExpenseCategoryRow copyWithCompanion(ExpenseCategoriesCompanion data) {
+    return ExpenseCategoryRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      syncStatus: data.syncStatus.present
+          ? data.syncStatus.value
+          : this.syncStatus,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExpenseCategoryRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('lastError: $lastError')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    deletedAt,
+    createdAt,
+    updatedAt,
+    syncStatus,
+    lastError,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ExpenseCategoryRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.deletedAt == this.deletedAt &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt &&
+          other.syncStatus == this.syncStatus &&
+          other.lastError == this.lastError);
+}
+
+class ExpenseCategoriesCompanion extends UpdateCompanion<ExpenseCategoryRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<DateTime?> deletedAt;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<String> syncStatus;
+  final Value<String?> lastError;
+  final Value<int> rowid;
+  const ExpenseCategoriesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.syncStatus = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ExpenseCategoriesCompanion.insert({
+    required String id,
+    required String name,
+    this.deletedAt = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.syncStatus = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<ExpenseCategoryRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<DateTime>? deletedAt,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<String>? syncStatus,
+    Expression<String>? lastError,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (syncStatus != null) 'sync_status': syncStatus,
+      if (lastError != null) 'last_error': lastError,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ExpenseCategoriesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<DateTime?>? deletedAt,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<String>? syncStatus,
+    Value<String?>? lastError,
+    Value<int>? rowid,
+  }) {
+    return ExpenseCategoriesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      deletedAt: deletedAt ?? this.deletedAt,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      syncStatus: syncStatus ?? this.syncStatus,
+      lastError: lastError ?? this.lastError,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (syncStatus.present) {
+      map['sync_status'] = Variable<String>(syncStatus.value);
+    }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ExpenseCategoriesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('lastError: $lastError, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $SettingsTable extends Settings
     with TableInfo<$SettingsTable, AppSetting> {
   @override
@@ -1781,6 +2246,18 @@ class $SettingsTable extends Settings
     requiredDuringInsert: false,
     defaultValue: const Constant('my'),
   );
+  static const VerificationMeta _themeModeMeta = const VerificationMeta(
+    'themeMode',
+  );
+  @override
+  late final GeneratedColumn<String> themeMode = GeneratedColumn<String>(
+    'theme_mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('system'),
+  );
   static const VerificationMeta _ownerPhoneMeta = const VerificationMeta(
     'ownerPhone',
   );
@@ -1847,6 +2324,16 @@ class $SettingsTable extends Settings
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _subscriptionMonthsMeta =
+      const VerificationMeta('subscriptionMonths');
+  @override
+  late final GeneratedColumn<int> subscriptionMonths = GeneratedColumn<int>(
+    'subscription_months',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _subscriptionExpiresAtMeta =
       const VerificationMeta('subscriptionExpiresAt');
   @override
@@ -1908,12 +2395,14 @@ class $SettingsTable extends Settings
     slotMinutes,
     defaultPrice,
     language,
+    themeMode,
     ownerPhone,
     accountPhone,
     ownerName,
     fieldName,
     publicId,
     subscriptionPlan,
+    subscriptionMonths,
     subscriptionExpiresAt,
     accessMode,
     schemaVersion,
@@ -2036,6 +2525,12 @@ class $SettingsTable extends Settings
         language.isAcceptableOrUnknown(data['language']!, _languageMeta),
       );
     }
+    if (data.containsKey('theme_mode')) {
+      context.handle(
+        _themeModeMeta,
+        themeMode.isAcceptableOrUnknown(data['theme_mode']!, _themeModeMeta),
+      );
+    }
     if (data.containsKey('owner_phone')) {
       context.handle(
         _ownerPhoneMeta,
@@ -2075,6 +2570,15 @@ class $SettingsTable extends Settings
         subscriptionPlan.isAcceptableOrUnknown(
           data['subscription_plan']!,
           _subscriptionPlanMeta,
+        ),
+      );
+    }
+    if (data.containsKey('subscription_months')) {
+      context.handle(
+        _subscriptionMonthsMeta,
+        subscriptionMonths.isAcceptableOrUnknown(
+          data['subscription_months']!,
+          _subscriptionMonthsMeta,
         ),
       );
     }
@@ -2175,6 +2679,10 @@ class $SettingsTable extends Settings
         DriftSqlType.string,
         data['${effectivePrefix}language'],
       )!,
+      themeMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}theme_mode'],
+      )!,
       ownerPhone: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}owner_phone'],
@@ -2198,6 +2706,10 @@ class $SettingsTable extends Settings
       subscriptionPlan: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}subscription_plan'],
+      ),
+      subscriptionMonths: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}subscription_months'],
       ),
       subscriptionExpiresAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
@@ -2239,12 +2751,14 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
   final int slotMinutes;
   final int? defaultPrice;
   final String language;
+  final String themeMode;
   final String? ownerPhone;
   final String? accountPhone;
   final String? ownerName;
   final String? fieldName;
   final String? publicId;
   final String? subscriptionPlan;
+  final int? subscriptionMonths;
   final DateTime? subscriptionExpiresAt;
   final String? accessMode;
   final int schemaVersion;
@@ -2264,12 +2778,14 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     required this.slotMinutes,
     this.defaultPrice,
     required this.language,
+    required this.themeMode,
     this.ownerPhone,
     this.accountPhone,
     this.ownerName,
     this.fieldName,
     this.publicId,
     this.subscriptionPlan,
+    this.subscriptionMonths,
     this.subscriptionExpiresAt,
     this.accessMode,
     required this.schemaVersion,
@@ -2310,6 +2826,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       map['default_price'] = Variable<int>(defaultPrice);
     }
     map['language'] = Variable<String>(language);
+    map['theme_mode'] = Variable<String>(themeMode);
     if (!nullToAbsent || ownerPhone != null) {
       map['owner_phone'] = Variable<String>(ownerPhone);
     }
@@ -2327,6 +2844,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     }
     if (!nullToAbsent || subscriptionPlan != null) {
       map['subscription_plan'] = Variable<String>(subscriptionPlan);
+    }
+    if (!nullToAbsent || subscriptionMonths != null) {
+      map['subscription_months'] = Variable<int>(subscriptionMonths);
     }
     if (!nullToAbsent || subscriptionExpiresAt != null) {
       map['subscription_expires_at'] = Variable<DateTime>(
@@ -2373,6 +2893,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           ? const Value.absent()
           : Value(defaultPrice),
       language: Value(language),
+      themeMode: Value(themeMode),
       ownerPhone: ownerPhone == null && nullToAbsent
           ? const Value.absent()
           : Value(ownerPhone),
@@ -2391,6 +2912,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       subscriptionPlan: subscriptionPlan == null && nullToAbsent
           ? const Value.absent()
           : Value(subscriptionPlan),
+      subscriptionMonths: subscriptionMonths == null && nullToAbsent
+          ? const Value.absent()
+          : Value(subscriptionMonths),
       subscriptionExpiresAt: subscriptionExpiresAt == null && nullToAbsent
           ? const Value.absent()
           : Value(subscriptionExpiresAt),
@@ -2424,12 +2948,14 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       slotMinutes: serializer.fromJson<int>(json['slotMinutes']),
       defaultPrice: serializer.fromJson<int?>(json['defaultPrice']),
       language: serializer.fromJson<String>(json['language']),
+      themeMode: serializer.fromJson<String>(json['themeMode']),
       ownerPhone: serializer.fromJson<String?>(json['ownerPhone']),
       accountPhone: serializer.fromJson<String?>(json['accountPhone']),
       ownerName: serializer.fromJson<String?>(json['ownerName']),
       fieldName: serializer.fromJson<String?>(json['fieldName']),
       publicId: serializer.fromJson<String?>(json['publicId']),
       subscriptionPlan: serializer.fromJson<String?>(json['subscriptionPlan']),
+      subscriptionMonths: serializer.fromJson<int?>(json['subscriptionMonths']),
       subscriptionExpiresAt: serializer.fromJson<DateTime?>(
         json['subscriptionExpiresAt'],
       ),
@@ -2458,12 +2984,14 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       'slotMinutes': serializer.toJson<int>(slotMinutes),
       'defaultPrice': serializer.toJson<int?>(defaultPrice),
       'language': serializer.toJson<String>(language),
+      'themeMode': serializer.toJson<String>(themeMode),
       'ownerPhone': serializer.toJson<String?>(ownerPhone),
       'accountPhone': serializer.toJson<String?>(accountPhone),
       'ownerName': serializer.toJson<String?>(ownerName),
       'fieldName': serializer.toJson<String?>(fieldName),
       'publicId': serializer.toJson<String?>(publicId),
       'subscriptionPlan': serializer.toJson<String?>(subscriptionPlan),
+      'subscriptionMonths': serializer.toJson<int?>(subscriptionMonths),
       'subscriptionExpiresAt': serializer.toJson<DateTime?>(
         subscriptionExpiresAt,
       ),
@@ -2488,12 +3016,14 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     int? slotMinutes,
     Value<int?> defaultPrice = const Value.absent(),
     String? language,
+    String? themeMode,
     Value<String?> ownerPhone = const Value.absent(),
     Value<String?> accountPhone = const Value.absent(),
     Value<String?> ownerName = const Value.absent(),
     Value<String?> fieldName = const Value.absent(),
     Value<String?> publicId = const Value.absent(),
     Value<String?> subscriptionPlan = const Value.absent(),
+    Value<int?> subscriptionMonths = const Value.absent(),
     Value<DateTime?> subscriptionExpiresAt = const Value.absent(),
     Value<String?> accessMode = const Value.absent(),
     int? schemaVersion,
@@ -2519,6 +3049,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     slotMinutes: slotMinutes ?? this.slotMinutes,
     defaultPrice: defaultPrice.present ? defaultPrice.value : this.defaultPrice,
     language: language ?? this.language,
+    themeMode: themeMode ?? this.themeMode,
     ownerPhone: ownerPhone.present ? ownerPhone.value : this.ownerPhone,
     accountPhone: accountPhone.present ? accountPhone.value : this.accountPhone,
     ownerName: ownerName.present ? ownerName.value : this.ownerName,
@@ -2527,6 +3058,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     subscriptionPlan: subscriptionPlan.present
         ? subscriptionPlan.value
         : this.subscriptionPlan,
+    subscriptionMonths: subscriptionMonths.present
+        ? subscriptionMonths.value
+        : this.subscriptionMonths,
     subscriptionExpiresAt: subscriptionExpiresAt.present
         ? subscriptionExpiresAt.value
         : this.subscriptionExpiresAt,
@@ -2566,6 +3100,7 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           ? data.defaultPrice.value
           : this.defaultPrice,
       language: data.language.present ? data.language.value : this.language,
+      themeMode: data.themeMode.present ? data.themeMode.value : this.themeMode,
       ownerPhone: data.ownerPhone.present
           ? data.ownerPhone.value
           : this.ownerPhone,
@@ -2578,6 +3113,9 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       subscriptionPlan: data.subscriptionPlan.present
           ? data.subscriptionPlan.value
           : this.subscriptionPlan,
+      subscriptionMonths: data.subscriptionMonths.present
+          ? data.subscriptionMonths.value
+          : this.subscriptionMonths,
       subscriptionExpiresAt: data.subscriptionExpiresAt.present
           ? data.subscriptionExpiresAt.value
           : this.subscriptionExpiresAt,
@@ -2608,12 +3146,14 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           ..write('slotMinutes: $slotMinutes, ')
           ..write('defaultPrice: $defaultPrice, ')
           ..write('language: $language, ')
+          ..write('themeMode: $themeMode, ')
           ..write('ownerPhone: $ownerPhone, ')
           ..write('accountPhone: $accountPhone, ')
           ..write('ownerName: $ownerName, ')
           ..write('fieldName: $fieldName, ')
           ..write('publicId: $publicId, ')
           ..write('subscriptionPlan: $subscriptionPlan, ')
+          ..write('subscriptionMonths: $subscriptionMonths, ')
           ..write('subscriptionExpiresAt: $subscriptionExpiresAt, ')
           ..write('accessMode: $accessMode, ')
           ..write('schemaVersion: $schemaVersion, ')
@@ -2638,12 +3178,14 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     slotMinutes,
     defaultPrice,
     language,
+    themeMode,
     ownerPhone,
     accountPhone,
     ownerName,
     fieldName,
     publicId,
     subscriptionPlan,
+    subscriptionMonths,
     subscriptionExpiresAt,
     accessMode,
     schemaVersion,
@@ -2667,12 +3209,14 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           other.slotMinutes == this.slotMinutes &&
           other.defaultPrice == this.defaultPrice &&
           other.language == this.language &&
+          other.themeMode == this.themeMode &&
           other.ownerPhone == this.ownerPhone &&
           other.accountPhone == this.accountPhone &&
           other.ownerName == this.ownerName &&
           other.fieldName == this.fieldName &&
           other.publicId == this.publicId &&
           other.subscriptionPlan == this.subscriptionPlan &&
+          other.subscriptionMonths == this.subscriptionMonths &&
           other.subscriptionExpiresAt == this.subscriptionExpiresAt &&
           other.accessMode == this.accessMode &&
           other.schemaVersion == this.schemaVersion &&
@@ -2694,12 +3238,14 @@ class SettingsCompanion extends UpdateCompanion<AppSetting> {
   final Value<int> slotMinutes;
   final Value<int?> defaultPrice;
   final Value<String> language;
+  final Value<String> themeMode;
   final Value<String?> ownerPhone;
   final Value<String?> accountPhone;
   final Value<String?> ownerName;
   final Value<String?> fieldName;
   final Value<String?> publicId;
   final Value<String?> subscriptionPlan;
+  final Value<int?> subscriptionMonths;
   final Value<DateTime?> subscriptionExpiresAt;
   final Value<String?> accessMode;
   final Value<int> schemaVersion;
@@ -2720,12 +3266,14 @@ class SettingsCompanion extends UpdateCompanion<AppSetting> {
     this.slotMinutes = const Value.absent(),
     this.defaultPrice = const Value.absent(),
     this.language = const Value.absent(),
+    this.themeMode = const Value.absent(),
     this.ownerPhone = const Value.absent(),
     this.accountPhone = const Value.absent(),
     this.ownerName = const Value.absent(),
     this.fieldName = const Value.absent(),
     this.publicId = const Value.absent(),
     this.subscriptionPlan = const Value.absent(),
+    this.subscriptionMonths = const Value.absent(),
     this.subscriptionExpiresAt = const Value.absent(),
     this.accessMode = const Value.absent(),
     this.schemaVersion = const Value.absent(),
@@ -2747,12 +3295,14 @@ class SettingsCompanion extends UpdateCompanion<AppSetting> {
     this.slotMinutes = const Value.absent(),
     this.defaultPrice = const Value.absent(),
     this.language = const Value.absent(),
+    this.themeMode = const Value.absent(),
     this.ownerPhone = const Value.absent(),
     this.accountPhone = const Value.absent(),
     this.ownerName = const Value.absent(),
     this.fieldName = const Value.absent(),
     this.publicId = const Value.absent(),
     this.subscriptionPlan = const Value.absent(),
+    this.subscriptionMonths = const Value.absent(),
     this.subscriptionExpiresAt = const Value.absent(),
     this.accessMode = const Value.absent(),
     this.schemaVersion = const Value.absent(),
@@ -2774,12 +3324,14 @@ class SettingsCompanion extends UpdateCompanion<AppSetting> {
     Expression<int>? slotMinutes,
     Expression<int>? defaultPrice,
     Expression<String>? language,
+    Expression<String>? themeMode,
     Expression<String>? ownerPhone,
     Expression<String>? accountPhone,
     Expression<String>? ownerName,
     Expression<String>? fieldName,
     Expression<String>? publicId,
     Expression<String>? subscriptionPlan,
+    Expression<int>? subscriptionMonths,
     Expression<DateTime>? subscriptionExpiresAt,
     Expression<String>? accessMode,
     Expression<int>? schemaVersion,
@@ -2802,12 +3354,14 @@ class SettingsCompanion extends UpdateCompanion<AppSetting> {
       if (slotMinutes != null) 'slot_minutes': slotMinutes,
       if (defaultPrice != null) 'default_price': defaultPrice,
       if (language != null) 'language': language,
+      if (themeMode != null) 'theme_mode': themeMode,
       if (ownerPhone != null) 'owner_phone': ownerPhone,
       if (accountPhone != null) 'account_phone': accountPhone,
       if (ownerName != null) 'owner_name': ownerName,
       if (fieldName != null) 'field_name': fieldName,
       if (publicId != null) 'public_id': publicId,
       if (subscriptionPlan != null) 'subscription_plan': subscriptionPlan,
+      if (subscriptionMonths != null) 'subscription_months': subscriptionMonths,
       if (subscriptionExpiresAt != null)
         'subscription_expires_at': subscriptionExpiresAt,
       if (accessMode != null) 'access_mode': accessMode,
@@ -2832,12 +3386,14 @@ class SettingsCompanion extends UpdateCompanion<AppSetting> {
     Value<int>? slotMinutes,
     Value<int?>? defaultPrice,
     Value<String>? language,
+    Value<String>? themeMode,
     Value<String?>? ownerPhone,
     Value<String?>? accountPhone,
     Value<String?>? ownerName,
     Value<String?>? fieldName,
     Value<String?>? publicId,
     Value<String?>? subscriptionPlan,
+    Value<int?>? subscriptionMonths,
     Value<DateTime?>? subscriptionExpiresAt,
     Value<String?>? accessMode,
     Value<int>? schemaVersion,
@@ -2860,12 +3416,14 @@ class SettingsCompanion extends UpdateCompanion<AppSetting> {
       slotMinutes: slotMinutes ?? this.slotMinutes,
       defaultPrice: defaultPrice ?? this.defaultPrice,
       language: language ?? this.language,
+      themeMode: themeMode ?? this.themeMode,
       ownerPhone: ownerPhone ?? this.ownerPhone,
       accountPhone: accountPhone ?? this.accountPhone,
       ownerName: ownerName ?? this.ownerName,
       fieldName: fieldName ?? this.fieldName,
       publicId: publicId ?? this.publicId,
       subscriptionPlan: subscriptionPlan ?? this.subscriptionPlan,
+      subscriptionMonths: subscriptionMonths ?? this.subscriptionMonths,
       subscriptionExpiresAt:
           subscriptionExpiresAt ?? this.subscriptionExpiresAt,
       accessMode: accessMode ?? this.accessMode,
@@ -2922,6 +3480,9 @@ class SettingsCompanion extends UpdateCompanion<AppSetting> {
     if (language.present) {
       map['language'] = Variable<String>(language.value);
     }
+    if (themeMode.present) {
+      map['theme_mode'] = Variable<String>(themeMode.value);
+    }
     if (ownerPhone.present) {
       map['owner_phone'] = Variable<String>(ownerPhone.value);
     }
@@ -2939,6 +3500,9 @@ class SettingsCompanion extends UpdateCompanion<AppSetting> {
     }
     if (subscriptionPlan.present) {
       map['subscription_plan'] = Variable<String>(subscriptionPlan.value);
+    }
+    if (subscriptionMonths.present) {
+      map['subscription_months'] = Variable<int>(subscriptionMonths.value);
     }
     if (subscriptionExpiresAt.present) {
       map['subscription_expires_at'] = Variable<DateTime>(
@@ -2977,12 +3541,14 @@ class SettingsCompanion extends UpdateCompanion<AppSetting> {
           ..write('slotMinutes: $slotMinutes, ')
           ..write('defaultPrice: $defaultPrice, ')
           ..write('language: $language, ')
+          ..write('themeMode: $themeMode, ')
           ..write('ownerPhone: $ownerPhone, ')
           ..write('accountPhone: $accountPhone, ')
           ..write('ownerName: $ownerName, ')
           ..write('fieldName: $fieldName, ')
           ..write('publicId: $publicId, ')
           ..write('subscriptionPlan: $subscriptionPlan, ')
+          ..write('subscriptionMonths: $subscriptionMonths, ')
           ..write('subscriptionExpiresAt: $subscriptionExpiresAt, ')
           ..write('accessMode: $accessMode, ')
           ..write('schemaVersion: $schemaVersion, ')
@@ -3869,6 +4435,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $BookingsTable bookings = $BookingsTable(this);
   late final $ExpensesTable expenses = $ExpensesTable(this);
+  late final $ExpenseCategoriesTable expenseCategories =
+      $ExpenseCategoriesTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
   late final $SyncStatesTable syncStates = $SyncStatesTable(this);
   late final $SyncOutboxTable syncOutbox = $SyncOutboxTable(this);
@@ -3879,6 +4447,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     bookings,
     expenses,
+    expenseCategories,
     settings,
     syncStates,
     syncOutbox,
@@ -4647,6 +5216,270 @@ typedef $$ExpensesTableProcessedTableManager =
       ExpenseRow,
       PrefetchHooks Function()
     >;
+typedef $$ExpenseCategoriesTableCreateCompanionBuilder =
+    ExpenseCategoriesCompanion Function({
+      required String id,
+      required String name,
+      Value<DateTime?> deletedAt,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<String> syncStatus,
+      Value<String?> lastError,
+      Value<int> rowid,
+    });
+typedef $$ExpenseCategoriesTableUpdateCompanionBuilder =
+    ExpenseCategoriesCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<DateTime?> deletedAt,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<String> syncStatus,
+      Value<String?> lastError,
+      Value<int> rowid,
+    });
+
+class $$ExpenseCategoriesTableFilterComposer
+    extends Composer<_$AppDatabase, $ExpenseCategoriesTable> {
+  $$ExpenseCategoriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ExpenseCategoriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ExpenseCategoriesTable> {
+  $$ExpenseCategoriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ExpenseCategoriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ExpenseCategoriesTable> {
+  $$ExpenseCategoriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => column);
+}
+
+class $$ExpenseCategoriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ExpenseCategoriesTable,
+          ExpenseCategoryRow,
+          $$ExpenseCategoriesTableFilterComposer,
+          $$ExpenseCategoriesTableOrderingComposer,
+          $$ExpenseCategoriesTableAnnotationComposer,
+          $$ExpenseCategoriesTableCreateCompanionBuilder,
+          $$ExpenseCategoriesTableUpdateCompanionBuilder,
+          (
+            ExpenseCategoryRow,
+            BaseReferences<
+              _$AppDatabase,
+              $ExpenseCategoriesTable,
+              ExpenseCategoryRow
+            >,
+          ),
+          ExpenseCategoryRow,
+          PrefetchHooks Function()
+        > {
+  $$ExpenseCategoriesTableTableManager(
+    _$AppDatabase db,
+    $ExpenseCategoriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ExpenseCategoriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ExpenseCategoriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ExpenseCategoriesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<String> syncStatus = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ExpenseCategoriesCompanion(
+                id: id,
+                name: name,
+                deletedAt: deletedAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                syncStatus: syncStatus,
+                lastError: lastError,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<DateTime?> deletedAt = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<String> syncStatus = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ExpenseCategoriesCompanion.insert(
+                id: id,
+                name: name,
+                deletedAt: deletedAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                syncStatus: syncStatus,
+                lastError: lastError,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ExpenseCategoriesTable, ExpenseCategoryRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ExpenseCategoriesTable,
+                    ExpenseCategoryRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ExpenseCategoriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ExpenseCategoriesTable,
+      ExpenseCategoryRow,
+      $$ExpenseCategoriesTableFilterComposer,
+      $$ExpenseCategoriesTableOrderingComposer,
+      $$ExpenseCategoriesTableAnnotationComposer,
+      $$ExpenseCategoriesTableCreateCompanionBuilder,
+      $$ExpenseCategoriesTableUpdateCompanionBuilder,
+      (
+        ExpenseCategoryRow,
+        BaseReferences<
+          _$AppDatabase,
+          $ExpenseCategoriesTable,
+          ExpenseCategoryRow
+        >,
+      ),
+      ExpenseCategoryRow,
+      PrefetchHooks Function()
+    >;
 typedef $$SettingsTableCreateCompanionBuilder = SettingsCompanion Function({
   Value<String> id,
   Value<String?> pinHash,
@@ -4662,12 +5495,14 @@ typedef $$SettingsTableCreateCompanionBuilder = SettingsCompanion Function({
   Value<int> slotMinutes,
   Value<int?> defaultPrice,
   Value<String> language,
+  Value<String> themeMode,
   Value<String?> ownerPhone,
   Value<String?> accountPhone,
   Value<String?> ownerName,
   Value<String?> fieldName,
   Value<String?> publicId,
   Value<String?> subscriptionPlan,
+  Value<int?> subscriptionMonths,
   Value<DateTime?> subscriptionExpiresAt,
   Value<String?> accessMode,
   Value<int> schemaVersion,
@@ -4689,12 +5524,14 @@ typedef $$SettingsTableUpdateCompanionBuilder = SettingsCompanion Function({
   Value<int> slotMinutes,
   Value<int?> defaultPrice,
   Value<String> language,
+  Value<String> themeMode,
   Value<String?> ownerPhone,
   Value<String?> accountPhone,
   Value<String?> ownerName,
   Value<String?> fieldName,
   Value<String?> publicId,
   Value<String?> subscriptionPlan,
+  Value<int?> subscriptionMonths,
   Value<DateTime?> subscriptionExpiresAt,
   Value<String?> accessMode,
   Value<int> schemaVersion,
@@ -4781,6 +5618,11 @@ class $$SettingsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get themeMode => $composableBuilder(
+    column: $table.themeMode,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get ownerPhone => $composableBuilder(
     column: $table.ownerPhone,
     builder: (column) => ColumnFilters(column),
@@ -4808,6 +5650,11 @@ class $$SettingsTableFilterComposer
 
   ColumnFilters<String> get subscriptionPlan => $composableBuilder(
     column: $table.subscriptionPlan,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get subscriptionMonths => $composableBuilder(
+    column: $table.subscriptionMonths,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4911,6 +5758,11 @@ class $$SettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get themeMode => $composableBuilder(
+    column: $table.themeMode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get ownerPhone => $composableBuilder(
     column: $table.ownerPhone,
     builder: (column) => ColumnOrderings(column),
@@ -4938,6 +5790,11 @@ class $$SettingsTableOrderingComposer
 
   ColumnOrderings<String> get subscriptionPlan => $composableBuilder(
     column: $table.subscriptionPlan,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get subscriptionMonths => $composableBuilder(
+    column: $table.subscriptionMonths,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -5029,6 +5886,9 @@ class $$SettingsTableAnnotationComposer
   GeneratedColumn<String> get language =>
       $composableBuilder(column: $table.language, builder: (column) => column);
 
+  GeneratedColumn<String> get themeMode =>
+      $composableBuilder(column: $table.themeMode, builder: (column) => column);
+
   GeneratedColumn<String> get ownerPhone => $composableBuilder(
     column: $table.ownerPhone,
     builder: (column) => column,
@@ -5050,6 +5910,11 @@ class $$SettingsTableAnnotationComposer
 
   GeneratedColumn<String> get subscriptionPlan => $composableBuilder(
     column: $table.subscriptionPlan,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get subscriptionMonths => $composableBuilder(
+    column: $table.subscriptionMonths,
     builder: (column) => column,
   );
 
@@ -5117,12 +5982,14 @@ class $$SettingsTableTableManager
                 Value<int> slotMinutes = const Value.absent(),
                 Value<int?> defaultPrice = const Value.absent(),
                 Value<String> language = const Value.absent(),
+                Value<String> themeMode = const Value.absent(),
                 Value<String?> ownerPhone = const Value.absent(),
                 Value<String?> accountPhone = const Value.absent(),
                 Value<String?> ownerName = const Value.absent(),
                 Value<String?> fieldName = const Value.absent(),
                 Value<String?> publicId = const Value.absent(),
                 Value<String?> subscriptionPlan = const Value.absent(),
+                Value<int?> subscriptionMonths = const Value.absent(),
                 Value<DateTime?> subscriptionExpiresAt = const Value.absent(),
                 Value<String?> accessMode = const Value.absent(),
                 Value<int> schemaVersion = const Value.absent(),
@@ -5143,12 +6010,14 @@ class $$SettingsTableTableManager
                 slotMinutes: slotMinutes,
                 defaultPrice: defaultPrice,
                 language: language,
+                themeMode: themeMode,
                 ownerPhone: ownerPhone,
                 accountPhone: accountPhone,
                 ownerName: ownerName,
                 fieldName: fieldName,
                 publicId: publicId,
                 subscriptionPlan: subscriptionPlan,
+                subscriptionMonths: subscriptionMonths,
                 subscriptionExpiresAt: subscriptionExpiresAt,
                 accessMode: accessMode,
                 schemaVersion: schemaVersion,
@@ -5171,12 +6040,14 @@ class $$SettingsTableTableManager
                 Value<int> slotMinutes = const Value.absent(),
                 Value<int?> defaultPrice = const Value.absent(),
                 Value<String> language = const Value.absent(),
+                Value<String> themeMode = const Value.absent(),
                 Value<String?> ownerPhone = const Value.absent(),
                 Value<String?> accountPhone = const Value.absent(),
                 Value<String?> ownerName = const Value.absent(),
                 Value<String?> fieldName = const Value.absent(),
                 Value<String?> publicId = const Value.absent(),
                 Value<String?> subscriptionPlan = const Value.absent(),
+                Value<int?> subscriptionMonths = const Value.absent(),
                 Value<DateTime?> subscriptionExpiresAt = const Value.absent(),
                 Value<String?> accessMode = const Value.absent(),
                 Value<int> schemaVersion = const Value.absent(),
@@ -5197,12 +6068,14 @@ class $$SettingsTableTableManager
                 slotMinutes: slotMinutes,
                 defaultPrice: defaultPrice,
                 language: language,
+                themeMode: themeMode,
                 ownerPhone: ownerPhone,
                 accountPhone: accountPhone,
                 ownerName: ownerName,
                 fieldName: fieldName,
                 publicId: publicId,
                 subscriptionPlan: subscriptionPlan,
+                subscriptionMonths: subscriptionMonths,
                 subscriptionExpiresAt: subscriptionExpiresAt,
                 accessMode: accessMode,
                 schemaVersion: schemaVersion,
@@ -5717,6 +6590,8 @@ class $AppDatabaseManager {
       $$BookingsTableTableManager(_db, _db.bookings);
   $$ExpensesTableTableManager get expenses =>
       $$ExpensesTableTableManager(_db, _db.expenses);
+  $$ExpenseCategoriesTableTableManager get expenseCategories =>
+      $$ExpenseCategoriesTableTableManager(_db, _db.expenseCategories);
   $$SettingsTableTableManager get settings =>
       $$SettingsTableTableManager(_db, _db.settings);
   $$SyncStatesTableTableManager get syncStates =>

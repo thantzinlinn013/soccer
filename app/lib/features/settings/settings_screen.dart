@@ -9,11 +9,16 @@ import '../../core/config/app_config.dart';
 import '../../core/l10n/error_messages.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/l10n/model_labels.dart';
 import '../../data/repositories/auth_repository.dart';
+import '../../data/repositories/expense_repository.dart';
 import '../../domain/models/app_settings.dart';
+import '../../domain/models/expense_category.dart';
 import '../../providers.dart';
 import '../auth/auth_controller.dart';
 import '../auth/widgets/language_selector.dart';
+import '../expenses/widgets/category_icon.dart';
+import '../expenses/widgets/category_name_dialog.dart';
 import '../auth/widgets/pin_field.dart';
 import '../sync/widgets/read_only_banner.dart';
 import '../sync/widgets/sync_status.dart';
@@ -146,6 +151,59 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
+  Future<void> _addCategory() async {
+    final l10n = context.l10n;
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => const CategoryNameDialog(
+        fieldKey: Key('settingsCategoryNameField'),
+        confirmKey: Key('settingsConfirmAddCategory'),
+      ),
+    );
+    if (name == null || !mounted) return;
+
+    try {
+      await ref
+          .read(expenseRepositoryProvider)
+          .createCustomCategory(name);
+      _showMessage(l10n.categoryAdded);
+    } on ExpenseValidationException catch (error) {
+      _showMessage(localizedErrorOf(l10n, error.errors.values.first));
+    } catch (_) {
+      _showMessage(l10n.genericError);
+    }
+  }
+
+  Future<void> _deleteCategory(ExpenseCategory category) async {
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.deleteCategoryQuestion),
+        content: Text(l10n.deleteCategoryHint),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.close),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.deleteCategory),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await ref
+          .read(expenseRepositoryProvider)
+          .softDeleteCustomCategory(category.value);
+      _showMessage(l10n.categoryDeleted);
+    } catch (_) {
+      _showMessage(l10n.genericError);
+    }
+  }
+
   Future<void> _signOut() async {
     final l10n = context.l10n;
     final confirmed = await showDialog<bool>(
@@ -170,13 +228,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     await ref.read(authControllerProvider.notifier).signOut();
   }
 
-  String _planLabel(AppLocalizations l10n, String? plan) {
-    return switch (plan) {
-      'monthly' => l10n.planMonthly,
-      'yearly' => l10n.planYearly,
-      'trial' => l10n.planTrial,
-      _ => plan ?? '—',
-    };
+  String _planLabel(AppLocalizations l10n, String? plan, {int? months}) {
+    if (plan == null) return '—';
+    if (plan == 'monthly') return l10n.planMonthly;
+    if (plan == 'yearly') return l10n.planYearly;
+    if (plan == 'trial') return l10n.planTrial;
+    final match = RegExp(r'(\d+)m$').firstMatch(plan);
+    final resolved = months ?? (match == null ? null : int.tryParse(match.group(1)!));
+    if (resolved != null && resolved > 0) return l10n.planDuration(resolved);
+    return plan;
   }
 
   String _accessLabel(AppLocalizations l10n, AppSettings? settings) {
@@ -193,6 +253,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final l10n = context.l10n;
     final auth = ref.watch(authControllerProvider);
     final settings = ref.watch(settingsProvider).value;
+    final themeMode = settings?.themeMode ?? 'system';
+    final customCategories =
+        (ref.watch(expenseCategoriesProvider).value ?? const [])
+            .where((category) => !category.isDefault)
+            .toList();
 
     if (!_phoneInitialized && settings != null) {
       if (_phoneController.text.isEmpty) {
@@ -215,6 +280,72 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ),
           Divider(color: scheme.outlineVariant),
+          _SectionHeader(title: l10n.appearance),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: SegmentedButton<String>(
+                key: const Key('themeSelector'),
+                segments: [
+                  ButtonSegment(
+                    value: 'system',
+                    label: Text(l10n.themeSystem),
+                    icon: const Icon(Icons.brightness_auto),
+                  ),
+                  ButtonSegment(
+                    value: 'light',
+                    label: Text(l10n.themeLight),
+                    icon: const Icon(Icons.light_mode),
+                  ),
+                  ButtonSegment(
+                    value: 'dark',
+                    label: Text(l10n.themeDark),
+                    icon: const Icon(Icons.dark_mode),
+                  ),
+                ],
+                selected: {themeMode},
+                showSelectedIcon: false,
+                onSelectionChanged: (selection) {
+                  final next = selection.first;
+                  if (next == themeMode) return;
+                  ref
+                      .read(authControllerProvider.notifier)
+                      .setThemeMode(next);
+                },
+              ),
+            ),
+          ),
+          Divider(color: scheme.outlineVariant),
+          _SectionHeader(title: l10n.expenseCategories),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+            child: Text(
+              l10n.customCategoryHint,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          for (final category in customCategories)
+            ListTile(
+              leading: Icon(category.icon),
+              title: Text(category.label(context)),
+              trailing: IconButton(
+                tooltip: l10n.deleteCategory,
+                onPressed: (settings?.isReadOnly ?? false)
+                    ? null
+                    : () => _deleteCategory(category),
+                icon: const Icon(Icons.delete_outline),
+              ),
+            ),
+          ListTile(
+            key: const Key('addCategoryTile'),
+            leading: const Icon(Icons.add_circle_outline),
+            title: Text(l10n.newCategory),
+            onTap: (settings?.isReadOnly ?? false) ? null : _addCategory,
+          ),
+          Divider(color: scheme.outlineVariant),
           _SectionHeader(title: l10n.account),
           if (settings != null) ...[
             ListTile(
@@ -233,7 +364,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ListTile(
               leading: const Icon(Icons.workspace_premium_outlined),
               title: Text(
-                '${_planLabel(l10n, settings.subscriptionPlan)} · ${_accessLabel(l10n, settings)}',
+                '${_planLabel(l10n, settings.subscriptionPlan, months: settings.subscriptionMonths)} · ${_accessLabel(l10n, settings)}',
               ),
               subtitle: settings.subscriptionExpiresAt == null
                   ? null
