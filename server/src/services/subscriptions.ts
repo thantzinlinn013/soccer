@@ -26,20 +26,25 @@ export function extendOwnerPlanMonths(
 }
 
 /**
- * Admin correction: set the total granted months (1-120) and adjust the expiry
- * by the month difference. Active plans shift from their current expiry; an
- * expired plan that is increased starts a fresh period from now.
+ * Admin correction: set the total granted months (1-120) and optionally set
+ * an exact expiry. Without `expiresAt`, active plans shift from their current
+ * expiry by the month difference and an expired plan that is increased starts
+ * a fresh period from now. With `expiresAt`, the expiry is overwritten so an
+ * over-extended expiry can be corrected directly.
  */
 export function setOwnerPlanMonths(
   owner: OwnerDocument,
   months: number,
   now = new Date(),
+  expiresAt?: Date,
 ): void {
   const previous = effectivePlanMonths(owner);
   const current = owner.planExpiresAt.getTime();
   const deltaMonths = months - previous;
 
-  if (current > now.getTime()) {
+  if (expiresAt) {
+    owner.planExpiresAt = expiresAt;
+  } else if (current > now.getTime()) {
     owner.planExpiresAt = new Date(
       current + deltaMonths * MONTHLY_DAYS * DAY_MS,
     );
@@ -49,7 +54,11 @@ export function setOwnerPlanMonths(
     );
   }
 
-  if (!owner.plan || owner.plan === 'trial') {
+  if (
+    !owner.plan ||
+    owner.plan === 'trial' ||
+    /^custom-\d+m$/.test(owner.plan)
+  ) {
     owner.plan = `custom-${months}m`;
   }
   owner.planMonths = months;

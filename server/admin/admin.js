@@ -13,6 +13,7 @@
     plansLoaded: false,
     owners: { page: 1, limit: 20, total: 0, items: [] },
     payments: { page: 1, limit: 20, total: 0, items: [] },
+    editingOwnerId: null,
   };
 
   var nodes = {
@@ -50,6 +51,15 @@
     plansList: document.getElementById('plans-list'),
     addCustomPlan: document.getElementById('add-custom-plan'),
     addPlanButtons: document.querySelectorAll('[data-add-plan]'),
+    editMonthsModal: document.getElementById('edit-months-modal'),
+    editMonthsOwner: document.getElementById('edit-months-owner'),
+    editMonthsForm: document.getElementById('edit-months-form'),
+    editMonthsInput: document.getElementById('edit-months-input'),
+    editExpiryInput: document.getElementById('edit-expiry-input'),
+    editMonthsFromToday: document.getElementById('edit-months-from-today'),
+    editMonthsError: document.getElementById('edit-months-error'),
+    editMonthsCancel: document.getElementById('edit-months-cancel'),
+    editMonthsSave: document.getElementById('edit-months-save'),
   };
 
   function loadToken() {
@@ -122,6 +132,29 @@
   function money(value) {
     var number = Number(value || 0);
     return number.toLocaleString('en-US') + ' MMK';
+  }
+
+  function toDateTimeLocal(value) {
+    var date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    function pad(number) {
+      return String(number).padStart(2, '0');
+    }
+    return (
+      date.getFullYear() +
+      '-' +
+      pad(date.getMonth() + 1) +
+      '-' +
+      pad(date.getDate()) +
+      'T' +
+      pad(date.getHours()) +
+      ':' +
+      pad(date.getMinutes())
+    );
+  }
+
+  function monthsToDays(months) {
+    return months === 12 ? 365 : months * 30;
   }
 
   function formatDate(value) {
@@ -262,19 +295,20 @@
       escapeHtml(publicPath) +
       '</p>' +
       '</div>' +
-      '<div>' +
+      '<div class="owner-badges">' +
       accessBadge(owner.access) +
-      ' <span class="badge ' +
+      '<span class="badge ' +
       (owner.plan === 'trial' ? 'trial' : 'neutral') +
       '" data-role="plan-months" data-plan-months="' +
       escapeHtml(owner.planMonths || 0) +
-      '">' +
+      '" title="Total plan months">' +
       escapeHtml(
         owner.plan === 'trial'
           ? 'trial'
           : planText(owner.plan, owner.planMonths)
       ) +
       '</span>' +
+      '<button class="btn small" data-action="edit-months" type="button">Edit</button>' +
       '</div>' +
       '</div>' +
       '<div class="meta-grid">' +
@@ -307,7 +341,6 @@
           '<button class="btn" data-action="extend-custom" type="button">Custom months…</button>'
         : '<button class="btn" data-action="extend-monthly" type="button">Extend 30 days</button>' +
           '<button class="btn" data-action="extend-yearly" type="button">Extend 365 days</button>') +
-      '<button class="btn" data-action="edit-months" type="button">Edit months…</button>' +
       '</div>' +
       '</article>'
     );
@@ -348,10 +381,99 @@
     }
   }
 
+  function updateOwnerCard(owner) {
+    if (!owner || !owner.id) return;
+    for (var i = 0; i < state.owners.items.length; i += 1) {
+      if (state.owners.items[i].id === owner.id) {
+        state.owners.items[i] = owner;
+        break;
+      }
+    }
+    if (!nodes.ownersList) return;
+    var current = nodes.ownersList.querySelector(
+      '[data-owner-id="' + owner.id + '"]'
+    );
+    if (current) {
+      current.outerHTML = ownerCard(owner);
+    }
+  }
+
+  function openEditMonths(ownerId) {
+    var owner = null;
+    for (var i = 0; i < state.owners.items.length; i += 1) {
+      if (state.owners.items[i].id === ownerId) {
+        owner = state.owners.items[i];
+        break;
+      }
+    }
+    if (!owner || !nodes.editMonthsModal) return;
+    state.editingOwnerId = ownerId;
+    var months = Number(owner.planMonths || 0);
+    if (!months || months < 1) months = 1;
+    nodes.editMonthsOwner.textContent =
+      (owner.ownerName || '') + ' · ' + (owner.phone || '');
+    nodes.editMonthsInput.value = String(months);
+    nodes.editExpiryInput.value = toDateTimeLocal(owner.planExpiresAt);
+    nodes.editMonthsError.hidden = true;
+    nodes.editMonthsError.textContent = '';
+    nodes.editMonthsModal.hidden = false;
+    nodes.editMonthsInput.focus();
+  }
+
+  function closeEditMonths() {
+    if (!nodes.editMonthsModal) return;
+    nodes.editMonthsModal.hidden = true;
+    state.editingOwnerId = null;
+  }
+
+  function showEditMonthsError(message) {
+    nodes.editMonthsError.textContent = message;
+    nodes.editMonthsError.hidden = false;
+  }
+
+  async function saveEditMonths(event) {
+    event.preventDefault();
+    if (!state.editingOwnerId) return;
+    nodes.editMonthsError.hidden = true;
+    var months = parseInt(nodes.editMonthsInput.value, 10);
+    if (!months || months < 1 || months > 120) {
+      showEditMonthsError('Enter a number of months between 1 and 120.');
+      return;
+    }
+    var expiryDate = new Date(nodes.editExpiryInput.value);
+    if (Number.isNaN(expiryDate.getTime())) {
+      showEditMonthsError('Enter a valid expiry date and time.');
+      return;
+    }
+    nodes.editMonthsSave.disabled = true;
+    try {
+      var result = await api(
+        'POST',
+        '/owners/' + encodeURIComponent(state.editingOwnerId) + '/plan-months',
+        { months: months, planExpiresAt: expiryDate.toISOString() }
+      );
+      closeEditMonths();
+      toast('Plan updated (' + planDurationText(months) + ')');
+      if (result && result.owner) updateOwnerCard(result.owner);
+      await loadOwners();
+    } catch (error) {
+      if (error.message !== 'Unauthorized') {
+        showEditMonthsError(error.message);
+      }
+    } finally {
+      nodes.editMonthsSave.disabled = false;
+    }
+  }
+
   async function ownerAction(id, action, card, button) {
+    if (action === 'edit-months') {
+      openEditMonths(id);
+      return;
+    }
     var buttons = card.querySelectorAll('button');
     for (var i = 0; i < buttons.length; i += 1) buttons[i].disabled = true;
     try {
+      var result = null;
       if (action === 'suspend') {
         await api('PATCH', '/owners/' + encodeURIComponent(id), {
           status: 'suspended',
@@ -364,13 +486,13 @@
         toast('Account activated');
       } else if (action === 'extend-monthly' || action === 'extend-yearly') {
         var plan = action === 'extend-monthly' ? 'monthly' : 'yearly';
-        await api('POST', '/owners/' + encodeURIComponent(id) + '/extend', {
+        result = await api('POST', '/owners/' + encodeURIComponent(id) + '/extend', {
           plan: plan,
         });
         toast('Subscription extended (' + planText(plan, plan === 'yearly' ? 12 : 1) + ')');
       } else if (action === 'extend-plan') {
         var selectedPlan = button ? button.getAttribute('data-plan') : '';
-        await api('POST', '/owners/' + encodeURIComponent(id) + '/extend', {
+        result = await api('POST', '/owners/' + encodeURIComponent(id) + '/extend', {
           plan: selectedPlan,
         });
         toast('Subscription extended');
@@ -386,36 +508,13 @@
           for (var m = 0; m < buttons.length; m += 1) buttons[m].disabled = false;
           return;
         }
-        await api('POST', '/owners/' + encodeURIComponent(id) + '/extend', {
+        result = await api('POST', '/owners/' + encodeURIComponent(id) + '/extend', {
           durationMonths: months,
           plan: 'custom-' + months + 'm',
         });
         toast('Subscription extended (' + planDurationText(months) + ')');
-      } else if (action === 'edit-months') {
-        var monthsBadge = card.querySelector('[data-role="plan-months"]');
-        var current = monthsBadge
-          ? parseInt(monthsBadge.getAttribute('data-plan-months'), 10)
-          : 1;
-        if (!current || current < 1) current = 1;
-        var revised = window.prompt(
-          'Set total plan months (1-120). Expiry adjusts by the month difference.',
-          String(current)
-        );
-        if (revised === null) {
-          for (var e = 0; e < buttons.length; e += 1) buttons[e].disabled = false;
-          return;
-        }
-        var newMonths = parseInt(revised, 10);
-        if (!newMonths || newMonths < 1 || newMonths > 120) {
-          window.alert('Enter a number of months between 1 and 120.');
-          for (var f = 0; f < buttons.length; f += 1) buttons[f].disabled = false;
-          return;
-        }
-        await api('POST', '/owners/' + encodeURIComponent(id) + '/plan-months', {
-          months: newMonths,
-        });
-        toast('Plan months updated (' + planDurationText(newMonths) + ')');
       }
+      if (result && result.owner) updateOwnerCard(result.owner);
       await loadOwners();
     } catch (error) {
       if (error.message !== 'Unauthorized') {
@@ -844,6 +943,39 @@
   });
 
   nodes.settingsForm.addEventListener('submit', savePlatformSettings);
+
+  if (nodes.editMonthsForm) {
+    nodes.editMonthsForm.addEventListener('submit', saveEditMonths);
+  }
+  if (nodes.editMonthsCancel) {
+    nodes.editMonthsCancel.addEventListener('click', closeEditMonths);
+  }
+  if (nodes.editMonthsFromToday) {
+    nodes.editMonthsFromToday.addEventListener('click', function () {
+      var months = parseInt(nodes.editMonthsInput.value, 10);
+      if (!months || months < 1 || months > 120) {
+        showEditMonthsError('Enter a number of months between 1 and 120.');
+        return;
+      }
+      nodes.editMonthsError.hidden = true;
+      var expiry = new Date(Date.now() + monthsToDays(months) * 86400000);
+      nodes.editExpiryInput.value = toDateTimeLocal(expiry);
+    });
+  }
+  if (nodes.editMonthsModal) {
+    nodes.editMonthsModal.addEventListener('click', function (event) {
+      if (event.target === nodes.editMonthsModal) closeEditMonths();
+    });
+  }
+  document.addEventListener('keydown', function (event) {
+    if (
+      event.key === 'Escape' &&
+      nodes.editMonthsModal &&
+      !nodes.editMonthsModal.hidden
+    ) {
+      closeEditMonths();
+    }
+  });
 
   if (nodes.loginThemeToggle) {
     nodes.loginThemeToggle.addEventListener('click', toggleTheme);

@@ -732,16 +732,16 @@ Auth required။ Token revoke → `{ "ok": true }`။
 
 ### POST `/admin/owners/:id/plan-months`
 
-Admin က ရွေးထားသော စုစုပေါင်းလကို ပြန်ပြင်သည်။
+Admin က ရွေးထားသော စုစုပေါင်းလနှင့် (လိုရင်) expiry ကို ပြန်ပြင်သည်။
 
-**Request:** `{ "months": 4 }` (1–120 int)
+**Request:** `{ "months": 4, "planExpiresAt": "2027-02-03T04:05:06.000Z" }` — `months` 1–120 int; `planExpiresAt` optional ISO datetime
 
 **Response 200:** `{ "owner": publicOwner }`
 
-- Active owner (expiry > now): `planExpiresAt += (newMonths − oldMonths) × 30 days` (လျှော့လျှင် ပြန်နုတ်)
-- Expired owner တွင် လတိုးလျှင် `planExpiresAt = now + durationDays(months)`
-- `planMonths = months`; trial owner ကို ပြင်လျှင် `plan = custom-{months}m`
-- 1–120 ပြင်ပ သို့မဟုတ် body မမှန်ရင် `400 VALIDATION_ERROR`
+- `planExpiresAt` ပါလာရင် expiry ကို အတိအကျ အဲဒီအချိန်သတ်မှတ် (မှားပြီး ပိုတိုးထားတဲ့ expiry ကို တိုက်ရိုက်ပြန်လျှော့နိုင်)
+- `planExpiresAt` မပါရင် — Active owner: `planExpiresAt += (newMonths − oldMonths) × 30 days`; Expired owner တွင် လတိုးလျှင် `now + durationDays(months)`
+- `planMonths = months`; trial/custom owner ကို `plan = custom-{months}m` သတ်မှတ်
+- 1–120 ပြင်ပ၊ invalid ISO date သို့မဟုတ် body မမှန်ရင် `400 VALIDATION_ERROR`
 
 ### GET `/admin/payments`
 

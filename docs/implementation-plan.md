@@ -409,8 +409,8 @@ soccer/
 ### Requirements ၁၀ — Cumulative plan months + admin month correction (✅ code + tests)
 
 - [x] `effectivePlanMonths` + `extendOwnerPlanMonths` cumulative: 1 month extended twice → `planMonths = 2`; payment approve also cumulative
-- [x] `setOwnerPlanMonths` + `POST /admin/owners/:id/plan-months` `{months:1–120}`: active expiry shifts by `(new−old)×30d`; expired increase starts from now; trial converts to `custom-Nm`; invalid 400
-- [x] Admin owner card adds `Edit months…` button + `data-plan-months`; badge refreshes from API after extend/edit
+- [x] `setOwnerPlanMonths` + `POST /admin/owners/:id/plan-months` `{months:1–120, planExpiresAt?}`: direct expiry override; without expiry active shifts by `(new−old)×30d`; expired increase starts from now; trial/custom normalize; invalid 400
+- [x] Admin owner card adds compact `Edit` button beside month badge → modal with months + expiry datetime + `Set expiry from today (months × 30 days)`; extend/save responses update card badge + expiry immediately (DOM replace before reload); admin assets cache-busted `?v=10`
 - [x] Owner app `_planLabel` shows cumulative months for monthly/yearly plans when `planMonths` > base
 - [x] Tests: server **64 pass / 9 suites** (cumulative extend + edit months + validation); app **157 pass** (settings cumulative months widget test)
 - [x] Docs updated

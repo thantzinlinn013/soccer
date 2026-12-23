@@ -72,6 +72,7 @@ const extendSchema = z
 const planMonthsSchema = z
   .object({
     months: z.number().int().min(1).max(120),
+    planExpiresAt: z.string().datetime({ offset: true }).optional(),
   })
   .strict();
 
@@ -237,7 +238,12 @@ adminRouter.post('/owners/:id/plan-months', async (request, response) => {
   const owner = await OwnerModel.findById(request.params.id);
   if (!owner) throw notFound('Owner not found');
 
-  setOwnerPlanMonths(owner, body.months);
+  setOwnerPlanMonths(
+    owner,
+    body.months,
+    new Date(),
+    body.planExpiresAt ? new Date(body.planExpiresAt) : undefined,
+  );
   await owner.save();
   response.json({ owner: publicOwner(owner.toObject()) });
 });

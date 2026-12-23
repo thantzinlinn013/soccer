@@ -177,6 +177,25 @@ describe('platform admin', () => {
     expect(persisted?.planExpiresAt.getTime()).toBe(afterLowered);
     expect(afterFirst).toBeLessThan(afterSecond);
 
+    const exactExpiry = '2027-02-03T04:05:06.000Z';
+    const exact = await request(app)
+      .post(`/api/v1/admin/owners/${owner.owner.id}/plan-months`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ months: 3, planExpiresAt: exactExpiry });
+    expect(exact.status).toBe(200);
+    expect(exact.body.owner.planMonths).toBe(3);
+    expect(exact.body.owner.plan).toBe('monthly');
+    expect(exact.body.owner.planExpiresAt).toBe(exactExpiry);
+    const persistedExact = await OwnerModel.findById(owner.owner.id);
+    expect(persistedExact?.planExpiresAt.toISOString()).toBe(exactExpiry);
+    expect(persistedExact?.planMonths).toBe(3);
+
+    const badExpiry = await request(app)
+      .post(`/api/v1/admin/owners/${owner.owner.id}/plan-months`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ months: 3, planExpiresAt: 'not-a-date' });
+    expect(badExpiry.status).toBe(400);
+
     const invalidLow = await request(app)
       .post(`/api/v1/admin/owners/${owner.owner.id}/plan-months`)
       .set('Authorization', `Bearer ${token}`)

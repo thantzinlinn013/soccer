@@ -206,7 +206,7 @@ curl -sI "https://<host>/schedule/<publicId>" | head -n 1
 5. Expired/suspended owner အကောင့်နဲ့ app ဝင်ကြည့် → read-only banner၊ writes disable၊ server 403 စစ်။ Renew → admin approve → app refresh → ပြန်သုံးနိုင်ကြောင်း စစ်။
 6. Report → လစဉ်/နှစ်စဉ် → ထွက်ငွေရှိသော category များသာ ပြလား; 0 category များ မပြဘူးလား; ထွက်ငွေမရှိသေးရင် "ထွက်ငွေ မရှိသေးပါ" ပြလား?
 7. Settings → Account → edit icon → name + login phone ပြင်ပြီး Save → ချက်ချင်း update ဖြစ်လား? Sign out → login ကို ဖုန်းအသစ်နဲ့ ဝင်လို့ရလား? ဖုန်းတူ owner ရှိရင် `PHONE_TAKEN` error ပြလား?
-8. Admin → owner card → +1 month နှစ်ခါ → badge `2 months` ချက်ချင်းပြောင်းလား? `Edit months…` → 4 ထည့် → `4 months` နဲ့ expiry ၂ လတိုးလား? Owner app Settings subscription တွင်လည်း `2 လ / 2 months` ပြလား?
+8. Admin → owner card → +1 month နှစ်ခါ → badge `2 months` ချက်ချင်းပြောင်းလား? badge ဘေးက `Edit` → 4 ထည့် → `4 months` နဲ့ expiry ချက်ချင်း update ဖြစ်လား? `Set expiry from today` ဖြင့် မှားတိုးထားတဲ့ expiry ပြန်လျှော့လို့ရလား? Owner app Settings subscription တွင်လည်း `2 လ / 2 months` ပြလား?
 
 ---
 
@@ -320,7 +320,7 @@ settings (my + en).
 | CI: server lint/typecheck/test/build + Docker build, app analyze/test/release APK | ✅ latest verified run passed |
 | Server deploy files | ✅ `Dockerfile`, `.dockerignore`, `.env.example` |
 | Full test suite | ✅ app **157** / server **64** (2026-12-23) |
-| Production server deploy | ✅ Render `https://soccer-7do8.onrender.com` (`/api/v1/health` → db connected); `a762322` live (Req ၄–၁၀; admin.js has `Edit months…` + `plan-months`); production smoke PASS for account edit, conflict/validation, custom 5-month payment 200,000 MMK, pending guard 409, pending delete 409, monthly/yearly report shape; QA owners cleaned |
+| Production server deploy | ✅ Render `https://soccer-7do8.onrender.com` (`/api/v1/health` → db connected); `a762322`+ admin edit modal live (Req ၄–၁၀; admin.js has `Edit` beside badge, expiry modal, `Set expiry from today`, `plan-months` with optional `planExpiresAt`); production smoke PASS for account edit, conflict/validation, custom 5-month payment 200,000 MMK, pending guard 409, pending delete 409, monthly/yearly report shape; QA owners cleaned |
 | Admin panel + pricing/payment info | ✅ `/admin` live; plans editor + light/dark mode + senderName (Requirements ၄–၇) |
 | Public schedule per-owner HTTPS link | ✅ `/schedule/:publicId` live; verified slots/phone/refresh |
 | Privacy policy | ✅ `/privacy` live (my + en) |

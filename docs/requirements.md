@@ -214,7 +214,7 @@
 
 - Admin က ၁ လ တိုးပြီး နောက်တစ်ခါ ၁ လ တိုးရင် admin owner card တွင် `1 month` → `2 months` ဟု စုစုပေါင်းလ ချက်ချင်းပြောင်း (payment approve နဲ့ manual extend နှစ်မျိုးလုံး)
 - Owner app Settings subscription တွင် plan `monthly` ဖြစ်သော်လည်း `planMonths > 1` ဆိုရင် `2 months / 2 လ` စသည်ဖြင့် စုစုပေါင်းလ ပြ
-- Admin owner card တွင် `Edit months…` — စုစုပေါင်းလ (1–120) ကို ပြန်ပြင်နိုင်ပြီး expiry ကို လကွာခြားချက်အတိုင်း (1 လ = 30 ရက်) ချိန်ညှိ
+- Admin owner card တွင် active/month badge ဘေးမှာ `Edit` — dialog ထဲမှာ စုစုပေါင်းလ (1–120) နှင့် expiry ရက်/အချိန် ကို တိုက်ရိုက်ပြင်နိုင်သည်; `Set expiry from today (months × 30 days)` ဖြင့် မှားတိုးထားတဲ့ expiry ကို ပြန်လျှော့နိုင်သည်; Save လုပ်ပြီးတာနဲ့ badge/expiry ချက်ချင်း update
 - Active owner ကို လျှော့လျှင် expiry လျော့; expired owner ကို လတိုးလျှင် ယနေ့ကနေ သက်တမ်းအသစ်စ; invalid months → `400 VALIDATION_ERROR`
 
 ### US-16 — Account Name & Phone Edit
@@ -299,7 +299,7 @@
 | FR-37  | Owner can delete reviewed payment history record; admin audit retained | Must |
 | FR-38  | Monthly/yearly report shows only expense categories with expenses (hide zero categories) | Must |
 | FR-39  | Owner can edit account name and login phone after signing in | Must |
-| FR-40  | Admin owner card shows cumulative total plan months and can edit total months after extending | Must |
+| FR-40  | Admin owner card shows cumulative total plan months and lets admin edit total months + expiry beside the badge | Must |
 
 ---
 
@@ -336,7 +336,7 @@
 | BR-33 | Owner က reviewed (approved/rejected) payment ကို history မှ ဖျက်နိုင်သည် — soft delete `deletedByOwnerAt`; owner GET list မှ မပြ၊ admin audit list တွင် ဆက်ရှိ။ pending ကို ဖျက်ရင် `409 PAYMENT_REVIEW_PENDING`။ |
 | BR-34 | Report UI သည် လစဉ်/နှစ်စဉ် expense breakdown တွင် ထွက်ငွေ > 0 ရှိသော category များကိုသာ ပြသည် (0 category များ ဖြင်; လုံးဝမရှိရင် "ထွက်ငွေ မရှိသေးပါ")။ |
 | BR-35 | Owner account name/phone ကို `PATCH /account/me` ဖြင့် ပြင်နိုင်သည်; phone ကို normalize လုပ်ပြီး unique စစ် (`PHONE_TAKEN` 409); token `sub` မပြောင်းလို့ current session ဆက်ရ။ |
-| BR-36 | `planMonths` သည် စုစုပေါင်းခွင့်ပြုလ (cumulative); extend/approve တစ်ခါတိုင်း `planMonths = ယခင် planMonths + durationMonths`။ Admin `POST /admin/owners/:id/plan-months` ဖြင့် စုစုပေါင်းလ (1–120) ပြန်ပြင်နိုင်ပြီး expiry ကို `(new − old) × 30 ရက်` ချိန်ညှိသည် (expired owner ကို တိုးလျှင် ယနေ့ကနေ `durationDays(months)`); trial မှ ပြင်လျှင် plan = `custom-Nm`။ |
+| BR-36 | `planMonths` သည် စုစုပေါင်းခွင့်ပြုလ (cumulative); extend/approve တစ်ခါတိုင်း `planMonths = ယခင် planMonths + durationMonths`။ Admin `POST /admin/owners/:id/plan-months` ဖြင့် စုစုပေါင်းလ (1–120) နှင့် optional `planExpiresAt` ကို ပြန်ပြင်နိုင်သည်; `planExpiresAt` မပါရင် expiry ကို `(new − old) × 30 ရက်` ချိန်ညှိ (expired owner ကို တိုးလျှင် ယနေ့ကနေ `durationDays(months)`); trial/custom ကို `custom-Nm`။ |
 | BR-26 | Public schedule link က owner ရဲ့ unique `publicId` (၁၀ လုံး hex) နဲ့ `/schedule/:publicId`; JSON `/api/v1/public/schedule/:publicId`။ |
 | BR-27 | Booking အချိန်မရောက်သေးဘဲ cancel လုပ်ထားတဲ့ record ကို day view မှာ free slot အဖြစ်ပြ (ပြန်ဘွတ်ကင်လုပ်နိုင်); အချိန်ကျော်သွားပြီးမှ cancel လုပ်ထားတာကို cancelled အဖြစ်ပြ။ Record ကို မဖျက်ဘဲ သိမ်းထား။ |
 | BR-28 | Past slot ကို အသစ်မှတ်တမ်းတင်ရင် "အချိန်ကျော်သွားပါပြီ" confirm ပြီးမှ `completed` / `cancelled` ၂ မျိုးသာ ခွင့်ပြု။ |

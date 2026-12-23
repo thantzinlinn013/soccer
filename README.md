@@ -105,7 +105,7 @@
 | BR-23 | Admin က payment approve/reject တစ်ခါပဲ လုပ်နိုင် (ထပ်လုပ်ရင် `PAYMENT_ALREADY_REVIEWED`)။ Reject က သက်တမ်း မပြောင်း။ |
 | BR-24 | Owner က custom months (၁–၁၂၀) ရွေးနိုင်သည်; ကျသင့်ငွေ = 1-month plan price × months (server တွက်; app တွင် breakdown ပြ)။ Pending payment notice တစ်စောင်သာ ရှိနိုင်သည် (`PAYMENT_PENDING_EXISTS`)။ Reviewed payment ကို owner က history မှ ဖျက်နိုင်သည် (`deletedByOwnerAt`; admin audit ဆက်ရှိ)။ |
 | BR-25 | Report လစဉ်/နှစ်စဉ်တွင် ထွက်ငွေရှိသော category များကိုသာ ပြသည်။ Owner က Settings → Account မှ name နှင့် login phone ကို `PATCH /account/me` ဖြင့် ပြင်နိုင်သည် (phone unique; `PHONE_TAKEN` 409)။ |
-| BR-26 | `planMonths` သည် စုစုပေါင်းလ (cumulative); admin owner card တွင် `Edit months…` ဖြင့် စုစုပေါင်းလ 1–120 ပြင်နိုင်ပြီး expiry ကို လကွာခြားချက် × 30 ရက် ချိန်ညှိသည်။ |
+| BR-26 | `planMonths` သည် စုစုပေါင်းလ (cumulative); admin owner card တွင် month badge ဘေးက `Edit` မှ စုစုပေါင်းလ 1–120 နှင့် expiry ကို တိုက်ရိုက်ပြင်နိုင်သည် (`Set expiry from today` ဖြင့် မှားတိုးထားတာကို ပြန်လျှော့နိုင်)။ |
 
 ---
 

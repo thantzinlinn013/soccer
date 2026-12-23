@@ -316,5 +316,6 @@
 
 1. Admin → owner card → `+1 month` / configured plan button ကို နှစ်ခါနှိပ်ပါ → badge က `1 month` → `2 months` သို့ ချက်ချင်းပြောင်းလား? Expiry က ၃၀ ရက်စီ တိုးလား?
 2. Owner app မှာ refresh/login ပြီး Settings → Subscription ကို ကြည့်ပါ → စုစုပေါင်းလ (`2 လ` / `2 months`) ပြလား?
-3. Admin owner card → `Edit months…` → 4 ထည့်ပါ → badge `4 months` ဖြစ်ပြီး expiry က လွန်ခဲ့သည့် ကွာခြားချက်အတိုင်း (၂ လ = ရက် ၆၀) ချိန်ညှိသွားလား?
-4. `Edit months…` တွင် 0 သို့မဟုတ် 121 ထည့်ပါ → error ပြပြီး မပြောင်းလဲဘူးလား?
+3. Admin owner card → active/month badge ဘေးက `Edit` → modal တွင် 4 ထည့်ပါ → Save → badge `4 months` နှင့် expiry ချက်ချင်း update ဖြစ်လား?
+4. မှားပြီးတိုးထားတဲ့ owner ကို `Edit` → လျှော့မယ့်လ ထည့် → `Set expiry from today (months × 30 days)` → Save → expiry ယနေ့ကနေ သတ်မှတ်လအတိုင်း ပြန်လျော့သွားလား?
+5. လ 0 သို့မဟုတ် 121 ထည့်ပါ → error ပြပြီး မပြောင်းလဲဘူးလား?

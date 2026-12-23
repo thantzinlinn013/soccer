@@ -8,7 +8,7 @@
     <link rel="icon" type="image/png" href="/public/logo.png" />
     <link rel="apple-touch-icon" href="/public/logo.png" />
     <script src="/admin-assets/theme.js"></script>
-    <link rel="stylesheet" href="/admin-assets/admin.css" />
+    <link rel="stylesheet" href="/admin-assets/admin.css?v=10" />
   </head>
   <body>
     <main id="login-view" class="login-shell">
@@ -178,7 +178,46 @@
       </section>
     </div>
 
+    <div id="edit-months-modal" class="modal-backdrop" hidden>
+      <section
+        class="modal-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-months-title"
+      >
+        <div>
+          <h2 id="edit-months-title">Edit plan months &amp; expiry</h2>
+          <p id="edit-months-owner" class="muted small-text"></p>
+        </div>
+        <form id="edit-months-form" class="stack">
+          <label>
+            <span>Total months (1–120)</span>
+            <input id="edit-months-input" type="number" min="1" max="120" step="1" required />
+          </label>
+          <label>
+            <span>Expiry date &amp; time</span>
+            <input id="edit-expiry-input" type="datetime-local" required />
+          </label>
+          <div>
+            <button id="edit-months-from-today" class="btn ghost small" type="button">
+              Set expiry from today (months × 30 days)
+            </button>
+          </div>
+          <p class="muted small-text">
+            If expiry was over-extended by mistake, set the months then use
+            “Set expiry from today”, or edit the expiry directly. 12 months = 365 days;
+            other months = 30 days each.
+          </p>
+          <p id="edit-months-error" class="error" role="alert" hidden></p>
+          <div class="modal-actions">
+            <button id="edit-months-cancel" class="btn" type="button">Cancel</button>
+            <button id="edit-months-save" class="btn primary" type="submit">Save</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
     <div id="toast" class="toast" role="status" hidden></div>
-    <script src="/admin-assets/admin.js" defer></script>
+    <script src="/admin-assets/admin.js?v=10" defer></script>
   </body>
 </html>
