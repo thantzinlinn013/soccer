@@ -98,11 +98,11 @@ flutter build apk --release \
 
 Output: `app/build/app/outputs/bundle/release/app-release.aab` နှင့်
 `app/build/app/outputs/flutter-apk/app-release.apk`။ နောက်ဆုံး build (`a762322`၊
-Requirements ၄–၁၀ + latest ၁–၃ + new logo၊ Render dart-defines): AAB 65.0MB (`c5b78360…c4247`) / APK 66.1MB
-(`3273b7f9…1d40`, SHA-256)။ APK copy များ — `~/Desktop/SoccerFieldLedger-v1.0.0-release.apk`
+Requirements ၄–၁၀ + latest ၁–၃ + new logo + PIN unlock logo၊ Render dart-defines): AAB 65.0MB (`1dabd2b8…3dd8`) / APK 66.1MB
+(`8e6df0d1…e4c6`, SHA-256)။ APK copy များ — `~/Desktop/SoccerFieldLedger-v1.0.0-release.apk`
 နှင့် AAB `~/Desktop/SoccerFieldLedger-v1.0.0-release.aab`။ GitHub prerelease:
-`v1.0.0-rc11` (GitHub asset upload ကို `uploads.github.com` TLS timeout ကြောင့် မတင်နိုင်သေးသဖြင့် APK mirror
-`https://files.catbox.moe/prt3oo.apk`, SHA-256 `3273b7f9…1d40`; local copies Desktop မှာ)။
+`v1.0.0-rc12` (GitHub asset upload ကို `uploads.github.com` TLS timeout ကြောင့် မတင်နိုင်သေးသဖြင့် APK mirror
+`https://files.catbox.moe/gsmtpo.apk`, SHA-256 `8e6df0d1…e4c6`; local copies Desktop မှာ)။
 
 လိုအပ်ချက်: Android SDK **cmdline-tools** (Flutter က AAB ထဲမှာ debug symbols
 ကျန်မကျန် စစ်ရန် `apkanalyzer` ကို ရှာသည်)။ မရှိလျှင် build ပြီးသော်လည်း
@@ -313,12 +313,12 @@ settings (my + en).
 
 ---
 
-### Latest changes — v1.0.0-rc11 (2026-12-23)
+### Latest changes — v1.0.0-rc12 (2026-12-23)
 
 - **လက်ရှိအချိန်နှင့် Now highlight** — App Day view/Home တွင် လက်ရှိ Myanmar အချိန် (12h AM/PM) chip ကို 10s တစ်ခါ refresh လုပ်ပြီး လက်ရှိအချိန်ကျရောက်နေသော booking/free slot ကို သီးသန့်အရောင်နှင့် `Now/ယခု` badge ဖြင့် highlight ပြသည်။ Public schedule တွင် live Myanmar clock (15s refresh), `is-now` highlight/legend နှင့် `nowTime` API field ပါသည် (`schedule.js?v=3`)။
 - **Advance cancellation** — ပွဲမစမီ cancel လုပ်သော ပွဲများကို နေ့စဉ် cancelled count/list နှင့် day stats မှ ဖယ်ပြီး slot ပြန်လွတ်/ပြန်ဘွတ်ကင်ရသည်; cancelled record ကို မဖျက်ဘဲ သိမ်းထားပြီး မအမ်း deposit ဝင်ငွေဆက်တွက်သည်။ Late cancellation (cancel ချိန် ≥ start) က cancelled စာရင်း/count ထဲ ဆက်ပါသည်။ App `cancelledAt` ကို true UTC အဖြစ် သိမ်းသည်။
 - **Admin owner delete** — Owner `Edit` modal အောက်က **Delete account…** → confirm နှစ်ဆင့်ဖြင့် `DELETE /admin/owners/:id`; owner + bookings/expenses/expenseCategories/settings ဖျက်ပြီး payments ကို audit အတွက် ချန်ထားသည် (admin payments တွင် `Deleted owner` + audit note)။ Old owner token `401 UNAUTHORIZED`, login/public link မအလုပ်လုပ်။ Admin assets `?v=14`။
-- **Logo အသစ်** — App logo/splash/auth screen, Android launcher icons, iOS AppIcon/LaunchImage, admin/public/privacy favicon နှင့် header logo အားလုံးကို new Soccer Field Ledger logo ဖြင့် အစားထိုးပြီး; web references `logo.png?v=2` (cache-bust)။
+- **Logo အသစ်** — App logo/splash/auth screen/PIN unlock screen (lock icon အစား logo), Android launcher icons, iOS AppIcon/LaunchImage, admin/public/privacy favicon နှင့် header logo အားလုံးကို new Soccer Field Ledger logo ဖြင့် အစားထိုးပြီး; web references `logo.png?v=2` (cache-bust)။
 - Tests: server **67 pass / 9 suites**; Flutter **161 pass**; `flutter analyze`, server lint/typecheck clean။
 - Production deploy: commit `main` push → Render auto-deploy (`5a60ab4`); `/api/v1/health`, admin `?v=14`, public `?v=3`, logo `?v=2` စစ်ပြီး real device တွင် `docs/device-testing.md` §12 အဆင့်ဆင့်စမ်းရန်။
 
@@ -338,7 +338,7 @@ settings (my + en).
 | Admin panel + pricing/payment info | ✅ `/admin` live; plans editor + light/dark mode + senderName (Requirements ၄–၇) |
 | Public schedule per-owner HTTPS link | ✅ `/schedule/:publicId` live; verified slots/phone/refresh |
 | Privacy policy | ✅ `/privacy` live (my + en) |
-| Signed release build | ✅ AAB 65.0MB (`c5b78360518226b782149aa527eb5358659ed33365f415b4a8a194dcb26c4247`) / APK 66.1MB (`3273b7f99623d18c7af2ef15013272c9d45cc661099c250f01ffd42164a81d40`, SHA-256); signed with `~/soccer-release.jks`, Render dart-defines; APK copy at `~/Desktop/SoccerFieldLedger-v1.0.0-release.apk`; GitHub prerelease `v1.0.0-rc11` (mirror `https://files.catbox.moe/prt3oo.apk`) |
+| Signed release build | ✅ AAB 65.0MB (`1dabd2b8cb74b268f11df745878c33ae970e2a4a093086a534705d62b7783dd8`) / APK 66.1MB (`8e6df0d155598b6202242dd3dd9d71b226997933314e5acabb233d875700e4c6`, SHA-256); signed with `~/soccer-release.jks`, Render dart-defines; APK copy at `~/Desktop/SoccerFieldLedger-v1.0.0-release.apk`; GitHub prerelease `v1.0.0-rc12` (mirror `https://files.catbox.moe/gsmtpo.apk`) |
 | Emulator QA — owner flows | ✅ register/login/PIN/recovery/home/settings/public link/billing submit/history/sign-out/relogin/restart |
 | Emulator QA — admin flows | ✅ approve/reject (+409 repeat), extend, suspend/activate, read-only banner, app refresh |
 | Emulator QA — offline sync | ✅ airplane mode booking saved locally → reconnect auto sync → server verified, no duplicates |
