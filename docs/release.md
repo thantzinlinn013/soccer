@@ -201,6 +201,8 @@ curl -sI "https://<host>/schedule/<publicId>" | head -n 1
    - Owner app တွင် pending notice ရှိနေစဉ် form ပိတ်ပြီး pending banner ပြ / ထပ်တင်ရင် `409 PAYMENT_PENDING_EXISTS` စမ်း; admin review ပြီး refresh လုပ်မှ ထပ်ပို့နိုင်။
    - Owner history မှ reviewed record ကို delete (confirm) → owner list မှ ပျောက်; admin Payments တွင် record ဆက်ရှိပြီး "Deleted by owner" marker ပြ; pending record ကို ဖျက်ရင် `409 PAYMENT_REVIEW_PENDING`။
 5. Expired/suspended owner အကောင့်နဲ့ app ဝင်ကြည့် → read-only banner၊ writes disable၊ server 403 စစ်။ Renew → admin approve → app refresh → ပြန်သုံးနိုင်ကြောင်း စစ်။
+6. Report → လစဉ်/နှစ်စဉ် → ထွက်ငွေရှိသော category များသာ ပြလား; 0 category များ မပြဘူးလား; ထွက်ငွေမရှိသေးရင် "ထွက်ငွေ မရှိသေးပါ" ပြလား?
+7. Settings → Account → edit icon → name + login phone ပြင်ပြီး Save → ချက်ချင်း update ဖြစ်လား? Sign out → login ကို ဖုန်းအသစ်နဲ့ ဝင်လို့ရလား? ဖုန်းတူ owner ရှိရင် `PHONE_TAKEN` error ပြလား?
 
 ---
 
@@ -213,7 +215,7 @@ curl -sI "https://<host>/schedule/<publicId>" | head -n 1
 
 CI တွင် keystore မရှိသောကြောင့် AAB သည် debug-signed ဖြစ်သည် (config စစ်ရုံ)။
 GitHub remote (`thantzinlinn013/soccer`) သို့ push ပြီး CI run များကို စစ်နိုင်သည်။
-လက်ရှိ suite: **server 62 tests / 9 suites**၊ **app 151 tests** (2026-12-23)။
+လက်ရှိ suite: **server 63 tests / 9 suites**၊ **app 156 tests** (2026-12-23)။
 Latest verified CI commit `6813744` passed; နောက်ဆုံး commits (`2d408bf` privacy page, `96586da` 12-hour time, `6f8f5a0` logo + booking rules) ကို push ပြီးပါပြီ။
 
 ---

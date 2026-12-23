@@ -888,4 +888,16 @@ class AppLocalizationsMy extends AppLocalizations {
   @override
   String get paymentDeletePending =>
       'စောင့်ဆိုင်းနေသော အကြောင်းကြားစာကို Admin စစ်ဆေးပြီးမှ ဖျက်နိုင်ပါမည်။';
+
+  @override
+  String get editAccount => 'အကောင့် အချက်အလက် ပြင်မည်';
+
+  @override
+  String get editAccountTitle => 'အကောင့်အမည်နှင့် ဖုန်းနံပါတ် ပြင်မည်';
+
+  @override
+  String get accountSaved => 'အကောင့် အချက်အလက် ပြင်ပြီးပါပြီ';
+
+  @override
+  String get accountNameInvalid => 'အမည်ကို ၁–၁၀၀ စာလုံးအတွင်း ထည့်ပါ';
 }

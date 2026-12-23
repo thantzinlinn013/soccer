@@ -158,6 +158,21 @@ Auth required။ လက်ရှိ owner profile + derived `access` (`active`/`
 
 > App ရဲ့ sync engine က ဒီ endpoint ကို အရင် fetch ပြီး profile/subscription cache ကို local မှာ သိမ်းသည်။ `access != active` ဆို read-only mode ဝင်သည်။
 
+### PATCH `/account/me`
+
+Auth required (write guard မလို)။ Owner က အကောင့် display name နှင့် login phone ကို ပြင်သည်။
+
+**Request** (at least one field)
+
+```json
+{ "ownerName": "Ko Aung", "phone": "09 777 111 222" }
+```
+
+- `ownerName`: 1–100 chars (trim); `phone`: 6–30 chars, phone pattern, server က spaces/dashes/parentheses ဖယ်ပြီး normalize
+- Phone အခြား owner နှင့် ထပ်နေရင် `409 PHONE_TAKEN`; empty body/invalid → `400 VALIDATION_ERROR`
+
+**Response 200:** `{ "owner": publicOwner }` — updated profile; current JWT ဆက်သုံးနိုင်ပြီး နောက် login မှ ဖုန်းအသစ်ဖြင့် ဝင်ရမည်။
+
 ### GET `/account/payments`
 
 Auth required။ ကိုယ့် payment notices နောက်ဆုံး ၅၀ ခု (အသစ်ဆုံးအရင်)။ Owner က ဖျက်ထားသော record (`deletedByOwnerAt != null`) မပါ။
@@ -434,6 +449,8 @@ Soft delete — `deletedAt` သတ်မှတ် (record ဖျက်မပစ�
 }
 ```
 
+> Report response တွင် `expenseByCategory` ထဲက default 0 keys ပါနိုင်သော်လည်း app UI သည် ထွက်ငွေ > 0 ရှိသော category များကိုသာ ပြသည်။
+>
 > Report အားလုံး: ဝင်ငွေ = `completed` booking ရဲ့ `price` + `cancelled` booking ရဲ့ မအမ်း deposit (`deposit > 0`, `depositRefunded ≠ true`)။ `matchCount`/`completedCount` = `completed` booking သာ; `booked` မပါ။
 > Soft delete လုပ်ထားတဲ့ expense (`deletedAt ≠ null`) က report မှာ မပါ။
 > Yearly response ရဲ့ `months` က လ ၁၂ လစလုံး ပါသည် (data မရှိရင် 0)။

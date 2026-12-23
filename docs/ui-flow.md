@@ -55,7 +55,7 @@ Admin (browser, `/admin`, admin login):
 | 11 | Expense List | လအလိုက် စရိတ်စာရင်း + soft delete |
 | 12 | Expense Form | စရိတ် အသစ် / ပြင် (custom category ထည့်နိုင်; read-only ဆို disable) |
 | 13 | Report | လစဉ် / နှစ်စဉ် |
-| 14 | Settings | Appearance (System/Light/Dark)၊ Expense categories (custom add/delete)၊ Account/Subscription၊ Public page/phone၊ PIN၊ biometric၊ sync၊ sign out |
+| 14 | Settings | Appearance (System/Light/Dark)၊ Expense categories (custom add/delete)၊ Account (name/phone edit)၊ Subscription၊ Public page/phone၊ PIN၊ biometric၊ sync၊ sign out |
 | 15 | Forgot PIN | Recovery code ထည့် (device verify) |
 | 16 | Change PIN | PIN အသစ် သတ်မှတ် |
 | 17 | Billing (`/billing`) | Subscription plan/expiry၊ ဈေးနှုန်း/လွှဲငွေအချက်အလက်၊ payment notice form၊ history |
@@ -194,7 +194,7 @@ Summary cards
   ├── စုစုပေါင်းထွက်ငွေ
   └── အသားတင် (net)
   ▼
-ထွက်ငွေ breakdown table (၅ မျိုး)
+ထွက်ငွေ breakdown table — ထွက်ငွေရှိသော category များသာ (0 ဖြစ်သော category များ မပြ; မရှိရင် "ထွက်ငွေ မရှိသေးပါ")
   └── (နှစ်စဉ်) လ ၁၂ လ breakdown list
 ```
 
@@ -236,7 +236,7 @@ Recovery Code ထည့် (device-local verify — server မလို)
 
 | Item | လုပ်ဆောင်ချက် |
 | ---- | ------------- |
-| Account | Owner name၊ field name၊ phone၊ publicId (copy) |
+| Account | Owner name၊ field name၊ phone၊ publicId (copy); edit icon → name + login phone edit dialog (`PATCH /account/me`; phone conflict → PHONE_TAKEN) |
 | Subscription | Plan label (trial / 1 month / N months)၊ status (active/expired/suspended)၊ expiry date; **Billing** tile → `/billing` |
 | ဘာသာစကား | မြန်မာ / English |
 | Appearance | System / Light / Dark SegmentedButton (`themeSelector`); ချက်ချင်း theme ပြောင်း၊ local မှတ်ထား |

@@ -910,4 +910,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get paymentDeletePending =>
       'A pending notice can be deleted only after the admin reviews it.';
+
+  @override
+  String get editAccount => 'Edit account';
+
+  @override
+  String get editAccountTitle => 'Edit account name & phone';
+
+  @override
+  String get accountSaved => 'Account updated';
+
+  @override
+  String get accountNameInvalid => 'Enter a name (1–100 characters)';
 }

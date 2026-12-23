@@ -42,6 +42,7 @@ class FakeSyncApi implements SyncApi {
   ApiException? profileError;
   ApiException? loginError;
   ApiException? registerError;
+  ApiException? updateAccountError;
   PlatformInfo platform = const PlatformInfo(
     monthlyPrice: 30000,
     yearlyPrice: 300000,
@@ -60,6 +61,7 @@ class FakeSyncApi implements SyncApi {
   int loginCalls = 0;
   int logoutCalls = 0;
   int fetchProfileCalls = 0;
+  int updateAccountCalls = 0;
   int fetchPlatformCalls = 0;
   int submitPaymentCalls = 0;
   int deletePaymentCalls = 0;
@@ -112,6 +114,29 @@ class FakeSyncApi implements SyncApi {
   Future<OwnerProfile> fetchProfile() async {
     fetchProfileCalls += 1;
     if (profileError != null) throw profileError!;
+    return profile;
+  }
+
+  @override
+  Future<OwnerProfile> updateAccount({
+    required String ownerName,
+    required String phone,
+  }) async {
+    updateAccountCalls += 1;
+    if (updateAccountError != null) throw updateAccountError!;
+    profile = OwnerProfile(
+      id: profile.id,
+      phone: phone,
+      ownerName: ownerName,
+      fieldName: profile.fieldName,
+      publicId: profile.publicId,
+      status: profile.status,
+      plan: profile.plan,
+      planMonths: profile.planMonths,
+      planExpiresAt: profile.planExpiresAt,
+      access: profile.access,
+      trial: profile.trial,
+    );
     return profile;
   }
 

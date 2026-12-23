@@ -1,6 +1,6 @@
 # Requirements — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** မူကြမ်း (Draft v0.9 — Phase 10 SaaS + Requirements ၄–၈)
+> **Status:** မူကြမ်း (Draft v1.0 — Phase 10 SaaS + Requirements ၄–၉)
 > **Last updated:** 2026-12-23
 
 ---
@@ -112,7 +112,7 @@
 - ပြရမည်:
   - ပွဲအရေအတွက် (completed only)
   - စုစုပေါင်းဝင်ငွေ
-  - ထွက်ငွေ — အမျိုးအစားတစ်ခုချင်းစီရဲ့ ပမာဏ (default ၅ မျိုး + ကိုယ်ပိုင် category များ၊ 0 ဖြစ်လည်း ပြ)
+  - ထွက်ငွေ — အမျိုးအစားတစ်ခုချင်းစီရဲ့ ပမာဏ; ထွက်ငွေရှိသော category များကိုသာ ပြ (0 ဖြစ်သော default/custom category များ မပြ); ထွက်ငွေမရှိသေးရင် "ထွက်ငွေ မရှိသေးပါ" ပြ
   - စုစုပေါင်းထွက်ငွေ
   - အသားတင် (net) = ဝင်ငွေ − ထွက်ငွေ
 
@@ -124,6 +124,7 @@
 
 - နှစ် ရွေးနိုင်ရမည်
 - တစ်နှစ်တာ စုစုပေါင်း (ပွဲအရေအတွက်၊ ဝင်ငွေ၊ ထွက်ငွေ၊ net) ပြရမည်
+- ထွက်ငွေ category breakdown တွင် ထွက်ငွေရှိသော category များကိုသာ ပြ
 - လ ၁၂ လအတွက် breakdown ပြရမည်
 
 ### US-08 — PIN + Recovery + Biometric
@@ -205,6 +206,17 @@
 - Admin approve → current expiry နဲ့ ယနေ့ထဲက ပိုနောက်ကျတဲ့အချိန်ကနေ payment ရဲ့ durationMonths အတိုင်း ဆက်တိုး; reject → status rejected only
 - My payment notices list — pending/approved/rejected + plan duration + senderName + admin note
 
+### US-16 — Account Name & Phone Edit
+
+**As an** owner, **I want to** အကောင့်ဝင်ပြီးနောက် အကောင့်အမည်နှင့် ဖုန်းနံပါတ်ကို ပြင်နိုင်ချင်တယ် **so that** အချက်အလက် ပြောင်းလဲမှုကို ကိုယ်တိုင်ညှိနိုင်မယ်။
+
+**Acceptance Criteria**
+
+- Settings → Account တွင် edit icon; dialog ဖြင့် owner name နှင့် login phone ပြင်နိုင်
+- ဖုန်းနံပါတ်ကို normalize လုပ်ပြီး အခြား owner နဲ့ ထပ်နေရင် `409 PHONE_TAKEN`
+- ပြင်ပြီးနောက် လက်ရှိ session ဆက်သုံးနိုင်ပြီး sign out/login ပြန်လုပ်ရင် ဖုန်းအသစ်ဖြင့် ဝင်ရမည်; local profile ချက်ချင်း update
+- Read-only (expired/suspended) ဖြစ်နေလည်း account name/phone edit ကို ခွင့်ပြု
+
 ### US-14 — Read-only (Expired / Suspended)
 
 **As the** platform, **I want** သက်တမ်းကုန်/ပိတ်ထားတဲ့ အကောင့်ကို view-only လုပ်ထားချင်တယ် **so that** service ကို မလွတ်ကင်းသုံးနိုင်ရ။
@@ -274,6 +286,8 @@
 | FR-35  | Owner custom payment months (1–120); amount = 1-month plan price × months; breakdown shown | Must |
 | FR-36  | One pending payment notice per owner at a time (server + app guard) | Must |
 | FR-37  | Owner can delete reviewed payment history record; admin audit retained | Must |
+| FR-38  | Monthly/yearly report shows only expense categories with expenses (hide zero categories) | Must |
+| FR-39  | Owner can edit account name and login phone after signing in | Must |
 
 ---
 
@@ -308,6 +322,8 @@
 | BR-25 | Payment amount/duration ကို ရွေးထားတဲ့ configured plan ကနေ derive; custom months (၁–၁၂၀) ဆို `plan='custom'` + `durationMonths` ပို့ပြီး server က 1-month plan price × months ဖြင့် တွက်; plan မရှိ/ pricing ၀ ဖြစ်ရင် `PRICING_NOT_SET` (409)။ Payment တစ်ခုကို တစ်ခါပဲ approve/reject လုပ်နိုင် (`PAYMENT_ALREADY_REVIEWED` 409)။ `senderName` (ငွေလွှဲအကောင့် အမည်) မဖြစ်မနေ ထည့်ရမည်။ |
 | BR-32 | Owner တစ်ဦးတွင် `pending` payment notice တစ်စောင်သာ ရှိနိုင်သည် (partial unique index); ထပ်တင်ရင် `409 PAYMENT_PENDING_EXISTS`; approve/reject ပြီးမှ ထပ်တင်နိုင်သည်။ |
 | BR-33 | Owner က reviewed (approved/rejected) payment ကို history မှ ဖျက်နိုင်သည် — soft delete `deletedByOwnerAt`; owner GET list မှ မပြ၊ admin audit list တွင် ဆက်ရှိ။ pending ကို ဖျက်ရင် `409 PAYMENT_REVIEW_PENDING`။ |
+| BR-34 | Report UI သည် လစဉ်/နှစ်စဉ် expense breakdown တွင် ထွက်ငွေ > 0 ရှိသော category များကိုသာ ပြသည် (0 category များ ဖြင်; လုံးဝမရှိရင် "ထွက်ငွေ မရှိသေးပါ")။ |
+| BR-35 | Owner account name/phone ကို `PATCH /account/me` ဖြင့် ပြင်နိုင်သည်; phone ကို normalize လုပ်ပြီး unique စစ် (`PHONE_TAKEN` 409); token `sub` မပြောင်းလို့ current session ဆက်ရ။ |
 | BR-26 | Public schedule link က owner ရဲ့ unique `publicId` (၁၀ လုံး hex) နဲ့ `/schedule/:publicId`; JSON `/api/v1/public/schedule/:publicId`။ |
 | BR-27 | Booking အချိန်မရောက်သေးဘဲ cancel လုပ်ထားတဲ့ record ကို day view မှာ free slot အဖြစ်ပြ (ပြန်ဘွတ်ကင်လုပ်နိုင်); အချိန်ကျော်သွားပြီးမှ cancel လုပ်ထားတာကို cancelled အဖြစ်ပြ။ Record ကို မဖျက်ဘဲ သိမ်းထား။ |
 | BR-28 | Past slot ကို အသစ်မှတ်တမ်းတင်ရင် "အချိန်ကျော်သွားပါပြီ" confirm ပြီးမှ `completed` / `cancelled` ၂ မျိုးသာ ခွင့်ပြု။ |

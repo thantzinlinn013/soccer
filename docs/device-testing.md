@@ -297,3 +297,14 @@
    pending banner ပျောက်ပြီး form ပြန်ပေါ်လား? Approve ဆိုရင် expiry 7 လ × 30 ရက် = ရက် 210 တိုးလား?
 5. Approved/rejected record ရဲ့ delete icon → confirm → owner history မှ ပျောက်လား?
    Admin → Payments တွင် record ဆက်ရှိပြီး **Deleted by owner** marker ပြလား?
+
+
+---
+
+## 10. Report category filter + account name/phone edit (2026-12-23 အသစ်)
+
+1. Report → လစဉ်/နှစ်စဉ် → ထွက်ငွေထည့်ထားတဲ့ category များသာ ပြလား? မထည့်ရသေးတဲ့
+   default/custom category များ မပြဘူးလား? ထွက်ငွေမရှိတဲ့ လ/နှစ်မှာ "ထွက်ငွေ မရှိသေးပါ" ပြလား?
+2. Settings → Account → edit icon → အမည်နှင့် ဖုန်းနံပါတ် ပြင်ပြီး Save → Account တွင် ချက်ချင်းပြလား?
+3. Sign out → login ကို ဖုန်းနံပါတ်အသစ်နဲ့ ဝင်ကြည့်ပါ → ဝင်လို့ရလား? ဖုန်းအဟောင်းနဲ့ မဝင်နိုင်တော့ဘူးလား?
+4. အခြား owner သုံးထားတဲ့ ဖုန်းနံပါတ်နဲ့ ပြင်ကြည့်ပါ → "ဒီဖုန်းနံပါတ်ဖြင့် အကောင့်ဖွင့်ထားပြီးသား" error ပြလား?

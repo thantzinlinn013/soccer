@@ -9,6 +9,7 @@ import 'package:soccer/core/security/credential_store.dart';
 import 'package:soccer/core/security/pin.dart';
 import 'package:soccer/core/security/token_store.dart';
 import 'package:soccer/data/local/app_database.dart';
+import 'package:soccer/data/remote/api_client.dart';
 import 'package:soccer/data/repositories/auth_repository.dart';
 import 'package:soccer/data/repositories/expense_repository.dart';
 import 'package:soccer/domain/models/app_settings.dart';
@@ -18,7 +19,9 @@ import 'package:soccer/features/auth/recovery_code_screen.dart';
 import 'package:soccer/features/auth/setup_screen.dart';
 import 'package:soccer/features/auth/unlock_screen.dart';
 import 'package:soccer/features/settings/settings_screen.dart';
+
 import '../helpers/fake_sync_api.dart';
+
 import 'package:soccer/providers.dart';
 
 final _my = lookupAppLocalizations(const Locale('my'));
@@ -39,7 +42,7 @@ void main() {
 
   tearDown(() => database.close());
 
-  Widget wrap(Widget child) {
+  Widget wrap(Widget child, {FakeSyncApi? api, AppSettings? settings}) {
     return ProviderScope(
       overrides: [
         databaseProvider.overrideWithValue(database),
@@ -48,9 +51,9 @@ void main() {
           FixedConnectivityService(false),
         ),
         tokenStoreProvider.overrideWithValue(InMemoryTokenStore()),
-        syncApiProvider.overrideWithValue(FakeSyncApi()),
+        syncApiProvider.overrideWithValue(api ?? FakeSyncApi()),
         settingsProvider.overrideWith(
-          (ref) => Stream.value(AppSettings.defaults()),
+          (ref) => Stream.value(settings ?? AppSettings.defaults()),
         ),
       ],
       child: MaterialApp(
@@ -229,6 +232,93 @@ void main() {
     await tester.pump();
 
     expect((await repository.getSettings()).ownerPhone, '09 987 654 321');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
+  testWidgets('settings lets the owner edit account name and phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 3200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await repository.setupPin('123456');
+    final api = FakeSyncApi();
+    final settings = AppSettings.defaults().copyWith(
+      ownerName: 'Ko Aung',
+      accountPhone: '09111111111',
+    );
+
+    await tester.pumpWidget(
+      wrap(const SettingsScreen(), api: api, settings: settings),
+    );
+    await tester.pump();
+
+    expect(find.text('Ko Aung'), findsOneWidget);
+    expect(find.text('09111111111'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('editAccountButton')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('editAccountNameField')),
+      'Ko Zaw',
+    );
+    await tester.enterText(
+      find.byKey(const Key('editAccountPhoneField')),
+      '09 777 111 222',
+    );
+    await tester.tap(find.byKey(const Key('saveAccountButton')));
+    await tester.pumpAndSettle();
+
+    expect(api.updateAccountCalls, 1);
+    expect(api.profile.ownerName, 'Ko Zaw');
+    expect(api.profile.phone, '09 777 111 222');
+    final saved = await repository.getSettings();
+    expect(saved.ownerName, 'Ko Zaw');
+    expect(saved.accountPhone, '09 777 111 222');
+    expect(find.text(_my.accountSaved), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
+  testWidgets('settings shows an error when the new phone is taken', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 3200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await repository.setupPin('123456');
+    final api = FakeSyncApi()
+      ..updateAccountError = ApiException(
+        409,
+        'PHONE_TAKEN',
+        'This phone number is already registered',
+      );
+    final settings = AppSettings.defaults().copyWith(
+      ownerName: 'Ko Aung',
+      accountPhone: '09111111111',
+    );
+
+    await tester.pumpWidget(
+      wrap(const SettingsScreen(), api: api, settings: settings),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byKey(const Key('editAccountButton')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('editAccountPhoneField')),
+      '09999999999',
+    );
+    await tester.tap(find.byKey(const Key('saveAccountButton')));
+    await tester.pumpAndSettle();
+
+    expect(api.updateAccountCalls, 1);
+    expect(find.text(_my.accountPhoneTaken), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 1));

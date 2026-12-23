@@ -113,6 +113,64 @@ describe('account auth', () => {
     expect(missing.status).toBe(401);
   });
 
+  it('lets the owner edit account name and phone from settings', async () => {
+    const registered = await provisionOwner(app);
+    const other = await provisionOwner(app, {
+      phone: '09987654321',
+      ownerName: 'Other Owner',
+      fieldName: 'Other Field',
+    });
+
+    const updated = await request(app)
+      .patch('/api/v1/account/me')
+      .set('Authorization', `Bearer ${registered.token}`)
+      .send({ ownerName: 'Ko Aung', phone: '09 777 111 222' });
+    expect(updated.status).toBe(200);
+    expect(updated.body.owner).toMatchObject({
+      id: registered.owner.id,
+      ownerName: 'Ko Aung',
+      phone: '09777111222',
+      fieldName: 'Test Field',
+    });
+
+    const loginNew = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ phone: '09777111222', password: TEST_OWNER.password });
+    expect(loginNew.status).toBe(200);
+    expect(loginNew.body.owner.ownerName).toBe('Ko Aung');
+
+    const loginOld = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ phone: TEST_OWNER.phone, password: TEST_OWNER.password });
+    expect(loginOld.status).toBe(401);
+
+    const taken = await request(app)
+      .patch('/api/v1/account/me')
+      .set('Authorization', `Bearer ${registered.token}`)
+      .send({ phone: other.phone });
+    expect(taken.status).toBe(409);
+    expect(taken.body.error.code).toBe('PHONE_TAKEN');
+
+    const emptyName = await request(app)
+      .patch('/api/v1/account/me')
+      .set('Authorization', `Bearer ${registered.token}`)
+      .send({ ownerName: '   ' });
+    expect(emptyName.status).toBe(400);
+    expect(emptyName.body.error.code).toBe('VALIDATION_ERROR');
+
+    const badPhone = await request(app)
+      .patch('/api/v1/account/me')
+      .set('Authorization', `Bearer ${registered.token}`)
+      .send({ phone: 'abc' });
+    expect(badPhone.status).toBe(400);
+
+    const emptyBody = await request(app)
+      .patch('/api/v1/account/me')
+      .set('Authorization', `Bearer ${registered.token}`)
+      .send({});
+    expect(emptyBody.status).toBe(400);
+  });
+
   it('refreshes a token and revokes the previous one', async () => {
     const registered = await provisionOwner(app);
 

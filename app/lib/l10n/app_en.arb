@@ -370,5 +370,9 @@
   "paymentDeleteQuestion": "Delete this payment record?",
   "paymentDeleteHint": "It will be removed from your list. The admin keeps it for audit.",
   "paymentDeleted": "Payment record deleted",
-  "paymentDeletePending": "A pending notice can be deleted only after the admin reviews it."
+  "paymentDeletePending": "A pending notice can be deleted only after the admin reviews it.",
+  "editAccount": "Edit account",
+  "editAccountTitle": "Edit account name & phone",
+  "accountSaved": "Account updated",
+  "accountNameInvalid": "Enter a name (1–100 characters)"
 }

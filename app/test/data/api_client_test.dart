@@ -223,6 +223,38 @@ void main() {
     await api.deletePayment('payment-3');
   });
 
+  test('updates account name and phone', () async {
+    final client = MockClient((request) async {
+      expect(request.method, 'PATCH');
+      expect(request.url.path, '/api/v1/account/me');
+      expect(request.headers['Authorization'], 'Bearer token-1');
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      expect(body['ownerName'], 'Ko Zaw');
+      expect(body['phone'], '09777111222');
+      return http.Response(
+        jsonEncode({
+          'owner': ownerJson()
+            ..['ownerName'] = 'Ko Zaw'
+            ..['phone'] = '09777111222',
+        }),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    final api = ApiClient(
+      InMemoryTokenStore(token),
+      client: client,
+      baseUrl: 'http://test/api/v1',
+    );
+
+    final profile = await api.updateAccount(
+      ownerName: 'Ko Zaw',
+      phone: '09777111222',
+    );
+    expect(profile.ownerName, 'Ko Zaw');
+    expect(profile.phone, '09777111222');
+  });
+
   test('push parses per-item results', () async {
     final client = MockClient((request) async {
       expect(request.headers['Authorization'], 'Bearer token-1');

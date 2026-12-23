@@ -21,7 +21,7 @@
 | Phase 7 — Polish & QA | ✅ error/empty states, slot picker, i18n+edge tests (app 110 tests) |
 | Phase 8 — Release | 🟡 package id/signing/Docker/CI + emulator sync QA ပြီး (real device/store/backup ကျန်) |
 | Phase 9 — Public schedule | ✅ auth မလို `/schedule` web page + public API + owner phone sync |
-| Phase 10 — Multi-tenant SaaS | ✅ owner accounts/trial, manual payment + admin panel, read-only mode, per-owner `/schedule/:publicId`, Requirements ၄–၈ (server 62 / app 151 tests) |
+| Phase 10 — Multi-tenant SaaS | ✅ owner accounts/trial, manual payment + admin panel, read-only mode, per-owner `/schedule/:publicId`, Requirements ၄–၉ (server 63 / app 156 tests) |
 
 ---
 
@@ -405,6 +405,14 @@ soccer/
 - [x] Admin web: plans help text mentions custom months rule; payment card shows "Deleted by owner" timestamp
 - [x] Tests: server **62 pass / 9 suites**; Flutter **151 pass** (custom pricing, pending guard, pending delete rejection, owner delete + audit, breakdown UI, delete confirm)
 - [x] Docs updated (requirements/api/data-model/ui-flow/release/device-testing/launch checklist/implementation-plan/README)
+
+### Requirements ၉ — Report category filter + account name/phone edit (✅ code + tests)
+
+- [x] Report UI: monthly/yearly `ExpenseBreakdownList` filters to categories with `expenseFor > 0`; empty state `noExpenses`; deleted custom category with historical expenses still shown by name
+- [x] Server: `PATCH /account/me` updates `ownerName` and normalized unique `phone` (1–100 name, 6–30 phone pattern; duplicate → `409 PHONE_TAKEN`; empty body → 400); current token remains valid
+- [x] Flutter: `SyncApi.updateAccount`; `AuthController.updateAccount` saves updated profile locally; Settings → Account edit button opens name/login-phone dialog (`editAccountButton`, `editAccountNameField`, `editAccountPhoneField`, `saveAccountButton`), maps `PHONE_TAKEN`/network errors, success snackbar; ARB my/en keys
+- [x] Tests: server **63 pass / 9 suites**; Flutter **156 pass** (report breakdown hides zero categories + empty state, API PATCH, settings edit dialog success + conflict)
+- [x] Docs updated
 
 **မှတ်ချက်:** PIN/recovery/lockout သည် ယခု device-local သာ။ Owner phone/fieldName/publicId ကို `/account/me` ကနေ fetch; payment/pricing info ကို `/public/platform` ကနေ fetch။ Admin panel ကို server နဲ့အတူ static serve လုပ်သည် (`server/admin`, Dockerfile `COPY admin ./admin`)။ Storage/API times က 24-hour `HH:mm` ဖြစ်ပြီး UI အားလုံးမှာ 12-hour AM/PM ပြသည်။
 

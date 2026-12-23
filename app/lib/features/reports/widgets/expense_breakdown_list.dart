@@ -38,35 +38,50 @@ class ExpenseBreakdownList extends StatelessWidget {
         categories.add(byValue[category.value] ?? category);
       }
     }
+    // Only categories that actually have expenses in this report period.
+    final activeCategories = categories
+        .where((category) => totals.expenseFor(category) > 0)
+        .toList(growable: false);
+
+    if (activeCategories.isEmpty) {
+      return Card(
+        margin: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(
+            context.l10n.noExpenses,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      );
+    }
 
     return Card(
       margin: EdgeInsets.zero,
       child: Column(
         children: [
-          for (
-            var index = 0;
-            index < categories.length;
-            index++
-          ) ...[
+          for (var index = 0; index < activeCategories.length; index++) ...[
             if (index > 0) const Divider(height: 1),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               child: Row(
                 children: [
                   Icon(
-                    categories[index].icon,
+                    activeCategories[index].icon,
                     size: 20,
                     color: scheme.primary,
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      categories[index].label(context),
+                      activeCategories[index].label(context),
                       style: theme.textTheme.bodyMedium,
                     ),
                   ),
                   Text(
-                    formatMmk(totals.expenseFor(categories[index])),
+                    formatMmk(totals.expenseFor(activeCategories[index])),
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w600,
                     ),

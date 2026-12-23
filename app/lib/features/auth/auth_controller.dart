@@ -122,7 +122,9 @@ class AuthController extends Notifier<AuthState> {
   Future<void> _afterAccountLinked() async {
     final settings = await _repository.getSettings();
     state = state.copyWith(
-      status: settings.pinConfigured ? AuthStatus.locked : AuthStatus.needsSetup,
+      status: settings.pinConfigured
+          ? AuthStatus.locked
+          : AuthStatus.needsSetup,
       recoveryCode: null,
       remainingAttempts: null,
       lockUntil: settings.lockUntil,
@@ -269,8 +271,18 @@ class AuthController extends Notifier<AuthState> {
   Future<void> setThemeMode(String themeMode) =>
       _repository.setThemeMode(themeMode);
 
-  Future<void> setOwnerPhone(String? phone) =>
-      _repository.setOwnerPhone(phone);
+  Future<void> setOwnerPhone(String? phone) => _repository.setOwnerPhone(phone);
+
+  /// Updates the signed-in owner's account display name and login phone.
+  Future<void> updateAccount({
+    required String ownerName,
+    required String phone,
+  }) async {
+    final profile = await ref
+        .read(syncApiProvider)
+        .updateAccount(ownerName: ownerName, phone: phone);
+    await _repository.saveAccountProfile(profile);
+  }
 
   void lock() {
     if (state.status != AuthStatus.unlocked) return;

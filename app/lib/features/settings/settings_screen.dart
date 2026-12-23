@@ -10,6 +10,7 @@ import '../../core/l10n/error_messages.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/l10n/model_labels.dart';
+import '../../data/remote/api_client.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/expense_repository.dart';
 import '../../domain/models/app_settings.dart';
@@ -41,6 +42,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _changingPin = false;
   bool _updatingBiometric = false;
   bool _savingPhone = false;
+  bool _savingAccount = false;
   bool _phoneInitialized = false;
   String? _pinError;
 
@@ -93,8 +95,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final l10n = context.l10n;
     final value = _phoneController.text.trim();
 
-    if (value.isNotEmpty &&
-        !RegExp(r'^[0-9+\-\s()]{6,30}$').hasMatch(value)) {
+    if (value.isNotEmpty && !RegExp(r'^[0-9+\-\s()]{6,30}$').hasMatch(value)) {
       _showMessage(l10n.ownerPhoneInvalid);
       return;
     }
@@ -110,6 +111,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       _showMessage(l10n.genericError);
     } finally {
       if (mounted) setState(() => _savingPhone = false);
+    }
+  }
+
+  Future<void> _editAccount(AppSettings settings) async {
+    if (_savingAccount) return;
+    final result = await showDialog<({String ownerName, String phone})>(
+      context: context,
+      builder: (_) => _EditAccountDialog(
+        initialName: settings.ownerName ?? '',
+        initialPhone: settings.accountPhone ?? '',
+      ),
+    );
+    if (result == null || !mounted) return;
+
+    final l10n = context.l10n;
+    setState(() => _savingAccount = true);
+    try {
+      await ref
+          .read(authControllerProvider.notifier)
+          .updateAccount(ownerName: result.ownerName, phone: result.phone);
+      _showMessage(l10n.accountSaved);
+    } on ApiException catch (error) {
+      _showMessage(switch (error.code) {
+        'PHONE_TAKEN' => l10n.accountPhoneTaken,
+        'NETWORK_ERROR' => l10n.networkError,
+        _ => error.message.isNotEmpty ? error.message : l10n.genericError,
+      });
+    } catch (_) {
+      _showMessage(l10n.genericError);
+    } finally {
+      if (mounted) setState(() => _savingAccount = false);
     }
   }
 
@@ -163,9 +195,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (name == null || !mounted) return;
 
     try {
-      await ref
-          .read(expenseRepositoryProvider)
-          .createCustomCategory(name);
+      await ref.read(expenseRepositoryProvider).createCustomCategory(name);
       _showMessage(l10n.categoryAdded);
     } on ExpenseValidationException catch (error) {
       _showMessage(localizedErrorOf(l10n, error.errors.values.first));
@@ -234,7 +264,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (plan == 'yearly') return l10n.planYearly;
     if (plan == 'trial') return l10n.planTrial;
     final match = RegExp(r'(\d+)m$').firstMatch(plan);
-    final resolved = months ?? (match == null ? null : int.tryParse(match.group(1)!));
+    final resolved =
+        months ?? (match == null ? null : int.tryParse(match.group(1)!));
     if (resolved != null && resolved > 0) return l10n.planDuration(resolved);
     return plan;
   }
@@ -309,9 +340,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 onSelectionChanged: (selection) {
                   final next = selection.first;
                   if (next == themeMode) return;
-                  ref
-                      .read(authControllerProvider.notifier)
-                      .setThemeMode(next);
+                  ref.read(authControllerProvider.notifier).setThemeMode(next);
                 },
               ),
             ),
@@ -352,6 +381,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               leading: const Icon(Icons.person_outline),
               title: Text(settings.ownerName ?? '—'),
               subtitle: Text(settings.accountPhone ?? '—'),
+              trailing: IconButton(
+                key: const Key('editAccountButton'),
+                tooltip: l10n.editAccount,
+                onPressed: _savingAccount ? null : () => _editAccount(settings),
+                icon: _savingAccount
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.edit_outlined),
+              ),
             ),
             ListTile(
               leading: const Icon(Icons.stadium_outlined),
@@ -372,9 +413,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       l10n.expiresOn(
                         formatSyncTimestamp(
                           settings.subscriptionExpiresAt!,
-                          locale: Localizations.localeOf(
-                            context,
-                          ).languageCode,
+                          locale: Localizations.localeOf(context).languageCode,
                         ),
                       ),
                     ),
@@ -536,9 +575,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               onPressed: _signOut,
               icon: const Icon(Icons.logout),
               label: Text(l10n.signOut),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: scheme.error,
-              ),
+              style: OutlinedButton.styleFrom(foregroundColor: scheme.error),
             ),
           ),
         ],
@@ -565,6 +602,112 @@ class _SectionHeader extends StatelessWidget {
           fontWeight: FontWeight.bold,
         ),
       ),
+    );
+  }
+}
+
+class _EditAccountDialog extends StatefulWidget {
+  const _EditAccountDialog({
+    required this.initialName,
+    required this.initialPhone,
+  });
+
+  final String initialName;
+  final String initialPhone;
+
+  @override
+  State<_EditAccountDialog> createState() => _EditAccountDialogState();
+}
+
+class _EditAccountDialogState extends State<_EditAccountDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameController;
+  late final TextEditingController _phoneController;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.initialName);
+    _phoneController = TextEditingController(text: widget.initialPhone);
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _phoneController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (!_formKey.currentState!.validate()) return;
+    Navigator.of(context).pop((
+      ownerName: _nameController.text.trim(),
+      phone: _phoneController.text.trim(),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return AlertDialog(
+      title: Text(l10n.editAccountTitle),
+      content: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                key: const Key('editAccountNameField'),
+                controller: _nameController,
+                textInputAction: TextInputAction.next,
+                decoration: InputDecoration(
+                  labelText: l10n.ownerName,
+                  prefixIcon: const Icon(Icons.person_outline),
+                  border: const OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  final text = (value ?? '').trim();
+                  if (text.isEmpty) return l10n.required;
+                  if (text.length > 100) return l10n.accountNameInvalid;
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const Key('editAccountPhoneField'),
+                controller: _phoneController,
+                keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => _submit(),
+                decoration: InputDecoration(
+                  labelText: l10n.phoneNumber,
+                  prefixIcon: const Icon(Icons.phone_outlined),
+                  border: const OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  final phone = (value ?? '').trim();
+                  if (!RegExp(r'^[0-9+\-\s()]{6,30}$').hasMatch(phone)) {
+                    return l10n.phoneFormat;
+                  }
+                  return null;
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.close),
+        ),
+        FilledButton(
+          key: const Key('saveAccountButton'),
+          onPressed: _submit,
+          child: Text(l10n.save),
+        ),
+      ],
     );
   }
 }

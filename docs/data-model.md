@@ -263,7 +263,7 @@ Singleton (`_id = "platform-settings"`)။ Admin panel မှ ပြင်နိ
 - Range: `date >= YYYY-MM-01` and `date <= YYYY-MM-31`
 - ပွဲအရေအတွက် = count(`status = "completed"`)
 - စုစုပေါင်းဝင်ငွေ = sum(`price`) where `completed`
-- ထွက်ငွေ = group by `category`, sum(`amount`) — default ၅ မျိုးစလုံး + ရှိသမျှ custom category key များ ပြ
+- ထွက်ငွေ = group by `category`, sum(`amount`) — data/API တွင် default ၀ keys ပါနိုင်သည်; app UI သည် > 0 ရှိသော category များကိုသာ ပြသည်
 - စုစုပေါင်းထွက်ငွေ = sum(`amount`)
 - Net = income − expense
 

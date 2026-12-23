@@ -1742,6 +1742,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A pending notice can be deleted only after the admin reviews it.'**
   String get paymentDeletePending;
+
+  /// No description provided for @editAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit account'**
+  String get editAccount;
+
+  /// No description provided for @editAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit account name & phone'**
+  String get editAccountTitle;
+
+  /// No description provided for @accountSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Account updated'**
+  String get accountSaved;
+
+  /// No description provided for @accountNameInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name (1–100 characters)'**
+  String get accountNameInvalid;
 }
 
 class _AppLocalizationsDelegate

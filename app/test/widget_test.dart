@@ -123,6 +123,59 @@ void main() {
     expect(find.text('5,000 ကျပ်'), findsOneWidget);
   });
 
+  testWidgets('expense breakdown hides categories without expenses', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(
+        'my',
+        ExpenseBreakdownList(
+          totals: ReportTotals(
+            completedCount: 0,
+            income: 0,
+            expenseByCategory: {
+              ExpenseCategory.electricity: 10000,
+              ExpenseCategory.water: 0,
+              ExpenseCategory.maintenance: 5000,
+              ExpenseCategory.staff: 0,
+              ExpenseCategory.football: 0,
+            },
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text(_my.categoryElectricity), findsOneWidget);
+    expect(find.text(_my.categoryMaintenance), findsOneWidget);
+    expect(find.text(_my.categoryWater), findsNothing);
+    expect(find.text(_my.categoryStaff), findsNothing);
+    expect(find.text(_my.categoryFootball), findsNothing);
+    expect(find.text('15,000 ကျပ်'), findsOneWidget);
+  });
+
+  testWidgets('expense breakdown shows empty message without expenses', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(
+        'my',
+        ExpenseBreakdownList(
+          totals: ReportTotals(
+            completedCount: 0,
+            income: 0,
+            expenseByCategory: {
+              for (final category in ExpenseCategory.values) category: 0,
+            },
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text(_my.noExpenses), findsOneWidget);
+    expect(find.text(_my.categoryElectricity), findsNothing);
+    expect(find.text(_my.totalExpense), findsNothing);
+  });
+
   testWidgets('monthly breakdown renders twelve months', (tester) async {
     final months = [
       for (var number = 1; number <= 12; number++)

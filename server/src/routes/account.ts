@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { ApiError, notFound } from '../errors';
 import { requireAuth } from '../middleware/auth';
-import { OwnerModel, publicOwner } from '../models/owner';
+import { OwnerModel, normalizePhone, publicOwner } from '../models/owner';
 import {
   PAYMENT_METHODS,
   PaymentModel,
@@ -17,6 +17,22 @@ import {
 import { parse } from '../utils/validation';
 
 const phonePattern = /^[0-9+\-\s()]{6,30}$/;
+
+const updateAccountSchema = z
+  .object({
+    ownerName: z.string().trim().min(1).max(100).optional(),
+    phone: z
+      .string()
+      .trim()
+      .min(6)
+      .max(30)
+      .refine((value) => phonePattern.test(value), 'Use a valid phone number')
+      .optional(),
+  })
+  .strict()
+  .refine((body) => body.ownerName !== undefined || body.phone !== undefined, {
+    message: 'Provide ownerName or phone',
+  });
 
 const paymentSchema = z
   .object({
@@ -49,6 +65,47 @@ accountRouter.get('/me', async (request, response) => {
   if (!owner) {
     throw new ApiError(401, 'UNAUTHORIZED', 'Account no longer exists');
   }
+  response.json({ owner: publicOwner(owner.toObject()) });
+});
+
+/** Owner edits their account display name and login phone after signing in. */
+accountRouter.patch('/me', async (request, response) => {
+  const body = parse(updateAccountSchema, request.body);
+  const owner = await OwnerModel.findById(request.auth!.sub);
+  if (!owner) {
+    throw new ApiError(401, 'UNAUTHORIZED', 'Account no longer exists');
+  }
+
+  if (body.ownerName !== undefined) {
+    owner.ownerName = body.ownerName;
+  }
+  if (body.phone !== undefined) {
+    const phone = normalizePhone(body.phone);
+    if (phone !== owner.phone) {
+      const taken = await OwnerModel.exists({
+        phone,
+        _id: { $ne: owner._id },
+      });
+      if (taken) {
+        throw new ApiError(409, 'PHONE_TAKEN', 'This phone number is already registered');
+      }
+      owner.phone = phone;
+    }
+  }
+
+  try {
+    await owner.save();
+  } catch (error) {
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      (error as { code?: number }).code === 11000
+    ) {
+      throw new ApiError(409, 'PHONE_TAKEN', 'This phone number is already registered');
+    }
+    throw error;
+  }
+
   response.json({ owner: publicOwner(owner.toObject()) });
 });
 

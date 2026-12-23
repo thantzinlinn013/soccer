@@ -152,6 +152,11 @@ abstract class SyncApi {
 
   Future<OwnerProfile> fetchProfile();
 
+  Future<OwnerProfile> updateAccount({
+    required String ownerName,
+    required String phone,
+  });
+
   Future<PlatformInfo> fetchPlatformInfo();
 
   Future<PaymentRecord> submitPayment({
@@ -258,6 +263,19 @@ class ApiClient implements SyncApi {
   @override
   Future<OwnerProfile> fetchProfile() async {
     final json = await _authorized('GET', '/account/me');
+    return _owner(json);
+  }
+
+  @override
+  Future<OwnerProfile> updateAccount({
+    required String ownerName,
+    required String phone,
+  }) async {
+    final json = await _authorized(
+      'PATCH',
+      '/account/me',
+      body: {'ownerName': ownerName, 'phone': phone},
+    );
     return _owner(json);
   }
 
