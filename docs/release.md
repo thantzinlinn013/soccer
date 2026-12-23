@@ -95,8 +95,11 @@ flutter build apk --release \
 ```
 
 Output: `app/build/app/outputs/bundle/release/app-release.aab` နှင့်
-`app/build/app/outputs/flutter-apk/app-release.apk`။ နောက်ဆုံး build (12-hour AM/PM UI၊
-`96586da`): AAB ~61MB / APK ~62MB (signed)။
+`app/build/app/outputs/flutter-apk/app-release.apk`။ နောက်ဆုံး build (`b381999`၊
+Requirements ၄–၉၊ Render dart-defines): AAB 65.6MB (`119e3474…acf6`) / APK 66.6MB
+(`c3b3ac1b…5c00`, SHA-256)။ APK copy များ — `~/Desktop/SoccerFieldLedger-v1.0.0-release.apk`
+နှင့် AAB `~/Desktop/SoccerFieldLedger-v1.0.0-release.aab`။ GitHub prerelease:
+`v1.0.0-rc8`။
 
 လိုအပ်ချက်: Android SDK **cmdline-tools** (Flutter က AAB ထဲမှာ debug symbols
 ကျန်မကျန် စစ်ရန် `apkanalyzer` ကို ရှာသည်)။ မရှိလျှင် build ပြီးသော်လည်း
@@ -315,12 +318,12 @@ settings (my + en).
 | iOS bundle id | ✅ (build အတွက် Xcode/CocoaPods/Apple account လိုအပ်) |
 | CI: server lint/typecheck/test/build + Docker build, app analyze/test/release APK | ✅ latest verified run passed |
 | Server deploy files | ✅ `Dockerfile`, `.dockerignore`, `.env.example` |
-| Full test suite | ✅ app **146** / server **61** (2026-12-23) |
-| Production server deploy | ✅ Render `https://soccer-7do8.onrender.com` (`/api/v1/health` → db connected) |
+| Full test suite | ✅ app **156** / server **63** (2026-12-23) |
+| Production server deploy | ✅ Render `https://soccer-7do8.onrender.com` (`/api/v1/health` → db connected); `b381999` live (Req ၄–၉); production smoke PASS for account edit, conflict/validation, custom 5-month payment 200,000 MMK, pending guard 409, pending delete 409, monthly/yearly report shape; QA owners cleaned |
 | Admin panel + pricing/payment info | ✅ `/admin` live; plans editor + light/dark mode + senderName (Requirements ၄–၇) |
 | Public schedule per-owner HTTPS link | ✅ `/schedule/:publicId` live; verified slots/phone/refresh |
 | Privacy policy | ✅ `/privacy` live (my + en) |
-| Signed release build | ✅ AAB 62MB (`8c67b9af…4806e`) / APK 63MB (`645d6005…8022a`, SHA-256); signed with `~/soccer-release.jks`, Render dart-defines; APK copy at `~/Desktop/SoccerFieldLedger-v1.0.0-release.apk` |
+| Signed release build | ✅ AAB 65.6MB (`119e3474bd0711b1dfa4631809f9bfd7e472e8583c42a96681583b9e7e23acf6`) / APK 66.6MB (`c3b3ac1b37c8857b18087ac46a22484ee43c98e599f6c2973963eff2e3ab5c00`, SHA-256); signed with `~/soccer-release.jks`, Render dart-defines; APK copy at `~/Desktop/SoccerFieldLedger-v1.0.0-release.apk`; GitHub prerelease `v1.0.0-rc8` |
 | Emulator QA — owner flows | ✅ register/login/PIN/recovery/home/settings/public link/billing submit/history/sign-out/relogin/restart |
 | Emulator QA — admin flows | ✅ approve/reject (+409 repeat), extend, suspend/activate, read-only banner, app refresh |
 | Emulator QA — offline sync | ✅ airplane mode booking saved locally → reconnect auto sync → server verified, no duplicates |
