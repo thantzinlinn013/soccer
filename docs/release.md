@@ -321,6 +321,8 @@ settings (my + en).
   - Screens: Home (blue gradient income hero + quick action grid + modern upcoming list), Day view (modern date navigator, current-time chip, stats pills, slot cards), booking/expense tiles, expense list (blue total hero + month navigator), reports (summary cards + blue net card + breakdowns), billing (blue subscription hero + payment history cards), settings (grouped section headers), auth (blue gradient hero login/register card, blue gradient splash, logo card PIN unlock, modern setup/recovery screens).
   - Web: admin panel `admin.css?v=15`, public schedule `schedule.css?v=4`, privacy `privacy.css?v=3`, `theme-color` `#2563eb` — blue/white light + navy dark mode, modern buttons/tabs/cards/badges/modals/call bar။
 - **Tests:** Flutter 161 widget/unit tests + `flutter analyze` clean; server 67 tests/9 suites + lint/typecheck clean; JS `node --check` clean။
+- **Build rc13:** AAB 65,146,144 bytes — SHA-256 `55e8c831fea880366f33bdac81879bfa9130dbe99bed2cf9ef162c332f981902`; APK 66,260,984 bytes — SHA-256 `d50db14daf352881d02e684bef7e1efa7db9e70a040abc2d87c086af58214df5`; local copies `~/Desktop/SoccerFieldLedger-v1.0.0-release.apk/.aab`; APK mirror `https://files.catbox.moe/03dhq9.apk`; GitHub prerelease `https://github.com/thantzinlinn013/soccer/releases/tag/v1.0.0-rc13`။
+- **Production deploy:** Render live on `a055d14`; `/api/v1/health` ok/db connected, admin `admin.css?v=15`, privacy `privacy.css?v=3` verified။
 
 ---
 
