@@ -344,6 +344,21 @@ a {
   color: #fff;
 }
 
+.slot.is-pending {
+  border-color: #fde68a;
+  border-style: dashed;
+  background: var(--amber-50);
+}
+
+.slot.is-pending .badge {
+  background: var(--amber-700);
+  color: #fff;
+}
+
+.slot.is-pending.is-now {
+  border-style: solid;
+}
+
 .slot.is-past {
   background: #f1f5f9;
   color: #94a3b8;
@@ -977,6 +992,11 @@ body.booking-open {
 
   .slot.is-busy {
     background: var(--red-50);
+  }
+
+  .slot.is-pending {
+    border-color: rgba(251, 191, 36, 0.35);
+    background: rgba(245, 158, 11, 0.12);
   }
 
   .slot.is-past {

@@ -45,7 +45,7 @@ describe('online booking and MMQR prepayment', () => {
       onlineBookingEnabled: true,
       onlineBookingPrice: 15000,
       paymentAccountName: 'Test Field KBZPay',
-      paymentAccountPhone: '09123456789',
+      paymentAccountPhone: '09555000111',
       paymentQrImage: QR_IMAGE,
       paymentInstructions: 'Scan MMQR and transfer the exact amount.',
       ...overrides,
@@ -94,33 +94,32 @@ describe('online booking and MMQR prepayment', () => {
     });
   });
 
-  it('publishes owner-configured online booking and MMQR details', async () => {
+  it('publishes online booking price without exposing payment details publicly', async () => {
     const patch = await enableOnlineBooking();
     expect(patch.body).toMatchObject({
       onlineBookingEnabled: true,
       onlineBookingPrice: 15000,
       effectiveOnlineBookingPrice: 15000,
       paymentAccountName: 'Test Field KBZPay',
-      paymentAccountPhone: '09123456789',
+      paymentAccountPhone: '09555000111',
       paymentQrImage: QR_IMAGE,
       paymentInstructions: 'Scan MMQR and transfer the exact amount.',
     });
 
     const schedule = await request(app).get(schedulePath());
     expect(schedule.status).toBe(200);
-    expect(schedule.body.onlineBooking).toMatchObject({
+    expect(schedule.body.onlineBooking).toEqual({
       enabled: true,
       price: 15000,
-      payment: {
-        accountName: 'Test Field KBZPay',
-        accountPhone: '09123456789',
-        qrImage: QR_IMAGE,
-        instructions: 'Scan MMQR and transfer the exact amount.',
-      },
+      noRefundNotice: expect.stringContaining('No refund'),
     });
-    expect(schedule.body.onlineBooking.noRefundNotice).toContain('No refund');
-    expect(JSON.stringify(schedule.body)).not.toContain('Client FC');
-    expect(JSON.stringify(schedule.body)).not.toContain('TXN-123456');
+    const serialized = JSON.stringify(schedule.body);
+    expect(serialized).not.toContain('Test Field KBZPay');
+    expect(serialized).not.toContain('09555000111');
+    expect(serialized).not.toContain('Scan MMQR');
+    expect(serialized).not.toContain(QR_IMAGE);
+    expect(serialized).not.toContain('Client FC');
+    expect(serialized).not.toContain('TXN-123456');
   });
 
   it('validates booking windows and scheduled slot alignment', async () => {
@@ -166,11 +165,26 @@ describe('online booking and MMQR prepayment', () => {
     const heldSlot = heldSchedule.body.slots.find(
       (slot: { startTime: string }) => slot.startTime === '10:00',
     );
-    expect(heldSlot.available).toBe(false);
+    expect(heldSlot).toMatchObject({ available: false, pending: true });
+    // Other visitors only see a pending slot, never the owner's QR/account.
+    const heldJson = JSON.stringify(heldSchedule.body);
+    expect(heldJson).not.toContain('Test Field KBZPay');
+    expect(heldJson).not.toContain('09555000111');
+    expect(heldJson).not.toContain(QR_IMAGE);
 
     const duplicate = await createHold();
     expect(duplicate.status).toBe(409);
     expect(duplicate.body.error.code).toBe('SLOT_TAKEN');
+
+    // The paying client can restore their own unpaid request with payment info.
+    const ownStatus = await request(app).get(`/api/v1/public/online-bookings/${id}`);
+    expect(ownStatus.status).toBe(200);
+    expect(ownStatus.body.payment).toMatchObject({
+      accountName: 'Test Field KBZPay',
+      accountPhone: '09555000111',
+      qrImage: QR_IMAGE,
+      instructions: 'Scan MMQR and transfer the exact amount.',
+    });
 
     const ownerConflict = await auth(
       owner.token,
@@ -219,6 +233,21 @@ describe('online booking and MMQR prepayment', () => {
     expect(duplicatePay.status).toBe(409);
     expect(duplicatePay.body.error.code).toBe('PAYMENT_ALREADY_SUBMITTED');
 
+    // While awaiting owner review the slot stays locked as pending, other
+    // clients cannot start a payment, and payment details are no longer sent
+    // with the public status response.
+    const pendingSchedule = await request(app).get(schedulePath());
+    const pendingSlot = pendingSchedule.body.slots.find(
+      (slot: { startTime: string }) => slot.startTime === '10:00',
+    );
+    expect(pendingSlot).toMatchObject({ available: false, pending: true });
+    const pendingDuplicate = await createHold();
+    expect(pendingDuplicate.status).toBe(409);
+    expect(pendingDuplicate.body.error.code).toBe('SLOT_TAKEN');
+    const pendingStatus = await request(app).get(`/api/v1/public/online-bookings/${id}`);
+    expect(pendingStatus.body.onlineBooking.status).toBe('pending_review');
+    expect(pendingStatus.body.payment).toBeUndefined();
+
     const ownerList = await auth(owner.token, request(app).get('/api/v1/online-bookings'));
     expect(ownerList.body.items[0].payment).toMatchObject({
       senderName: 'Client Payer',
@@ -264,6 +293,13 @@ describe('online booking and MMQR prepayment', () => {
       bookingId,
       noRefund: false,
     });
+    expect(publicStatus.body.payment).toBeUndefined();
+
+    const confirmedSchedule = await request(app).get(schedulePath());
+    const confirmedSlot = confirmedSchedule.body.slots.find(
+      (slot: { startTime: string }) => slot.startTime === '10:00',
+    );
+    expect(confirmedSlot).toMatchObject({ available: false, pending: false });
 
     const approveAgain = await auth(
       owner.token,
@@ -342,6 +378,13 @@ describe('online booking and MMQR prepayment', () => {
     const id = hold.body.onlineBooking.id as string;
     expect((await pay(id)).status).toBe(200);
 
+    const beforeReject = await request(app).get(schedulePath());
+    expect(
+      beforeReject.body.slots.find(
+        (item: { startTime: string }) => item.startTime === '12:00',
+      ),
+    ).toMatchObject({ available: false, pending: true });
+
     const rejected = await auth(
       owner.token,
       request(app).post(`/api/v1/online-bookings/${id}/reject`),
@@ -357,11 +400,19 @@ describe('online booking and MMQR prepayment', () => {
     const slot = schedule.body.slots.find(
       (item: { startTime: string }) => item.startTime === '12:00',
     );
-    expect(slot.available).toBe(true);
+    expect(slot).toMatchObject({ available: true, pending: false });
 
     const publicStatus = await request(app).get(`/api/v1/public/online-bookings/${id}`);
     expect(publicStatus.body.onlineBooking.status).toBe('rejected');
     expect(publicStatus.body.onlineBooking.reviewNote).toBe('Transaction not found');
+    expect(publicStatus.body.payment).toBeUndefined();
+
+    // After rejection another customer can hold and pay for the slot again.
+    const secondHold = await createHold('12:00');
+    expect(secondHold.status).toBe(201);
+    const secondPay = await pay(secondHold.body.onlineBooking.id as string);
+    expect(secondPay.status).toBe(200);
+    expect(secondPay.body.onlineBooking.status).toBe('pending_review');
 
     const again = await auth(
       owner.token,
@@ -465,7 +516,7 @@ describe('online booking and MMQR prepayment', () => {
     const slot = schedule.body.slots.find(
       (item: { startTime: string }) => item.startTime === '14:00',
     );
-    expect(slot.available).toBe(true);
+    expect(slot).toMatchObject({ available: true, pending: false });
 
     const status = await request(app).get(`/api/v1/public/online-bookings/${id}`);
     expect(status.body.onlineBooking.status).toBe('expired');

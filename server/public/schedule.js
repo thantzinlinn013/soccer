@@ -27,6 +27,7 @@
       schedule: 'အချိန်ဇယား',
       available: 'အား',
       busy: 'မအား',
+      pendingSlot: 'ဘွတ်ကင်မရသေးပါ',
       now: 'ယခု',
       nowFree: 'ယခု · အား',
       nowBusy: 'ယခု · မအား',
@@ -135,6 +136,7 @@
       schedule: 'Schedule',
       available: 'Free',
       busy: 'Booked',
+      pendingSlot: 'Booking pending',
       now: 'Now',
       nowFree: 'Now · Free',
       nowBusy: 'Now · Booked',
@@ -458,7 +460,13 @@
       }
       row.className =
         'slot ' +
-        (slot.past ? 'is-past' : slot.available ? 'is-free' : 'is-busy') +
+        (slot.past
+          ? 'is-past'
+          : slot.available
+            ? 'is-free'
+            : slot.pending
+              ? 'is-pending'
+              : 'is-busy') +
         (isCurrent ? ' is-now' : '') +
         (bookable ? ' is-bookable' : '');
 
@@ -479,7 +487,9 @@
             ? canBookOnline
               ? t('bookSlot')
               : t('available')
-            : t('busy');
+            : slot.pending
+              ? t('pendingSlot')
+              : t('busy');
 
       row.appendChild(time);
       row.appendChild(badge);
@@ -634,7 +644,7 @@
       startTime: slot.startTime,
       endTime: slot.endTime,
     };
-    booking.payment = data.onlineBooking.payment || null;
+    booking.payment = null;
     booking.request = null;
     booking.error = '';
     booking.slipDataUrl = null;
@@ -878,10 +888,7 @@
       return;
     }
     booking.request = result.data.onlineBooking;
-    booking.payment =
-      result.data.payment ||
-      (lastData && lastData.onlineBooking && lastData.onlineBooking.payment) ||
-      null;
+    booking.payment = result.data.payment || null;
     booking.slipDataUrl = null;
     booking.slipError = '';
     booking.renderedKey = '';
@@ -1479,9 +1486,7 @@
     }
     booking.request = request;
     booking.payment =
-      lastData && lastData.onlineBooking && lastData.onlineBooking.payment
-        ? lastData.onlineBooking.payment
-        : null;
+      request.status === 'awaiting_payment' ? result.data.payment || null : null;
     booking.renderedKey = '';
     openBookingModal();
   }

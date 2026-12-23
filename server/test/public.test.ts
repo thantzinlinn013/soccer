@@ -50,6 +50,7 @@ describe('public schedule', () => {
       endTime: '07:00',
       available: expect.any(Boolean),
       past: expect.any(Boolean),
+      pending: expect.any(Boolean),
     });
 
     // No booking details or money may leak through the public payload.

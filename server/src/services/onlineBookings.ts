@@ -19,18 +19,24 @@ export const PUBLIC_DAYS = 8;
 export const NO_REFUND_NOTICE =
   'ငွေလွှဲပြီးနောက် cancel လုပ်ပါက ငွေပြန်အမ်းမည်မဟုတ်ပါ။ / No refund after payment once cancelled.';
 
+export interface PublicPaymentDetails {
+  accountName: string | null;
+  accountPhone: string | null;
+  qrImage: string | null;
+  instructions: string | null;
+}
+
 export interface PublicOnlineBookingConfig {
   enabled: boolean;
   price?: number;
-  payment?: {
-    accountName: string | null;
-    accountPhone: string | null;
-    qrImage: string | null;
-    instructions: string | null;
-  };
   noRefundNotice?: string;
 }
 
+/**
+ * Public schedule metadata. Payment/MMQR details are deliberately NOT part of
+ * this payload: they are only returned to the client that holds a slot so
+ * other visitors never see the owner's QR/account details.
+ */
 export function publicOnlineBookingConfig(
   settings: Settings | null,
   ownerActive: boolean,
@@ -40,13 +46,19 @@ export function publicOnlineBookingConfig(
   return {
     enabled: true,
     price: effectiveOnlineBookingPrice(settings),
-    payment: {
-      accountName: settings.paymentAccountName?.trim() || null,
-      accountPhone: settings.paymentAccountPhone?.trim() || null,
-      qrImage: settings.paymentQrImage || null,
-      instructions: settings.paymentInstructions?.trim() || null,
-    },
     noRefundNotice: NO_REFUND_NOTICE,
+  };
+}
+
+/** Payment instructions shown only to the client currently holding a slot. */
+export function publicPaymentDetails(
+  settings: Settings | null,
+): PublicPaymentDetails {
+  return {
+    accountName: settings?.paymentAccountName?.trim() || null,
+    accountPhone: settings?.paymentAccountPhone?.trim() || null,
+    qrImage: settings?.paymentQrImage || null,
+    instructions: settings?.paymentInstructions?.trim() || null,
   };
 }
 

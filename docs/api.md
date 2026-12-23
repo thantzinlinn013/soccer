@@ -670,14 +670,14 @@ Platform ဈေးနှုန်းနဲ့ manual transfer အချက်အ
   "closeTime": "23:00",
   "ownerPhone": "09 123 456 789",
   "slots": [
-    { "startTime": "06:00", "endTime": "07:00", "available": false, "past": true },
-    { "startTime": "07:00", "endTime": "08:00", "available": true, "past": false },
-    { "startTime": "08:00", "endTime": "09:00", "available": false, "past": false }
+    { "startTime": "06:00", "endTime": "07:00", "available": false, "past": true, "pending": false },
+    { "startTime": "07:00", "endTime": "08:00", "available": true, "past": false, "pending": false },
+    { "startTime": "08:00", "endTime": "09:00", "available": false, "past": false, "pending": false }
   ]
 }
 ```
 
-`ownerPhone` မထည့်ရသေးရင် `null`။ `nowTime` သည် Myanmar လက်ရှိအချိန် `HH:mm` (24-hour) ဖြစ်ပြီး public page က လက်ရှိ slot highlight အတွက် သုံးသည် (page JS ကလည်း clock ကို 15s တစ်ခါ refresh လုပ်သည်)။
+`ownerPhone` မထည့်ရသေးရင် `null`။ `nowTime` သည် Myanmar လက်ရှိအချိန် `HH:mm` (24-hour) ဖြစ်ပြီး public page က လက်ရှိ slot highlight အတွက် သုံးသည် (page JS ကလည်း clock ကို 15s တစ်ခါ refresh လုပ်သည်)။ `pending: true` ဆိုတာ အခြား customer တစ်ဦးက ထို slot ကို online payment/review အတွက် ကိုင်ထားနေခြင်း (QR/အကောင့်အချက်အလက် လုံးဝ မပါ) — public page တွင် `ဘွတ်ကင်မရသေးပါ / Booking pending` badge ပြပြီး click မလုပ်နိုင်ပါ။
 
 ### GET `/schedule/:publicId` (Public web page)
 
@@ -685,7 +685,7 @@ Server က login မလိုတဲ့ mobile-friendly HTML/CSS/JS page ကိ�
 Customer တွေ owner ပေးထားတဲ့ link ကို share ရုံနဲ့ date chip (ဒီနေ့ + နောက် ၇ ရက်)၊ slot တစ်ခုစီရဲ့ အား/မအား/ကုန်ဆုံး၊ owner ဖုန်းနံပါတ် + `tel:` tap-to-call ကို ကြည့်နိုင်သည်။
 Page က `publicId` ကို URL ကနေ ယူပြီး အပေါ်က public API ကိုပဲ ခေါ်သည်။ Page တွင် လက်ရှိ Myanmar အချိန် (12h AM/PM) ပြပြီး လက်ရှိအချိန်ကျရောက်နေသော slot ကို `is-now` (အပြာရောင် highlight + `Now · Free/Booked` / `ယခု · အား/မအား` badge) ဖြင့် ပြသည်; legend တွင် `Now` ပါသည်; clock ကို 15 စက္ကန့်တစ်ခါ refresh လုပ်သည်။
 
-Owner က online booking ဖွင့်ထားပြီး subscription active ဖြစ်ရင် public page သည် **online booking + MMQR prepayment** UI ကို ပြသည် — အားနေသော slot ကို နှိပ်ပြီး အမည်/ဖုန်း ဖြည့် → ၁၅ မိနစ် hold countdown → MMQR ပုံ/အကောင့်အချက်အလက် + no-refund notice → ငွေလွှဲပြီး sender အမည်/ဖုန်း/transaction ref (+ slip ပုံ optional; browser မှာ ဖိသိပ်ပြီး ≤600k chars) တင် → `pending_review` → 8s poll/refresh → owner approve ရင် ticket (`bookingId`, payment ref) ပြ → client cancel လုပ်ရင် "ငွေပြန်အမ်းမည်မဟုတ်ပါ" notice ပြ။ မြန်မာ/English toggle နှင့် dark mode ပါသည်; active booking ကို `localStorage` မှာ မှတ်ထားပြီး reload ရင် ပြန်ပြ။ Assets များ `/public/schedule.css?v=5` / `/public/schedule.js?v=4`။ (Legacy `/schedule` လည်း page ကို serve သည် — ဒါပေမယ့် customer link က `/schedule/:publicId` ပဲ ဖြစ်ရမည်။)
+Owner က online booking ဖွင့်ထားပြီး subscription active ဖြစ်ရင် public page သည် **online booking + MMQR prepayment** UI ကို ပြသည် — အားနေသော slot ကို နှိပ်ပြီး အမည်/ဖုန်း ဖြည့် → ၁၅ မိနစ် hold countdown → MMQR ပုံ/အကောင့်အချက်အလက် + no-refund notice (hold ရသူကိုသာ ပြ) → ငွေလွှဲပြီး sender အမည်/ဖုန်း/transaction ref (+ slip ပုံ optional; browser မှာ ဖိသိပ်ပြီး ≤600k chars) တင် → `pending_review` → 8s poll/refresh → owner approve ရင် ticket (`bookingId`, payment ref) ပြ → client cancel လုပ်ရင် "ငွေပြန်အမ်းမည်မဟုတ်ပါ" notice ပြ။ အခြား visitor များက ကိုင်ထားခံရသော slot ကို **`ဘွတ်ကင်မရသေးပါ / Booking pending`** အဖြစ်သာ မြင်ပြီး QR/payment အချက်အလက် လုံးဝ မရ၊ click မလုပ်နိုင်ပါ; owner accept/reject လုပ်ပြီးမှ (reject ဖြစ်ရင်) slot ပြန်လွတ်ပြီး payment/booking ပြန်လုပ်နိုင်သည်။ မြန်မာ/English toggle နှင့် dark mode ပါသည်; active booking ကို `localStorage` မှာ မှတ်ထားပြီး reload ရင် `GET /online-bookings/:id` မှ payment details ပြန်ရယူပြီး ပြန်ပြ။ Assets များ `/public/schedule.css?v=5` / `/public/schedule.js?v=4`။ (Legacy `/schedule` လည်း page ကို serve သည် — ဒါပေမယ့် customer link က `/schedule/:publicId` ပဲ ဖြစ်ရမည်။)
 
 ### GET `/privacy` (Public web page)
 
@@ -812,10 +812,10 @@ Static MMQR + owner approval flow. Customer never sees other bookings; only the 
 
 ### Public endpoints (no auth, rate-limited)
 
-- `GET /public/schedule/:publicId` — adds `onlineBooking: { enabled: false }` when off, or `{ enabled: true, price, payment: { accountName, accountPhone, qrImage, instructions }, noRefundNotice }` when enabled and owner active. Unexpired `awaiting_payment` + `pending_review` holds mark slots unavailable; cancelled/expired holds release the slot.
+- `GET /public/schedule/:publicId` — adds `onlineBooking: { enabled: false }` when off, or `{ enabled: true, price, noRefundNotice }` when enabled and owner active. **Payment/MMQR details (`qrImage`, account name/phone, instructions) are never included in the public schedule payload.** Slots include `pending: true` when an unexpired `awaiting_payment`/`pending_review` online hold exists (slot unavailable and not clickable; no customer/payment data exposed); cancelled/expired/rejected holds release the slot, confirmed bookings show `available: false, pending: false`. Payment details are only returned to the client that created the hold (`POST .../online-bookings`) or to `GET /public/online-bookings/:id` while that request is `awaiting_payment` and owner active (so the paying client can reload/restore their QR).
 - `POST /public/schedule/:publicId/online-bookings` — body `{ teamName, phone, date, startTime }` (slot must be an on-grid public slot within today + 7 days, not past). Server derives `price`, `durationMinutes`, `endTime`; creates `OnlineBooking` status `awaiting_payment` with `holdExpiresAt` = +15 minutes. Returns `201 { onlineBooking, holdMinutes: 15, payment, noRefundNotice }`. Errors: `400 VALIDATION_ERROR`, `403 ONLINE_BOOKING_DISABLED`, `409 SLOT_TAKEN`, `409 DATE_NOT_BOOKABLE`, `409 SLOT_PAST`.
 - `POST /public/online-bookings/:id/payment` — body `{ senderName, senderPhone, transactionRef, slipImage? }` (slip optional image). Converts `awaiting_payment` → `pending_review`; returns `{ onlineBooking }`. Owner subscription expired/suspended ဖြစ်နေရင် `403 ONLINE_BOOKING_DISABLED`. Errors: `409 HOLD_EXPIRED`, `409 PAYMENT_ALREADY_SUBMITTED`, `409 ONLINE_BOOKING_NOT_PAYABLE`.
-- `GET /public/online-bookings/:id` — client polls status/ticket; returns `{ onlineBooking }` with `status`, `bookingId`, `reviewNote`, `cancelledBy`, `noRefund`, `noRefundNotice`. Expired unpaid holds become `expired` lazily.
+- `GET /public/online-bookings/:id` — client polls status/ticket; returns `{ onlineBooking }` with `status`, `bookingId`, `reviewNote`, `cancelledBy`, `noRefund`, `noRefundNotice`. Expired unpaid holds become `expired` lazily. While `status = 'awaiting_payment'` (and owner active) it also returns `payment: { accountName, accountPhone, qrImage, instructions }`; `pending_review`/confirmed/rejected/expired/cancelled responses omit `payment`.
 - `POST /public/online-bookings/:id/cancel` — cancels request or confirmed booking; `cancelledBy: 'client'`. Paid cancellations (`payment != null`) return `noRefund: true` + bilingual `noRefundNotice`; confirmed booking's linked `Booking` becomes `cancelled` (retained payment). Paid request ကို owner approve မလုပ်ခင် (`pending_review`) cancel လုပ်ရင်လည်း cancelled `Booking` record တစ်ခု ဖန်တီးပြီး ထို `paidAmount` ကို retained income အဖြစ် report မှာ ဆက်တွက်သည်; slot ပြန်လွတ်သည်။ Cancellation claim ကို atomic `findOneAndUpdate` ဖြင့် လုပ်ပြီး already cancelled ဖြစ်ရင် idempotent response ပြ။
 
 ### Owner endpoints (Bearer owner token)

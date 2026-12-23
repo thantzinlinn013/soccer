@@ -378,6 +378,9 @@
 6. Owner က `POST /online-bookings/:id/approve` (သို့မဟုတ် Phase 3 app) approve လုပ်ပါ → public page တွင် **အခြေအနေ ပြန်စစ်မည်** နှိပ်/၈ စက္ကန့်စောင့် → `ဘွတ်ကင် အတည်ပြုပြီး` ticket (Booking ID + payment ref) ပြလား? Slot က public schedule မှာ busy ဖြစ်နေလား?
 7. Ticket မှ **ဘွတ်ကင် Cancel လုပ်မည်** → confirm → `Cancel လုပ်ပြီးပါပြီ` + **ငွေပြန်အမ်းမည်မဟုတ်ပါ** warning ပြလား? Slot ပြန်လွတ်သွားပြီး အခြားသူ ဘွတ်ကင်ပြန်လုပ်နိုင်လား?
 8. မြန်မာ/English toggle နှိပ်ပြီး modal copy အားလုံး ပြောင်းလား? ဖုန်း dark mode နှင့် light mode နှစ်မျိုးလုံး ဖတ်ရှုရလွယ်ကူလား?
+9. **QR privacy / slot lock:** Client A က slot တစ်ခုကို ရွေးပြီး MMQR payment screen ရောက်နေချိန် Client B ရဲ့ browser/phone (သို့မဟုတ် incognito) မှ schedule ကို ဖွင့်ပါ → အဲဒီ slot ကို **`ဘွတ်ကင်မရသေးပါ / Booking pending`** badge ဖြင့်သာ ပြပြီး click မရ/QR မပေါ်လား? Page source/network response ထဲမှာ `qrImage`/payment account/instructions မပါဘူးလား?
+10. Client A က payment details တင်ပြီး `Owner စစ်ဆေးနေသည်` ရောက်နေချိန် Client B မှ ထို slot ကို ရွေးလို့မရ/တင်လို့မရဘူးလား? Owner က **Reject** လုပ်ပြီးမှ Client B (သို့မဟုတ် Client A) က slot ကို ပြန်ရွေးပြီး payment တင်လို့ရလား? Owner **Approve** လုပ်ရင်တော့ slot က confirmed booking အဖြစ် ဆက်ပိတ်နေလား?
+11. Client A ရဲ့ payment screen ကို reload လုပ်ပါ → countdown + QR/payment details ပြန်ပေါ်လား? Payment details တင်ပြီး pending ဖြစ်နေချိန် reload လုပ်ရင်တော့ QR မလိုအပ်တော့ဘဲ pending status ပြန်ပေါ်လား?
 
 ### 13.2 Owner side / edge cases (API သို့မဟုတ် Phase 3 app)
 1. `GET /online-bookings` တွင် customer phone + payment details/slip ပြလား? အခြား owner ရဲ့ request မမြင်ရဘူးလား?

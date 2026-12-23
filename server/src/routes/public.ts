@@ -25,6 +25,7 @@ import {
   findConflictingOnlineHold,
   publicOnlineBooking,
   publicOnlineBookingConfig,
+  publicPaymentDetails,
 } from '../services/onlineBookings';
 import { parse } from '../utils/validation';
 import {
@@ -44,6 +45,8 @@ export interface PublicSlot {
   endTime: string;
   available: boolean;
   past: boolean;
+  /** True while another customer holds this slot for online payment/review. */
+  pending: boolean;
 }
 
 const dateSchema = z.string().refine(isValidDate, 'Use a valid YYYY-MM-DD date');
@@ -199,16 +202,20 @@ publicRouter.get('/schedule/:publicId', publicRateLimit, async (request, respons
     .select('startTime endTime')
     .lean<Array<{ startTime: string; endTime: string }>>();
 
-  const busyWindows = [...bookings, ...holds];
+  const overlaps = (
+    window: { startTime: string; endTime: string },
+    startTime: string,
+    endTime: string,
+  ) => window.startTime < endTime && window.endTime > startTime;
   const slots: PublicSlot[] = [];
   let start = PUBLIC_OPEN_TIME;
 
   while (start < PUBLIC_CLOSE_TIME) {
     const candidate = addMinutes(start, slotMinutes) ?? PUBLIC_CLOSE_TIME;
     const end = candidate > PUBLIC_CLOSE_TIME ? PUBLIC_CLOSE_TIME : candidate;
-    const busy = busyWindows.some(
-      (booking) => booking.startTime < end && booking.endTime > start,
-    );
+    const booked = bookings.some((booking) => overlaps(booking, start, end));
+    const held = !booked && holds.some((hold) => overlaps(hold, start, end));
+    const busy = booked || held;
     const past = date < now.date || (date === now.date && end <= now.time);
 
     slots.push({
@@ -216,6 +223,9 @@ publicRouter.get('/schedule/:publicId', publicRateLimit, async (request, respons
       endTime: end,
       available: !busy && !past,
       past,
+      // Only reveal that the slot is awaiting payment/review; never who holds
+      // it or any QR/payment details.
+      pending: held && !past,
     });
 
     if (end >= PUBLIC_CLOSE_TIME) break;
@@ -339,7 +349,7 @@ publicRouter.post(
       response.status(201).json({
         onlineBooking: publicOnlineBooking(created.toObject()),
         holdMinutes: PAYMENT_HOLD_MINUTES,
-        payment: publicOnlineBookingConfig(settings, true).payment ?? null,
+        payment: publicPaymentDetails(settings),
         noRefundNotice: NO_REFUND_NOTICE,
       });
     } catch (error) {
@@ -423,7 +433,26 @@ publicRouter.get('/online-bookings/:id', publicRateLimit, async (request, respon
   if (!booking) {
     throw new ApiError(404, 'ONLINE_BOOKING_NOT_FOUND', 'Booking request not found');
   }
-  response.json({ onlineBooking: publicOnlineBooking(booking) });
+
+  // Only the holder of an unpaid request gets the QR/payment details back so
+  // the page can restore after a reload. Other visitors never receive them.
+  let payment: ReturnType<typeof publicPaymentDetails> | undefined;
+  if (booking.status === 'awaiting_payment') {
+    const owner = await OwnerModel.findById(booking.ownerId);
+    const settings = owner ? await SettingsModel.findById(owner._id) : null;
+    if (
+      owner &&
+      ownerAccess(owner) === 'active' &&
+      settings?.onlineBookingEnabled
+    ) {
+      payment = publicPaymentDetails(settings);
+    }
+  }
+
+  response.json({
+    onlineBooking: publicOnlineBooking(booking),
+    ...(payment ? { payment } : {}),
+  });
 });
 
 /** Customer cancels their request/booking; paid cancellations are not refunded. */
