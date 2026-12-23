@@ -1,6 +1,6 @@
 # Release Guide — Soccer Field Ledger
 
-> **Status:** Release candidate v0.9 — Phase 0–10 + Requirements ၄–၁၀ + ၁–၃ + blue/white UI/UX redesign + online booking/MMQR (Phase 1 server live, Phase 2 client web live, Phase 3 owner app implemented locally) + Phase 4 pending; production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: Phase 3 commit/push/deploy + real-device QA, Atlas backup/monitoring, legacy data decision
+> **Status:** Release candidate v0.9 — Phase 0–10 + Requirements ၄–၁၀ + ၁–၃ + blue/white UI/UX redesign + online booking/MMQR (Phase 1 server live, Phase 2 client web live, Phase 3 owner app pushed/deployed) + Phase 4 pending; production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: real-device QA, Atlas backup/monitoring, legacy data decision
 > **Last updated:** 2026-12-23
 >
 > **Related guides:** `docs/device-testing.md` (real Android device အဆင့်ဆင့် စမ်းသပ်ရန်) နှင့်
@@ -322,7 +322,7 @@ settings (my + en).
 - **In-app notifications**: Home bell with pending-review count badge + notification card (`{team} submitted an online payment` + View); refreshed every 30s, on app resume, pull-to-refresh and sync pull.
 - **Tests/verification:** Flutter **175 tests** pass + `flutter analyze` clean; server **81 tests / 10 suites** pass + lint/typecheck/build clean; Android debug APK build succeeded (release APK/AAB not rebuilt yet); iOS `NSPhotoLibraryUsageDescription` added.
 - **Docs:** `docs/api.md` §9b/sync pull, `docs/requirements.md` §11 Phase 3, `docs/device-testing.md` §13.2.
-- **Deploy:** local commit not pushed yet — user confirm ပြီးမှ commit/push/Render deploy + real-device QA။
+- **Deploy:** commit `0059ce5` pushed to `main` (2026-12-23) → Render auto-deploy; production smoke `/api/v1/health` 200 `db: connected`, `/admin` 200, `/privacy` 200, owner endpoints 401 without token; real-device QA ကျန်ရှိ။
 
 ---
 
