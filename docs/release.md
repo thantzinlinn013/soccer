@@ -316,12 +316,13 @@ settings (my + en).
 | Admin panel + pricing/payment info | ✅ `/admin` live; plans editor + light/dark mode + senderName (Requirements ၄–၇) |
 | Public schedule per-owner HTTPS link | ✅ `/schedule/:publicId` live; verified slots/phone/refresh |
 | Privacy policy | ✅ `/privacy` live (my + en) |
-| Signed release build | ✅ AAB ~61MB / APK ~62MB (signed with `~/soccer-release.jks`, Render dart-defines); APK copy at `~/Desktop/SoccerFieldLedger-v1.0.0-release.apk` |
+| Signed release build | ✅ AAB 62MB (`8c67b9af…4806e`) / APK 63MB (`645d6005…8022a`, SHA-256); signed with `~/soccer-release.jks`, Render dart-defines; APK copy at `~/Desktop/SoccerFieldLedger-v1.0.0-release.apk` |
 | Emulator QA — owner flows | ✅ register/login/PIN/recovery/home/settings/public link/billing submit/history/sign-out/relogin/restart |
 | Emulator QA — admin flows | ✅ approve/reject (+409 repeat), extend, suspend/activate, read-only banner, app refresh |
 | Emulator QA — offline sync | ✅ airplane mode booking saved locally → reconnect auto sync → server verified, no duplicates |
 | Emulator QA — 12-hour AM/PM display | ✅ app booking form/dropdown/settings expiry + public schedule live |
-| Emulator QA — Requirements ၄–၇ | ✅ custom category add/delete/sync/report; app dark/light theme; booking default 15,000; billing plan chips + senderName; admin plan editor/dark mode |
+| Emulator QA — Requirements ၄–၇ | ✅ custom category add/delete/sync/report; app dark/light theme; booking default 15,000; billing plan chips + senderName; admin plan editor/dark mode (CSP-safe persistence) |
+| Upgrade path QA | ✅ v5-app data → new v6 APK installed over signed old build; PIN unlock, data kept, new Settings sections appear |
 | Real device QA (Android + iOS) | ⏳ device လိုအပ် — biometric, Keychain/Keystore, airplane mode |
 | Atlas cluster + connection | ✅ production Atlas connected |
 | Atlas backup/monitoring | 🟡 `npm run db:backup` / `db:restore` scripts + first production backup (2026-12-21) ✅; Atlas Backup (paid) + alerts/uptime monitor ဖွင့်ရန် ကျန် |

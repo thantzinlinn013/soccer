@@ -375,7 +375,7 @@ Tabs:
         KBZPay/WavePay/Bank fields; instructions
         Save → PUT /admin/platform-settings → app/billing/public platform မှာ ချက်ချင်းထင်ဟပ်
   ▼
-Topbar / Login: Light mode ⇄ Dark mode toggle (localStorage `sfl.admin.theme`; first load system preference; head script flash-free)
+Topbar / Login: Light mode ⇄ Dark mode toggle (localStorage `sfl.admin.theme`; first load system preference; CSP-safe `/admin-assets/theme.js` in head for flash-free load)
   ▼
 Sign out → POST /admin/logout → token revoke + sessionStorage clear
 ```

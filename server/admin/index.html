@@ -7,24 +7,8 @@
     <title>Platform Admin · Soccer Field Ledger</title>
     <link rel="icon" type="image/png" href="/public/logo.png" />
     <link rel="apple-touch-icon" href="/public/logo.png" />
+    <script src="/admin-assets/theme.js"></script>
     <link rel="stylesheet" href="/admin-assets/admin.css" />
-    <script>
-      (function () {
-        try {
-          var saved = window.localStorage.getItem('sfl.admin.theme');
-          var theme =
-            saved === 'dark' || saved === 'light'
-              ? saved
-              : window.matchMedia &&
-                  window.matchMedia('(prefers-color-scheme: dark)').matches
-                ? 'dark'
-                : 'light';
-          document.documentElement.setAttribute('data-theme', theme);
-        } catch (_) {
-          document.documentElement.setAttribute('data-theme', 'light');
-        }
-      })();
-    </script>
   </head>
   <body>
     <main id="login-view" class="login-shell">

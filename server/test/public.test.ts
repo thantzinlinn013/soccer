@@ -167,5 +167,11 @@ describe('public schedule', () => {
     const admin = await request(app).get('/admin');
     expect(admin.status).toBe(200);
     expect(admin.text).toContain('admin.js');
+    expect(admin.text).toContain('/admin-assets/theme.js');
+    expect(admin.text).not.toContain('localStorage.getItem');
+
+    const theme = await request(app).get('/admin-assets/theme.js');
+    expect(theme.status).toBe(200);
+    expect(theme.text).toContain('sfl.admin.theme');
   });
 });
