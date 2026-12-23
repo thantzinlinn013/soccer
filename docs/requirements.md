@@ -1,6 +1,6 @@
 # Requirements — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** မူကြမ်း (Draft v0.8 — Phase 10 SaaS + Requirements ၄–၇)
+> **Status:** မူကြမ်း (Draft v0.9 — Phase 10 SaaS + Requirements ၄–၈)
 > **Last updated:** 2026-12-23
 
 ---
@@ -26,6 +26,9 @@
 - ထွက်ငွေ အမျိုးအစားကို default ၅ မျိုးအပြင် ကိုယ်ပိုင် custom category ထပ်ထည့်/ဖျက်နိုင်ရမည်
 - Admin က subscription plan များကို ၁လ/၃လ/၆လ/၁နှစ် preset နှင့် ကိုယ်ပိုင် duration (months) ဖြင့် သတ်မှတ်နိုင်ရမည်
 - Customer တွေအတွက် **register/login မလို** public schedule web page (view-only) — အား/မအား slot နဲ့ owner ဖုန်းနံပါတ် ကြည့်နိုင်ရမည်
+- Owner က payment notice မတင်မီ လိုချင်သော လအရေအတွက် (custom months ၁–၁၂၀) ကို ကိုယ်တိုင်ရွေးနိုင်ပြီး ကျသင့်ငွေကို admin သတ်မှတ်ထားသော 1-month plan price × months ဖြင့် တွက်ပြမည်
+- ငွေတစ်ခါလွှဲလျှင် payment notice တစ်စောင်သာ ပို့နိုင်မည် — pending notice ရှိနေစဉ် နောက်တစ်စောင် မပို့နိုင်; admin approve/reject ပြီးမှ ထပ်ပို့နိုင်
+- Admin approve/reject ပြီးသော payment record ကို owner က app payment history မှ ဖျက်နိုင်မည် (owner list မှ ပျောက်; admin audit record ဆက်ရှိ)
 
 ---
 
@@ -194,8 +197,10 @@
 
 - Subscription & billing screen: current plan/status/expiry၊ platform က သတ်မှတ်ထားသမျှ plan (၁လ/၃လ/၆လ/၁နှစ်/ကိုယ်ပိုင် months) နှင့် ဈေးနှုန်း၊ KBZPay/WavePay/bank အချက်အလက်၊ instructions၊ payment history
 - Pricing မသတ်မှတ်ရသေးရင် (plan မရှိ / ဈေးနှုန်း ၀) message ပြ + submit ပိတ် (`PRICING_NOT_SET`)
-- Payment notice: plan (configured plan id)၊ method (`kbzpay`/`wavepay`/`bank`)၊ senderPhone၊ **senderName (ငွေလွှဲအကောင့် အမည်, required ≤ ၁၀၀)**၊ reference (optional)၊ note (optional)
-- Amount နှင့် durationMonths ကို server က platform plan ကနေ derive လုပ်; client ပို့တဲ့ amount လက်မခံ
+- Payment notice: plan (configured plan id **သို့မဟုတ် `custom` + `durationMonths` ၁–၁၂၀**)၊ method (`kbzpay`/`wavepay`/`bank`)၊ senderPhone၊ **senderName (ငွေလွှဲအကောင့် အမည်, required ≤ ၁၀၀)**၊ reference (optional)၊ note (optional)
+- Amount နှင့် durationMonths ကို server က platform plan ကနေ derive လုပ်; client ပို့တဲ့ amount လက်မခံ။ Custom months အတွက် `amount = 1-month plan price × months`; billing screen တွင် breakdown ပြ
+- Pending notice တစ်စောင်သာ ရှိနိုင်သည် — ထပ်တင်ရင် `409 PAYMENT_PENDING_EXISTS`; app က form ကို ပိတ်ပြီး pending banner ပြ
+- Reviewed (approved/rejected) payment ကို owner က history မှ ဖျက်နိုင်သည် (soft delete `deletedByOwnerAt`); pending ကို မဖျက်နိုင် (`409 PAYMENT_REVIEW_PENDING`); admin audit list တွင် ဆက်ရှိ
 - Plan: `trial` (၇ ရက်); ၁ လ = ရက် ၃၀၊ ၁၂ လ = ရက် ၃၆၅၊ အခြား custom N လ = N × ၃၀ ရက်
 - Admin approve → current expiry နဲ့ ယနေ့ထဲက ပိုနောက်ကျတဲ့အချိန်ကနေ payment ရဲ့ durationMonths အတိုင်း ဆက်တိုး; reject → status rejected only
 - My payment notices list — pending/approved/rejected + plan duration + senderName + admin note
@@ -221,8 +226,8 @@
 - `/admin` login (username/password — env `ADMIN_USERNAME`/`ADMIN_PASSWORD`); token ကို `sessionStorage` မှာ သိမ်း; sign out
 - Owners list + search (phone/owner/field/publicId) + filter status/access + paging; card မှာ plan/expiry/access/public link
 - Owner card: activate/suspend၊ configured plan များအတိုင်း extend (ဥပမာ +1 month/+3 months/+6 months/+1 year) သို့မဟုတ် custom months ထည့်
-- Payments list (status filter + paging): approve (သက်တမ်းတိုး) / reject — review note ထည့်နိုင်; reviewed ကို repeat ရင် 409; card မှာ senderName (Transfer account name) နှင့် durationMonths ပြ
-- Pricing & payment info edit: subscription plans (1/3/6/12 months preset + custom months + ဈေးနှုန်း)၊ KBZPay/WavePay/bank အချက်အလက်, instructions — /public/platform မှာ ချက်ချင်းထင်ဟပ်
+- Payments list (status filter + paging): approve (သက်တမ်းတိုး) / reject — review note ထည့်နိုင်; reviewed ကို repeat ရင် 409; card မှာ senderName (Transfer account name) နှင့် durationMonths ပြ; owner ဖျက်ထားသော record ကို audit အဖြစ် ဆက်ပြ (Deleted by owner marker)
+- Pricing & payment info edit: subscription plans (1/3/6/12 months preset + custom months + ဈေးနှုန်း)၊ KBZPay/WavePay/bank အချက်အလက်, instructions — /public/platform မှာ ချက်ချင်းထင်ဟပ်; custom months rate = 1-month plan price
 - Web panel light & dark mode toggle (login နှင့် app topbar); localStorage မှတ်ထား; first load တွင် system preference လိုက်
 - CDN မသုံး၊ responsive၊ CSP-safe (external JS/CSS self-hosted)
 
@@ -266,6 +271,9 @@
 | FR-32  | Admin plan catalog: 1/3/6/12m presets + custom duration months | Must |
 | FR-33  | Booking form default field fee 15,000 MMK (editable) | Must |
 | FR-34  | Payment notice `senderName` required; admin web dark mode | Must |
+| FR-35  | Owner custom payment months (1–120); amount = 1-month plan price × months; breakdown shown | Must |
+| FR-36  | One pending payment notice per owner at a time (server + app guard) | Must |
+| FR-37  | Owner can delete reviewed payment history record; admin audit retained | Must |
 
 ---
 
@@ -297,7 +305,9 @@
 | BR-22 | Owner တစ်ဦးစီမှာ `ownerId` သီးသန့်; booking/expense/settings/payment query အားလုံး owner-scoped။ Cross-tenant id → 404 (sync push → `FORBIDDEN`)။ |
 | BR-23 | Register = ၇ ရက် trial; ၁ လ = ၃၀ ရက်၊ ၁၂ လ = ၃၆၅ ရက်၊ အခြား custom N လ = N×၃၀ ရက်။ Extend/approve က `max(now, currentExpiry)` ကနေ တွက်။ |
 | BR-24 | Expired/suspended အကောင့် = read-only; write endpoints အားလုံး 403 (`SUBSCRIPTION_EXPIRED`/`ACCOUNT_SUSPENDED`)။ |
-| BR-25 | Payment amount/duration ကို ရွေးထားတဲ့ configured plan ကနေ derive; plan မရှိ/ pricing ၀ ဖြစ်ရင် `PRICING_NOT_SET` (409)။ Payment တစ်ခုကို တစ်ခါပဲ approve/reject လုပ်နိုင် (`PAYMENT_ALREADY_REVIEWED` 409)။ `senderName` (ငွေလွှဲအကောင့် အမည်) မဖြစ်မနေ ထည့်ရမည်။ |
+| BR-25 | Payment amount/duration ကို ရွေးထားတဲ့ configured plan ကနေ derive; custom months (၁–၁၂၀) ဆို `plan='custom'` + `durationMonths` ပို့ပြီး server က 1-month plan price × months ဖြင့် တွက်; plan မရှိ/ pricing ၀ ဖြစ်ရင် `PRICING_NOT_SET` (409)။ Payment တစ်ခုကို တစ်ခါပဲ approve/reject လုပ်နိုင် (`PAYMENT_ALREADY_REVIEWED` 409)။ `senderName` (ငွေလွှဲအကောင့် အမည်) မဖြစ်မနေ ထည့်ရမည်။ |
+| BR-32 | Owner တစ်ဦးတွင် `pending` payment notice တစ်စောင်သာ ရှိနိုင်သည် (partial unique index); ထပ်တင်ရင် `409 PAYMENT_PENDING_EXISTS`; approve/reject ပြီးမှ ထပ်တင်နိုင်သည်။ |
+| BR-33 | Owner က reviewed (approved/rejected) payment ကို history မှ ဖျက်နိုင်သည် — soft delete `deletedByOwnerAt`; owner GET list မှ မပြ၊ admin audit list တွင် ဆက်ရှိ။ pending ကို ဖျက်ရင် `409 PAYMENT_REVIEW_PENDING`။ |
 | BR-26 | Public schedule link က owner ရဲ့ unique `publicId` (၁၀ လုံး hex) နဲ့ `/schedule/:publicId`; JSON `/api/v1/public/schedule/:publicId`။ |
 | BR-27 | Booking အချိန်မရောက်သေးဘဲ cancel လုပ်ထားတဲ့ record ကို day view မှာ free slot အဖြစ်ပြ (ပြန်ဘွတ်ကင်လုပ်နိုင်); အချိန်ကျော်သွားပြီးမှ cancel လုပ်ထားတာကို cancelled အဖြစ်ပြ။ Record ကို မဖျက်ဘဲ သိမ်းထား။ |
 | BR-28 | Past slot ကို အသစ်မှတ်တမ်းတင်ရင် "အချိန်ကျော်သွားပါပြီ" confirm ပြီးမှ `completed` / `cancelled` ၂ မျိုးသာ ခွင့်ပြု။ |
@@ -344,3 +354,13 @@
 | ၅b | **Admin plan presets + custom duration** — လစဉ်/နှစ်စဉ်ကြေးကို ၁လ/၃လ/၆လ/၁နှစ်/ကိုယ်တိုင်သတ်မှတ် duration ဖြင့် သတ်မှတ်နိုင်ရန် | `PlatformSettings.plans = [{id, durationMonths, price}]`; admin Plans editor (presets + custom months); billing screen plan chips ကို configured plans အတိုင်း ပြ; admin owner extend ကို plan/custom months ဖြင့် လုပ်နိုင်; payment approve က payment durationMonths အတိုင်း တိုး |
 | ၆ | **Booking default fee** — ဘွတ်ကင်တင်လျှင် ကွင်းကြေး default `15000` ဖြည့်ထားပြီး ကိုယ်တိုင်ပြင်နိုင်ရမည် | Booking form အသစ်တွင် `15000` prefill; edit တွင် မူလ price; validation အတိုင်း ပြင်နိုင်သည် |
 | ၇ | **Payment senderName + admin dark mode** — ငွေလွှဲအကြောင်းကြားရာတွင် ဖုန်းနံပါတ်အပြင် ငွေလွှဲအကောင့် အမည် ထည့်ရန်; Admin web မှာ light & dark mode ပါ ထည့်ရန် | Payment model/API/UI တွင် `senderName` required (1–100); admin payment card တွင် Transfer account name ပြ; admin panel light/dark toggle + CSS variables + localStorage + flash-free head script |
+
+---
+
+## 8. Requirement အသစ်များ (၈) — Payment custom months, one pending notice, owner delete history
+
+| # | Requirement | အကောင်အထည်ဖော်မှု |
+| - | ----------- | ------------------- |
+| ၈a | **Owner custom payment months** — owner က ပေးချင်သော လအရေအတွက်ကို ရွေးနိုင်ရန်; ကျသင့်ငွေ = 1-month plan price × months | Billing plan chips တွင် Custom months chip; `customMonthsField` (၁–၁၂၀); `customMonthsBreakdown` ဖြင့် `months × monthlyPrice = total` ပြ; `POST /account/payments` က `plan: 'custom'` + `durationMonths` လက်ခံပြီး server က `custom-{N}m` + amount တွက် |
+| ၈b | **One notice per transfer** — pending notice ရှိနေစဉ် နောက်တစ်စောင် မပို့နိုင် | Server check + partial unique index `{ownerId}` where `status='pending'`; ထပ်တင်ရင် `409 PAYMENT_PENDING_EXISTS`; app က pending notice banner ပြပြီး form ပိတ်; admin approve/reject ပြီးနောက် refresh လုပ်မှ ထပ်ပို့နိုင် |
+| ၈c | **Owner deletes reviewed payment history** — admin စစ်ပြီးသား record ကို app history မှ ဖျက်နိုင်ရန်; admin audit မပျောက်ရ | `DELETE /account/payments/:id` (reviewed only; pending → `409 PAYMENT_REVIEW_PENDING`); `deletedByOwnerAt` soft delete; owner list/filter တွင် မပြ; admin payment card တွင် "Deleted by owner" marker ဖြင့် ဆက်ပြ |

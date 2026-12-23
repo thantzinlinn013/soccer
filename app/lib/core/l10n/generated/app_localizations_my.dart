@@ -849,4 +849,43 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get add => 'ထည့်';
+
+  @override
+  String get customMonthsOption => 'ကိုယ်တိုင်သတ်မှတ်';
+
+  @override
+  String get customMonthsLabel => 'လ အရေအတွက် (၁–၁၂၀)';
+
+  @override
+  String get customMonthsInvalid => 'လ အရေအတွက်ကို ၁ မှ ၁၂၀ အတွင်း ထည့်ပါ';
+
+  @override
+  String customPaymentBreakdown(
+    String months,
+    String monthlyPrice,
+    String total,
+  ) {
+    return 'ကျသင့်ငွေ: $months × $monthlyPrice = $total';
+  }
+
+  @override
+  String get pendingPaymentExists =>
+      'စောင့်ဆိုင်းနေသော ငွေပေးချေမှု အကြောင်းကြားစာ ရှိပါသည်။ Admin အတည်ပြု/ပယ်ချပြီးမှ အသစ်ထပ်ပို့နိုင်ပါမည်။';
+
+  @override
+  String get paymentDelete => 'မှတ်တမ်း ဖျက်မည်';
+
+  @override
+  String get paymentDeleteQuestion => 'ငွေပေးချေမှု မှတ်တမ်းကို ဖျက်မလား?';
+
+  @override
+  String get paymentDeleteHint =>
+      'သင့်စာရင်းထဲက ဖျက်ပါမည်။ Admin မှတ်တမ်းတွင် စစ်ဆေးမှုအတွက် ကျန်ပါမည်။';
+
+  @override
+  String get paymentDeleted => 'ငွေပေးချေမှု မှတ်တမ်း ဖျက်ပြီးပါပြီ';
+
+  @override
+  String get paymentDeletePending =>
+      'စောင့်ဆိုင်းနေသော အကြောင်းကြားစာကို Admin စစ်ဆေးပြီးမှ ဖျက်နိုင်ပါမည်။';
 }

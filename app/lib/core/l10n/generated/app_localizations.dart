@@ -1678,6 +1678,70 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add'**
   String get add;
+
+  /// No description provided for @customMonthsOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom months'**
+  String get customMonthsOption;
+
+  /// No description provided for @customMonthsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of months (1–120)'**
+  String get customMonthsLabel;
+
+  /// No description provided for @customMonthsInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number of months between 1 and 120'**
+  String get customMonthsInvalid;
+
+  /// No description provided for @customPaymentBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount due: {months} × {monthlyPrice} = {total}'**
+  String customPaymentBreakdown(
+    String months,
+    String monthlyPrice,
+    String total,
+  );
+
+  /// No description provided for @pendingPaymentExists.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have a payment notice waiting for review. You can submit another one after the admin approves or rejects it.'**
+  String get pendingPaymentExists;
+
+  /// No description provided for @paymentDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete record'**
+  String get paymentDelete;
+
+  /// No description provided for @paymentDeleteQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this payment record?'**
+  String get paymentDeleteQuestion;
+
+  /// No description provided for @paymentDeleteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It will be removed from your list. The admin keeps it for audit.'**
+  String get paymentDeleteHint;
+
+  /// No description provided for @paymentDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment record deleted'**
+  String get paymentDeleted;
+
+  /// No description provided for @paymentDeletePending.
+  ///
+  /// In en, this message translates to:
+  /// **'A pending notice can be deleted only after the admin reviews it.'**
+  String get paymentDeletePending;
 }
 
 class _AppLocalizationsDelegate

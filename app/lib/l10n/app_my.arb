@@ -347,5 +347,28 @@
     }
   },
   "defaultFee": "မူလ ကွင်းခ",
-  "add": "ထည့်"
+  "add": "ထည့်",
+  "customMonthsOption": "ကိုယ်တိုင်သတ်မှတ်",
+  "customMonthsLabel": "လ အရေအတွက် (၁–၁၂၀)",
+  "customMonthsInvalid": "လ အရေအတွက်ကို ၁ မှ ၁၂၀ အတွင်း ထည့်ပါ",
+  "customPaymentBreakdown": "ကျသင့်ငွေ: {months} × {monthlyPrice} = {total}",
+  "@customPaymentBreakdown": {
+    "placeholders": {
+      "months": {
+        "type": "String"
+      },
+      "monthlyPrice": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "pendingPaymentExists": "စောင့်ဆိုင်းနေသော ငွေပေးချေမှု အကြောင်းကြားစာ ရှိပါသည်။ Admin အတည်ပြု/ပယ်ချပြီးမှ အသစ်ထပ်ပို့နိုင်ပါမည်။",
+  "paymentDelete": "မှတ်တမ်း ဖျက်မည်",
+  "paymentDeleteQuestion": "ငွေပေးချေမှု မှတ်တမ်းကို ဖျက်မလား?",
+  "paymentDeleteHint": "သင့်စာရင်းထဲက ဖျက်ပါမည်။ Admin မှတ်တမ်းတွင် စစ်ဆေးမှုအတွက် ကျန်ပါမည်။",
+  "paymentDeleted": "ငွေပေးချေမှု မှတ်တမ်း ဖျက်ပြီးပါပြီ",
+  "paymentDeletePending": "စောင့်ဆိုင်းနေသော အကြောင်းကြားစာကို Admin စစ်ဆေးပြီးမှ ဖျက်နိုင်ပါမည်။"
 }

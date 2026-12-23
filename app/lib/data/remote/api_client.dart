@@ -9,12 +9,7 @@ import '../../domain/models/billing.dart';
 import '../../domain/models/owner_profile.dart';
 
 class ApiException implements Exception {
-  ApiException(
-    this.statusCode,
-    this.code,
-    this.message, {
-    this.details,
-  });
+  ApiException(this.statusCode, this.code, this.message, {this.details});
 
   final int statusCode;
   final String code;
@@ -149,10 +144,7 @@ abstract class SyncApi {
     required String password,
   });
 
-  Future<OwnerProfile> login({
-    required String phone,
-    required String password,
-  });
+  Future<OwnerProfile> login({required String phone, required String password});
 
   Future<AuthToken> refresh();
 
@@ -164,6 +156,7 @@ abstract class SyncApi {
 
   Future<PaymentRecord> submitPayment({
     required String plan,
+    int? durationMonths,
     required String method,
     required String senderPhone,
     required String senderName,
@@ -172,6 +165,8 @@ abstract class SyncApi {
   });
 
   Future<List<PaymentRecord>> fetchPayments();
+
+  Future<void> deletePayment(String id);
 
   Future<void> applySettings(Map<String, dynamic> settings);
 
@@ -244,11 +239,7 @@ class ApiClient implements SyncApi {
     }
 
     try {
-      final json = await _send(
-        'POST',
-        '/auth/refresh',
-        token: current.token,
-      );
+      final json = await _send('POST', '/auth/refresh', token: current.token);
       final session = _session(json);
       await _tokens.write(session);
       return session;
@@ -279,6 +270,7 @@ class ApiClient implements SyncApi {
   @override
   Future<PaymentRecord> submitPayment({
     required String plan,
+    int? durationMonths,
     required String method,
     required String senderPhone,
     required String senderName,
@@ -290,6 +282,7 @@ class ApiClient implements SyncApi {
       '/account/payments',
       body: {
         'plan': plan,
+        'durationMonths': ?durationMonths,
         'method': method,
         'senderPhone': senderPhone,
         'senderName': senderName,
@@ -318,6 +311,11 @@ class ApiClient implements SyncApi {
   }
 
   @override
+  Future<void> deletePayment(String id) async {
+    await _authorized('DELETE', '/account/payments/${Uri.encodeComponent(id)}');
+  }
+
+  @override
   Future<void> applySettings(Map<String, dynamic> settings) async {
     await _authorized('PATCH', '/settings', body: settings);
   }
@@ -336,10 +334,7 @@ class ApiClient implements SyncApi {
   }
 
   @override
-  Future<PullResult> pull({
-    required String deviceId,
-    String? since,
-  }) async {
+  Future<PullResult> pull({required String deviceId, String? since}) async {
     final json = await _authorized(
       'GET',
       '/sync/pull',

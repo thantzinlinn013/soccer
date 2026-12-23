@@ -62,10 +62,12 @@ class FakeSyncApi implements SyncApi {
   int fetchProfileCalls = 0;
   int fetchPlatformCalls = 0;
   int submitPaymentCalls = 0;
+  int deletePaymentCalls = 0;
 
   final List<List<Map<String, dynamic>>> pushes = [];
   final List<Map<String, dynamic>> settings = [];
   final List<Map<String, dynamic>> submittedPayments = [];
+  final List<String> deletedPayments = [];
 
   PullResult pullResult = const PullResult(changes: [], hasMore: false);
   PushResult Function(List<Map<String, dynamic>> changes)? onPush;
@@ -122,6 +124,7 @@ class FakeSyncApi implements SyncApi {
   @override
   Future<PaymentRecord> submitPayment({
     required String plan,
+    int? durationMonths,
     required String method,
     required String senderPhone,
     required String senderName,
@@ -129,23 +132,38 @@ class FakeSyncApi implements SyncApi {
     String? note,
   }) async {
     submitPaymentCalls += 1;
+    if (payments.any((payment) => payment.status == 'pending')) {
+      throw ApiException(
+        409,
+        'PAYMENT_PENDING_EXISTS',
+        'A payment notice is already waiting for review',
+      );
+    }
     submittedPayments.add({
       'plan': plan,
+      'durationMonths': durationMonths,
       'method': method,
       'senderPhone': senderPhone,
       'senderName': senderName,
       'reference': reference,
       'note': note,
     });
+    final isCustom = plan == 'custom';
+    final months = isCustom
+        ? (durationMonths ?? 1)
+        : (platform.monthsFor(plan) ?? 1);
+    final amount = isCustom
+        ? platform.priceForCustomMonths(months)
+        : platform.priceFor(plan);
     final payment = PaymentRecord(
       id: 'payment-${payments.length + 1}',
       ownerId: profile.id,
-      plan: plan,
-      amount: platform.priceFor(plan),
+      plan: isCustom ? 'custom-${months}m' : plan,
+      amount: amount,
       method: method,
       senderPhone: senderPhone,
       senderName: senderName,
-      durationMonths: platform.monthsFor(plan) ?? 1,
+      durationMonths: months,
       reference: reference,
       note: note,
       status: 'pending',
@@ -157,6 +175,24 @@ class FakeSyncApi implements SyncApi {
 
   @override
   Future<List<PaymentRecord>> fetchPayments() async => List.of(payments);
+
+  @override
+  Future<void> deletePayment(String id) async {
+    deletePaymentCalls += 1;
+    final index = payments.indexWhere((payment) => payment.id == id);
+    if (index < 0) {
+      throw ApiException(404, 'NOT_FOUND', 'Payment not found');
+    }
+    if (payments[index].status == 'pending') {
+      throw ApiException(
+        409,
+        'PAYMENT_REVIEW_PENDING',
+        'A payment notice cannot be deleted until it is reviewed',
+      );
+    }
+    payments.removeAt(index);
+    deletedPayments.add(id);
+  }
 
   @override
   Future<void> applySettings(Map<String, dynamic> payload) async {

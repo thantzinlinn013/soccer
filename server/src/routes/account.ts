@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Router } from 'express';
 import { z } from 'zod';
-import { ApiError } from '../errors';
+import { ApiError, notFound } from '../errors';
 import { requireAuth } from '../middleware/auth';
 import { OwnerModel, publicOwner } from '../models/owner';
 import {
@@ -9,7 +9,11 @@ import {
   PaymentModel,
   publicPayment,
 } from '../models/payment';
-import { effectivePlans, getPlatformSettings } from '../models/platformSettings';
+import {
+  effectivePlans,
+  getPlatformSettings,
+  monthlyUnitPrice,
+} from '../models/platformSettings';
 import { parse } from '../utils/validation';
 
 const phonePattern = /^[0-9+\-\s()]{6,30}$/;
@@ -17,6 +21,7 @@ const phonePattern = /^[0-9+\-\s()]{6,30}$/;
 const paymentSchema = z
   .object({
     plan: z.string().trim().min(1).max(64),
+    durationMonths: z.number().int().min(1).max(120).optional(),
     method: z.enum(PAYMENT_METHODS),
     senderPhone: z
       .string()
@@ -48,7 +53,10 @@ accountRouter.get('/me', async (request, response) => {
 });
 
 accountRouter.get('/payments', async (request, response) => {
-  const items = await PaymentModel.find({ ownerId: request.auth!.sub })
+  const items = await PaymentModel.find({
+    ownerId: request.auth!.sub,
+    deletedByOwnerAt: null,
+  })
     .sort({ createdAt: -1 })
     .limit(50)
     .lean()
@@ -70,28 +78,105 @@ accountRouter.post('/payments', async (request, response) => {
     throw new ApiError(409, 'PRICING_NOT_SET', 'Subscription pricing is not configured yet');
   }
 
-  const selected = plans.find((plan) => plan.id === body.plan);
-  if (!selected || selected.price <= 0) {
-    throw new ApiError(400, 'VALIDATION_ERROR', 'Selected plan is not available', [
-      { field: 'plan', message: 'Selected plan is not available' },
-    ]);
+  let planKey: string;
+  let durationMonths: number;
+  let amount: number;
+
+  if (body.plan === 'custom') {
+    if (body.durationMonths === undefined) {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'durationMonths is required for custom months', [
+        { field: 'durationMonths', message: 'durationMonths is required' },
+      ]);
+    }
+    const monthlyRate = monthlyUnitPrice(platform);
+    if (monthlyRate <= 0) {
+      throw new ApiError(
+        400,
+        'VALIDATION_ERROR',
+        'Custom months are not available because no monthly price is configured',
+        [{ field: 'plan', message: 'Monthly price is not configured' }],
+      );
+    }
+    durationMonths = body.durationMonths;
+    planKey = `custom-${durationMonths}m`;
+    amount = monthlyRate * durationMonths;
+  } else {
+    const selected = plans.find((plan) => plan.id === body.plan);
+    if (!selected || selected.price <= 0) {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'Selected plan is not available', [
+        { field: 'plan', message: 'Selected plan is not available' },
+      ]);
+    }
+    planKey = selected.id;
+    durationMonths = selected.durationMonths;
+    amount = selected.price;
   }
 
-  const payment = await PaymentModel.create({
-    _id: randomUUID(),
+  const pending = await PaymentModel.exists({
     ownerId: request.auth!.sub,
-    plan: selected.id,
-    durationMonths: selected.durationMonths,
-    amount: selected.price,
-    method: body.method,
-    senderPhone: body.senderPhone,
-    senderName: body.senderName,
-    reference: nullIfBlank(body.reference),
-    note: nullIfBlank(body.note),
     status: 'pending',
-    reviewNote: null,
-    reviewedAt: null,
   });
+  if (pending) {
+    throw new ApiError(
+      409,
+      'PAYMENT_PENDING_EXISTS',
+      'A payment notice is already waiting for review',
+    );
+  }
+
+  let payment;
+  try {
+    payment = await PaymentModel.create({
+      _id: randomUUID(),
+      ownerId: request.auth!.sub,
+      plan: planKey,
+      durationMonths,
+      amount,
+      method: body.method,
+      senderPhone: body.senderPhone,
+      senderName: body.senderName,
+      reference: nullIfBlank(body.reference),
+      note: nullIfBlank(body.note),
+      status: 'pending',
+      reviewNote: null,
+      reviewedAt: null,
+      deletedByOwnerAt: null,
+    });
+  } catch (error) {
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      (error as { code?: number }).code === 11000
+    ) {
+      throw new ApiError(
+        409,
+        'PAYMENT_PENDING_EXISTS',
+        'A payment notice is already waiting for review',
+      );
+    }
+    throw error;
+  }
 
   response.status(201).json({ payment: publicPayment(payment.toObject()) });
+});
+
+/** Owner removes a reviewed notice from their own history (soft delete). */
+accountRouter.delete('/payments/:id', async (request, response) => {
+  const payment = await PaymentModel.findOne({
+    _id: request.params.id,
+    ownerId: request.auth!.sub,
+  });
+  if (!payment || payment.deletedByOwnerAt) throw notFound('Payment not found');
+
+  if (payment.status === 'pending') {
+    throw new ApiError(
+      409,
+      'PAYMENT_REVIEW_PENDING',
+      'A payment notice cannot be deleted until it is reviewed',
+    );
+  }
+
+  payment.deletedByOwnerAt = new Date();
+  await payment.save();
+  response.json({ ok: true });
 });

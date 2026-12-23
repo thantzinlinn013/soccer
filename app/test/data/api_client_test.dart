@@ -93,10 +93,7 @@ void main() {
     final store = InMemoryTokenStore();
     final api = ApiClient(store, client: client, baseUrl: 'http://test/api/v1');
 
-    final profile = await api.login(
-      phone: '09111111111',
-      password: 'secret1',
-    );
+    final profile = await api.login(phone: '09111111111', password: 'secret1');
     expect(profile.ownerName, 'Owner');
     expect((await store.read())!.token, 'issued');
 
@@ -168,6 +165,62 @@ void main() {
     expect(payment.id, 'payment-1');
     expect(payment.status, 'pending');
     expect(payment.senderName, 'U Kyaw');
+  });
+
+  test('submits custom months and deletes a reviewed payment notice', () async {
+    final client = MockClient((request) async {
+      expect(request.headers['Authorization'], 'Bearer token-1');
+      if (request.method == 'DELETE') {
+        expect(request.url.path, '/api/v1/account/payments/payment-3');
+        return http.Response(
+          jsonEncode({'ok': true}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      expect(request.method, 'POST');
+      expect(request.url.path, '/api/v1/account/payments');
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      expect(body['plan'], 'custom');
+      expect(body['durationMonths'], 7);
+      expect(body['senderName'], 'Daw Hla');
+      return http.Response(
+        jsonEncode({
+          'payment': {
+            'id': 'payment-3',
+            'ownerId': 'owner-1',
+            'plan': 'custom-7m',
+            'durationMonths': 7,
+            'amount': 210000,
+            'method': 'kbzpay',
+            'senderPhone': '09111111111',
+            'senderName': 'Daw Hla',
+            'status': 'pending',
+            'createdAt': DateTime.now().toUtc().toIso8601String(),
+          },
+        }),
+        201,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    final api = ApiClient(
+      InMemoryTokenStore(token),
+      client: client,
+      baseUrl: 'http://test/api/v1',
+    );
+
+    final payment = await api.submitPayment(
+      plan: 'custom',
+      durationMonths: 7,
+      method: 'kbzpay',
+      senderPhone: '09111111111',
+      senderName: 'Daw Hla',
+    );
+    expect(payment.plan, 'custom-7m');
+    expect(payment.durationMonths, 7);
+    expect(payment.amount, 210000);
+
+    await api.deletePayment('payment-3');
   });
 
   test('push parses per-item results', () async {
@@ -383,6 +436,8 @@ void main() {
     expect(info.effectivePlans, hasLength(5));
     expect(info.monthsFor('3m'), 3);
     expect(info.priceFor('3m'), 80000);
+    expect(info.customMonthlyRate, 30000);
+    expect(info.priceForCustomMonths(5), 150000);
 
     final payment = await api.submitPayment(
       plan: '3m',

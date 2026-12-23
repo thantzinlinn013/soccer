@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,6 +23,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
   final _senderPhoneController = TextEditingController();
   final _referenceController = TextEditingController();
   final _noteController = TextEditingController();
+  final _customMonthsController = TextEditingController(text: '1');
 
   PlatformInfo? _platform;
   List<PaymentRecord> _payments = const [];
@@ -29,6 +31,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
   String _method = 'kbzpay';
   bool _loading = true;
   bool _submitting = false;
+  String? _deletingId;
   String? _error;
   String? _success;
 
@@ -44,6 +47,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     _senderPhoneController.dispose();
     _referenceController.dispose();
     _noteController.dispose();
+    _customMonthsController.dispose();
     super.dispose();
   }
 
@@ -67,7 +71,10 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         _platform = platform;
         _payments = payments;
         final plans = platform.effectivePlans;
-        if (plans.isNotEmpty && !plans.any((plan) => plan.id == _plan)) {
+        final customAllowed = platform.customMonthlyRate > 0;
+        if (plans.isNotEmpty &&
+            !(_plan == 'custom' && customAllowed) &&
+            !plans.any((plan) => plan.id == _plan)) {
           _plan = plans.first.id;
         }
         _loading = false;
@@ -98,6 +105,12 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     }
   }
 
+  int? _parseCustomMonths() {
+    final value = int.tryParse(_customMonthsController.text.trim());
+    if (value == null || value < 1 || value > 120) return null;
+    return value;
+  }
+
   Future<void> _submit() async {
     final platform = _platform;
     if (platform == null || _submitting) return;
@@ -106,6 +119,12 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       return;
     }
     if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    final customMonths = _plan == 'custom' ? _parseCustomMonths() : null;
+    if (_plan == 'custom' &&
+        (platform.customMonthlyRate <= 0 || customMonths == null)) {
+      return;
+    }
 
     setState(() {
       _submitting = true;
@@ -118,6 +137,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
           .read(syncApiProvider)
           .submitPayment(
             plan: _plan,
+            durationMonths: customMonths,
             method: _method,
             senderPhone: _senderPhoneController.text.trim(),
             senderName: _senderNameController.text.trim(),
@@ -142,8 +162,12 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         _submitting = false;
         _error = switch (error.code) {
           'PRICING_NOT_SET' => context.l10n.pricingNotConfiguredError,
+          'PAYMENT_PENDING_EXISTS' => context.l10n.pendingPaymentExists,
           'NETWORK_ERROR' => context.l10n.networkError,
-          _ => error.message.isNotEmpty ? error.message : context.l10n.genericError,
+          _ =>
+            error.message.isNotEmpty
+                ? error.message
+                : context.l10n.genericError,
         };
       });
     } catch (_) {
@@ -151,6 +175,69 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       setState(() {
         _submitting = false;
         _error = context.l10n.genericError;
+      });
+    }
+  }
+
+  Future<void> _deletePayment(PaymentRecord payment) async {
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final scheme = Theme.of(dialogContext).colorScheme;
+        return AlertDialog(
+          title: Text(l10n.paymentDeleteQuestion),
+          content: Text(l10n.paymentDeleteHint),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.discard),
+            ),
+            FilledButton(
+              key: const Key('confirmDeletePayment'),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: FilledButton.styleFrom(
+                backgroundColor: scheme.error,
+                foregroundColor: scheme.onError,
+              ),
+              child: Text(l10n.paymentDelete),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() {
+      _deletingId = payment.id;
+      _error = null;
+      _success = null;
+    });
+    try {
+      await ref.read(syncApiProvider).deletePayment(payment.id);
+      if (!mounted) return;
+      setState(() {
+        _payments = _payments
+            .where((item) => item.id != payment.id)
+            .toList(growable: false);
+        _deletingId = null;
+        _success = l10n.paymentDeleted;
+      });
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _deletingId = null;
+        _error = switch (error.code) {
+          'PAYMENT_REVIEW_PENDING' => l10n.paymentDeletePending,
+          'NETWORK_ERROR' => l10n.networkError,
+          _ => error.message.isNotEmpty ? error.message : l10n.genericError,
+        };
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _deletingId = null;
+        _error = l10n.genericError;
       });
     }
   }
@@ -170,6 +257,12 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     if (plan == 'yearly') return l10n.planYearly;
     if (plan == 'trial') return l10n.planTrial;
     final months = durationMonths ?? _monthsFromPlanId(plan);
+    if (plan == 'custom' || plan.startsWith('custom-')) {
+      if (months != null && months > 0) {
+        return '${l10n.customMonthsOption} · ${l10n.planDuration(months)}';
+      }
+      return l10n.customMonthsOption;
+    }
     if (months != null && months > 0) return l10n.planDuration(months);
     return plan;
   }
@@ -198,8 +291,14 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     final settings = ref.watch(settingsProvider).value;
     final platform = _platform;
     final pricingConfigured = platform?.pricingConfigured ?? false;
-    final selectedPrice = platform?.priceFor(_plan) ?? 0;
-    final selectedMonths = platform?.monthsFor(_plan);
+    final customRate = platform?.customMonthlyRate ?? 0;
+    final customMonths = _plan == 'custom' ? _parseCustomMonths() : null;
+    final selectedPrice = _plan == 'custom'
+        ? (customMonths == null ? 0 : customRate * customMonths)
+        : (platform?.priceFor(_plan) ?? 0);
+    final selectedMonths = _plan == 'custom'
+        ? customMonths
+        : platform?.monthsFor(_plan);
 
     return Scaffold(
       appBar: AppBar(
@@ -257,9 +356,8 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                             label: l10n.subscriptionExpires,
                             value: formatSyncTimestamp(
                               settings!.subscriptionExpiresAt!,
-                              locale: Localizations.localeOf(
-                                context,
-                              ).languageCode,
+                              locale: Localizations.localeOf(context)
+                                  .languageCode,
                             ),
                           ),
                       ],
@@ -294,10 +392,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                     selectedMonths,
                   ),
                 const SizedBox(height: 24),
-                Text(
-                  l10n.paymentHistory,
-                  style: theme.textTheme.titleMedium,
-                ),
+                Text(l10n.paymentHistory, style: theme.textTheme.titleMedium),
                 const SizedBox(height: 8),
                 if (_payments.isEmpty)
                   Text(
@@ -331,21 +426,46 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                               Text('${l10n.reference}: ${payment.reference}'),
                             if (payment.reviewNote != null &&
                                 payment.reviewNote!.isNotEmpty)
-                              Text(
-                                l10n.paymentReviewNote(payment.reviewNote!),
-                              ),
+                              Text(l10n.paymentReviewNote(payment.reviewNote!)),
                           ],
                         ),
-                        trailing: Text(
-                          _paymentStatusLabel(l10n, payment.status),
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: switch (payment.status) {
-                              'approved' => scheme.primary,
-                              'rejected' => scheme.error,
-                              _ => scheme.tertiary,
-                            },
-                          ),
+                        trailing: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              _paymentStatusLabel(l10n, payment.status),
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: switch (payment.status) {
+                                  'approved' => scheme.primary,
+                                  'rejected' => scheme.error,
+                                  _ => scheme.tertiary,
+                                },
+                              ),
+                            ),
+                            if (payment.status != 'pending')
+                              IconButton(
+                                key: Key('deletePayment_${payment.id}'),
+                                tooltip: l10n.paymentDelete,
+                                visualDensity: VisualDensity.compact,
+                                onPressed: _deletingId == payment.id
+                                    ? null
+                                    : () => _deletePayment(payment),
+                                icon: _deletingId == payment.id
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : Icon(
+                                        Icons.delete_outline,
+                                        color: scheme.error,
+                                      ),
+                              ),
+                          ],
                         ),
                       ),
                     ),
@@ -430,6 +550,11 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     final planOptions = platform.effectivePlans
         .where((plan) => plan.price > 0)
         .toList();
+    final customRate = platform.customMonthlyRate;
+    final customMonths = _parseCustomMonths();
+    final hasPendingNotice = _payments.any(
+      (payment) => payment.status == 'pending',
+    );
     if (planOptions.isEmpty) {
       return [
         Card(
@@ -462,6 +587,17 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
               onSelected: _submitting
                   ? null
                   : (_) => setState(() => _plan = planOption.id),
+            ),
+          if (customRate > 0)
+            ChoiceChip(
+              key: const Key('customPlanChip'),
+              label: Text(
+                '${l10n.customMonthsOption} · ${formatMmk(customRate)}/${l10n.perMonth}',
+              ),
+              selected: _plan == 'custom',
+              onSelected: _submitting
+                  ? null
+                  : (_) => setState(() => _plan = 'custom'),
             ),
         ],
       ),
@@ -497,108 +633,169 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         ...transferLines,
       ],
       const SizedBox(height: 16),
-      Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              l10n.submitPaymentHint,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
+      if (hasPendingNotice)
+        Card(
+          key: const Key('pendingPaymentNotice'),
+          elevation: 0,
+          color: scheme.tertiaryContainer,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              l10n.pendingPaymentExists,
+              style: TextStyle(color: scheme.onTertiaryContainer),
             ),
-            const SizedBox(height: 12),
-            Text(
-              '${l10n.paymentPlan}: ${_planLabel(l10n, _plan, durationMonths: selectedMonths)} · ${formatMmk(selectedPrice)}',
-              style: theme.textTheme.titleSmall,
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: _method,
-              decoration: InputDecoration(
-                labelText: l10n.paymentMethod,
-                border: const OutlineInputBorder(),
+          ),
+        )
+      else
+        Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                l10n.submitPaymentHint,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
-              items: [
-                DropdownMenuItem(value: 'kbzpay', child: Text(l10n.kbzpay)),
-                DropdownMenuItem(value: 'wavepay', child: Text(l10n.wavepay)),
-                DropdownMenuItem(value: 'bank', child: Text(l10n.bankTransfer)),
+              const SizedBox(height: 12),
+              if (_plan == 'custom' && customRate > 0) ...[
+                TextFormField(
+                  key: const Key('customMonthsField'),
+                  controller: _customMonthsController,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(3),
+                  ],
+                  decoration: InputDecoration(
+                    labelText: l10n.customMonthsLabel,
+                    prefixIcon: const Icon(Icons.calendar_month_outlined),
+                    border: const OutlineInputBorder(),
+                  ),
+                  validator: (value) {
+                    final months = int.tryParse((value ?? '').trim());
+                    if (months == null || months < 1 || months > 120) {
+                      return l10n.customMonthsInvalid;
+                    }
+                    return null;
+                  },
+                  onChanged: (_) => setState(() {}),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  key: const Key('customMonthsBreakdown'),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: scheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    customMonths == null
+                        ? l10n.customMonthsInvalid
+                        : l10n.customPaymentBreakdown(
+                            l10n.planDuration(customMonths),
+                            formatMmk(customRate),
+                            formatMmk(customRate * customMonths),
+                          ),
+                    style: TextStyle(color: scheme.onSecondaryContainer),
+                  ),
+                ),
+                const SizedBox(height: 12),
               ],
-              onChanged: _submitting
-                  ? null
-                  : (value) {
-                      if (value != null) setState(() => _method = value);
-                    },
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              key: const Key('paymentSenderNameField'),
-              controller: _senderNameController,
-              textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(
-                labelText: l10n.senderName,
-                prefixIcon: const Icon(Icons.badge_outlined),
-                border: const OutlineInputBorder(),
+              Text(
+                '${l10n.paymentPlan}: ${_planLabel(l10n, _plan, durationMonths: selectedMonths)} · ${formatMmk(selectedPrice)}',
+                style: theme.textTheme.titleSmall,
               ),
-              validator: (value) {
-                final name = (value ?? '').trim();
-                if (name.isEmpty) return l10n.required;
-                if (name.length > 100) return l10n.teamTooLong;
-                return null;
-              },
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              key: const Key('paymentSenderPhoneField'),
-              controller: _senderPhoneController,
-              keyboardType: TextInputType.phone,
-              decoration: InputDecoration(
-                labelText: l10n.senderPhone,
-                prefixIcon: const Icon(Icons.phone_outlined),
-                border: const OutlineInputBorder(),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: _method,
+                decoration: InputDecoration(
+                  labelText: l10n.paymentMethod,
+                  border: const OutlineInputBorder(),
+                ),
+                items: [
+                  DropdownMenuItem(value: 'kbzpay', child: Text(l10n.kbzpay)),
+                  DropdownMenuItem(value: 'wavepay', child: Text(l10n.wavepay)),
+                  DropdownMenuItem(
+                    value: 'bank',
+                    child: Text(l10n.bankTransfer),
+                  ),
+                ],
+                onChanged: _submitting
+                    ? null
+                    : (value) {
+                        if (value != null) setState(() => _method = value);
+                      },
               ),
-              validator: (value) {
-                final phone = (value ?? '').trim();
-                if (!RegExp(r'^[0-9+\-\s()]{6,30}$').hasMatch(phone)) {
-                  return l10n.phoneFormat;
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _referenceController,
-              decoration: InputDecoration(
-                labelText: l10n.reference,
-                border: const OutlineInputBorder(),
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const Key('paymentSenderNameField'),
+                controller: _senderNameController,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(
+                  labelText: l10n.senderName,
+                  prefixIcon: const Icon(Icons.badge_outlined),
+                  border: const OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  final name = (value ?? '').trim();
+                  if (name.isEmpty) return l10n.required;
+                  if (name.length > 100) return l10n.teamTooLong;
+                  return null;
+                },
               ),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _noteController,
-              maxLines: 2,
-              decoration: InputDecoration(
-                labelText: l10n.paymentNote,
-                border: const OutlineInputBorder(),
+              const SizedBox(height: 12),
+              TextFormField(
+                key: const Key('paymentSenderPhoneField'),
+                controller: _senderPhoneController,
+                keyboardType: TextInputType.phone,
+                decoration: InputDecoration(
+                  labelText: l10n.senderPhone,
+                  prefixIcon: const Icon(Icons.phone_outlined),
+                  border: const OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  final phone = (value ?? '').trim();
+                  if (!RegExp(r'^[0-9+\-\s()]{6,30}$').hasMatch(phone)) {
+                    return l10n.phoneFormat;
+                  }
+                  return null;
+                },
               ),
-            ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              key: const Key('submitPaymentButton'),
-              onPressed: _submitting ? null : _submit,
-              icon: _submitting
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.send_outlined),
-              label: Text(l10n.submitPayment),
-            ),
-          ],
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _referenceController,
+                decoration: InputDecoration(
+                  labelText: l10n.reference,
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _noteController,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  labelText: l10n.paymentNote,
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                key: const Key('submitPaymentButton'),
+                onPressed: _submitting ? null : _submit,
+                icon: _submitting
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.send_outlined),
+                label: Text(l10n.submitPayment),
+              ),
+            ],
+          ),
         ),
-      ),
     ];
   }
 }

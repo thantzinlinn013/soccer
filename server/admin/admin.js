@@ -453,6 +453,11 @@
           escapeHtml(formatDate(payment.reviewedAt)) +
           '</div>'
         : '') +
+      (payment.deletedByOwnerAt
+        ? '<div><span>Deleted by owner</span>' +
+          escapeHtml(formatDate(payment.deletedByOwnerAt)) +
+          '</div>'
+        : '') +
       '</div>' +
       (pending
         ? '<div class="actions">' +

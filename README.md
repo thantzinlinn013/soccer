@@ -1,7 +1,7 @@
 # ⚽ Soccer — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** Release candidate v2.5 (Phase 0–10 + Requirements ၄–၇: multi-tenant SaaS, owner accounts, manual subscription billing with plan catalog, web admin panel with light/dark mode, per-owner public schedule, custom expense categories, app light/dark theme, booking default fee 15,000, payment senderName; production server live at `https://soccer-7do8.onrender.com`, signed APK/AAB built; real-device testing ကို direct APK ဖြင့် စမ်းနေဆဲ — Play Store upload ကို ခဏရပ်ထား; Atlas backup / legacy data decision ကျန်)
-> **Last updated:** 2026-12-23 — Requirements ၄–၇ (custom expense categories, app theme System/Light/Dark, admin plan presets 1/3/6/12m + custom months, booking default 15,000 MMK, payment senderName, admin dark mode)။
+> **Status:** Release candidate v2.6 (Phase 0–10 + Requirements ၄–၈: multi-tenant SaaS, owner accounts, manual subscription billing with plan catalog, web admin panel with light/dark mode, per-owner public schedule, custom expense categories, app light/dark theme, booking default fee 15,000, payment senderName, owner custom payment months, one pending notice per transfer, owner delete reviewed payment history; production server live at `https://soccer-7do8.onrender.com`, signed APK/AAB built; real-device testing ကို direct APK ဖြင့် စမ်းနေဆဲ — Play Store upload ကို ခဏရပ်ထား; Atlas backup / legacy data decision ကျန်)
+> **Last updated:** 2026-12-23 — Requirements ၄–၈ (custom expense categories, app theme System/Light/Dark, admin plan presets 1/3/6/12m + custom months, booking default 15,000 MMK, payment senderName, admin dark mode, owner custom payment months, one pending notice per transfer, owner delete reviewed payment history)။
 
 **စမ်းသပ်ရန်လမ်းညွှန်:** `docs/device-testing.md` (real Android device အဆင့်ဆင့်) နှင့်
 `docs/launch-operator-checklist.md` (သင် ကိုယ်တိုင်လုပ်ရမည့် Render/Atlas/legacy data အလုပ်များ)။
@@ -103,6 +103,7 @@
 | BR-21 | Expired/suspended = read-only (GET/read/sync pull ရ၊ POST/PATCH/DELETE/sync push ပိတ် → 403 `SUBSCRIPTION_EXPIRED`/`ACCOUNT_SUSPENDED`)။ |
 | BR-22 | Payment amount ကို `PlatformSettings` ကနေ derive လုပ်၊ client ပို့တဲ့ amount ကို လက်မခံ။ Pricing မသတ်မှတ်သေးရင် `PRICING_NOT_SET`။ |
 | BR-23 | Admin က payment approve/reject တစ်ခါပဲ လုပ်နိုင် (ထပ်လုပ်ရင် `PAYMENT_ALREADY_REVIEWED`)။ Reject က သက်တမ်း မပြောင်း။ |
+| BR-24 | Owner က custom months (၁–၁၂၀) ရွေးနိုင်သည်; ကျသင့်ငွေ = 1-month plan price × months (server တွက်; app တွင် breakdown ပြ)။ Pending payment notice တစ်စောင်သာ ရှိနိုင်သည် (`PAYMENT_PENDING_EXISTS`)။ Reviewed payment ကို owner က history မှ ဖျက်နိုင်သည် (`deletedByOwnerAt`; admin audit ဆက်ရှိ)။ |
 
 ---
 
@@ -204,7 +205,7 @@ soccer/
 | Phase 7 | Polish & QA (error/empty states, slot picker, i18n, edge cases) | ✅ code + tests (device QA ကျန်) |
 | Phase 8 | Release prep (package id, signing, Docker, CI build, runbook) | 🟡 config + emulator QA ပြီး (real device/store/backup ကျန်) |
 | Phase 9 | Public customer schedule (view-only, owner phone) | ✅ code + tests (public HTTPS deploy ကျန်) |
-| Phase 10 | Multi-tenant SaaS: owner accounts, trial/subscription, manual payment + admin panel, read-only mode, per-owner schedule | ✅ code + tests (server 61 / app 146) |
+| Phase 10 | Multi-tenant SaaS: owner accounts, trial/subscription, manual payment + admin panel, read-only mode, per-owner schedule | ✅ code + tests (server 62 / app 151) |
 | MVP   | Booking + completed/income + နေ့/လ/နှစ် report + ထွက်ငွေ + PIN recovery + biometric + offline auto sync + i18n | TBD |
 
 ---

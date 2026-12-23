@@ -137,8 +137,9 @@ npm run db:backup
 
 1. https://soccer-7do8.onrender.com/admin → login။
 2. **Pricing & payment info** tab။
-3. ပြင်နိုင်သည့်အရာ — monthly price (ကျပ်), yearly price (ကျပ်),
+3. ပြင်နိုင်သည့်အရာ — subscription plans (1/3/6/12 months preset သို့မဟုတ် custom months + ဈေးနှုန်း),
    KBZPay / WavePay အကောင့်အမည်နှင့် ဖုန်း, bank အချက်အလက်, instructions။
+   Owner ကိုယ်တိုင်ရွေးသော custom months ကျသင့်ငွေသည် **1-month plan price × months** ဖြစ်သည်။
 4. **Save** နှိပ်ပါ။
 5. App → Billing → refresh → ဈေးနှုန်း/အချက်အလက် အသစ်ပေါ်လား စစ်ပါ။
 6. ⚠️ **Subscription plans မသတ်မှတ်ရသေးရင် / ဈေးနှုန်း 0 ဖြစ်နေရင်** owner app က

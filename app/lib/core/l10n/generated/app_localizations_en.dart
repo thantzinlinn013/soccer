@@ -870,4 +870,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get add => 'Add';
+
+  @override
+  String get customMonthsOption => 'Custom months';
+
+  @override
+  String get customMonthsLabel => 'Number of months (1–120)';
+
+  @override
+  String get customMonthsInvalid =>
+      'Enter a number of months between 1 and 120';
+
+  @override
+  String customPaymentBreakdown(
+    String months,
+    String monthlyPrice,
+    String total,
+  ) {
+    return 'Amount due: $months × $monthlyPrice = $total';
+  }
+
+  @override
+  String get pendingPaymentExists =>
+      'You already have a payment notice waiting for review. You can submit another one after the admin approves or rejects it.';
+
+  @override
+  String get paymentDelete => 'Delete record';
+
+  @override
+  String get paymentDeleteQuestion => 'Delete this payment record?';
+
+  @override
+  String get paymentDeleteHint =>
+      'It will be removed from your list. The admin keeps it for audit.';
+
+  @override
+  String get paymentDeleted => 'Payment record deleted';
+
+  @override
+  String get paymentDeletePending =>
+      'A pending notice can be deleted only after the admin reviews it.';
 }

@@ -23,6 +23,7 @@ export interface Payment {
   status: PaymentStatus;
   reviewNote: string | null;
   reviewedAt: Date | null;
+  deletedByOwnerAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -44,12 +45,23 @@ const paymentSchema = new Schema<Payment>(
     status: { type: String, enum: PAYMENT_STATUSES, default: 'pending' },
     reviewNote: { type: String, default: null },
     reviewedAt: { type: Date, default: null },
+    deletedByOwnerAt: { type: Date, default: null },
   },
   { timestamps: true, versionKey: false },
 );
 
 paymentSchema.index({ status: 1, createdAt: -1 });
 paymentSchema.index({ ownerId: 1, createdAt: -1 });
+paymentSchema.index({ ownerId: 1, status: 1 });
+// One pending notice per owner at a time (race-safe guard).
+paymentSchema.index(
+  { ownerId: 1 },
+  {
+    name: 'owner_pending_payment_unique',
+    unique: true,
+    partialFilterExpression: { status: 'pending' },
+  },
+);
 
 export const PaymentModel =
   (models.Payment as typeof import('mongoose').Model<Payment>) ??
@@ -69,6 +81,7 @@ export interface PublicPayment {
   status: PaymentStatus;
   reviewNote: string | null;
   reviewedAt: string | null;
+  deletedByOwnerAt: string | null;
   createdAt: string;
 }
 
@@ -92,6 +105,9 @@ export function publicPayment(payment: Payment): PublicPayment {
     status: payment.status,
     reviewNote: payment.reviewNote,
     reviewedAt: payment.reviewedAt ? payment.reviewedAt.toISOString() : null,
+    deletedByOwnerAt: payment.deletedByOwnerAt
+      ? payment.deletedByOwnerAt.toISOString()
+      : null,
     createdAt: payment.createdAt.toISOString(),
   };
 }

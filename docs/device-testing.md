@@ -282,3 +282,18 @@
    Approve → expiry က payment duration အတိုင်း တိုးလား?
 5. Admin login/topbar → **Dark mode / Light mode** toggle → refresh ပြီးလည်း မှတ်ထားလား?
    Login screen, owners cards, payments, settings form, toast အားလုံး ဖတ်ရလွယ်လား?
+
+
+---
+
+## 9. Payment custom months, one pending notice, delete history (2026-12-23 အသစ်)
+
+1. Admin → Pricing & payment info → 1-month plan price သတ်မှတ်ထားကြောင်း စစ်ပါ (ဥပမာ 40,000) → Save။
+2. App → Subscription & billing → **Custom months** chip ရွေး → လအရေအတွက် (ဥပမာ 7) ထည့် →
+   breakdown တွင် `7 × 40,000 = 280,000` ကဲ့သို့ မှန်ကန်စွာ ပြလား? 0 / 121 ထည့်ရင် validation error ပြလား?
+3. Sender name + phone ဖြည့် → Submit → history တွင် `Custom months · 7 months` + amount ပြလား?
+   Form အစား pending banner ပေါ်လား? ထပ်တင်လို့ မရကြောင်း စစ်ပါ။
+4. Admin → Payments → ခုနက notice ကို Reject (သို့) Approve → App ရဲ့ refresh ကို နှိပ်ပါ →
+   pending banner ပျောက်ပြီး form ပြန်ပေါ်လား? Approve ဆိုရင် expiry 7 လ × 30 ရက် = ရက် 210 တိုးလား?
+5. Approved/rejected record ရဲ့ delete icon → confirm → owner history မှ ပျောက်လား?
+   Admin → Payments တွင် record ဆက်ရှိပြီး **Deleted by owner** marker ပြလား?

@@ -81,6 +81,15 @@ export function effectivePlans(settings: PlatformSettings): PlatformPlan[] {
   return legacy;
 }
 
+/** Per-month rate used for owner-entered custom months (1-month plan price). */
+export function monthlyUnitPrice(settings: PlatformSettings): number {
+  const oneMonth = effectivePlans(settings).find(
+    (plan) => plan.durationMonths === 1 && plan.price > 0,
+  );
+  if (oneMonth) return oneMonth.price;
+  return settings.monthlyPrice > 0 ? settings.monthlyPrice : 0;
+}
+
 export interface PublicPlatformInfo {
   monthlyPrice: number;
   yearlyPrice: number;

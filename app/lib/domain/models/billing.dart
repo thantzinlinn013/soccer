@@ -38,12 +38,16 @@ class PlatformInfo {
   factory PlatformInfo.fromJson(Map<String, dynamic> json) {
     final monthlyPrice = (json['monthlyPrice'] as num?)?.toInt() ?? 0;
     final yearlyPrice = (json['yearlyPrice'] as num?)?.toInt() ?? 0;
-    var plans = (json['plans'] as List<dynamic>? ?? const [])
-        .whereType<Map<String, dynamic>>()
-        .map(PlatformPlan.fromJson)
-        .where((plan) => plan.price > 0 && plan.durationMonths > 0)
-        .toList()
-      ..sort((left, right) => left.durationMonths.compareTo(right.durationMonths));
+    var plans =
+        (json['plans'] as List<dynamic>? ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(PlatformPlan.fromJson)
+            .where((plan) => plan.price > 0 && plan.durationMonths > 0)
+            .toList()
+          ..sort(
+            (left, right) =>
+                left.durationMonths.compareTo(right.durationMonths),
+          );
     if (plans.isEmpty) {
       // Backward compatibility with older servers exposing only two prices.
       if (monthlyPrice > 0) {
@@ -116,8 +120,23 @@ class PlatformInfo {
     for (final item in effectivePlans) {
       if (item.id == plan) return item.durationMonths;
     }
-    return plan == 'yearly' ? 12 : plan == 'monthly' ? 1 : null;
+    return plan == 'yearly'
+        ? 12
+        : plan == 'monthly'
+        ? 1
+        : null;
   }
+
+  /// Per-month price for owner-entered custom months (the 1-month plan price).
+  int get customMonthlyRate {
+    for (final plan in effectivePlans) {
+      if (plan.durationMonths == 1 && plan.price > 0) return plan.price;
+    }
+    return monthlyPrice > 0 ? monthlyPrice : 0;
+  }
+
+  /// Amount due for a custom duration, calculated server-side the same way.
+  int priceForCustomMonths(int months) => customMonthlyRate * months;
 }
 
 class PaymentRecord {
@@ -135,6 +154,7 @@ class PaymentRecord {
     required this.status,
     this.reviewNote,
     this.reviewedAt,
+    this.deletedByOwnerAt,
     required this.createdAt,
   });
 
@@ -154,6 +174,9 @@ class PaymentRecord {
       reviewNote: json['reviewNote'] as String?,
       reviewedAt: DateTime.tryParse(json['reviewedAt'] as String? ?? '')
           ?.toUtc(),
+      deletedByOwnerAt: DateTime.tryParse(
+        json['deletedByOwnerAt'] as String? ?? '',
+      )?.toUtc(),
       createdAt:
           DateTime.tryParse(json['createdAt'] as String? ?? '')?.toUtc() ??
           DateTime.now().toUtc(),
@@ -179,5 +202,6 @@ class PaymentRecord {
   final String status;
   final String? reviewNote;
   final DateTime? reviewedAt;
+  final DateTime? deletedByOwnerAt;
   final DateTime createdAt;
 }

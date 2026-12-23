@@ -295,13 +295,14 @@ Settings → Subscription & billing (သို့) ReadOnlyBanner → Renew
 Billing Screen
   ├── Subscription summary: plan / access / expiry
   ├── Plans: admin သတ်မှတ်ထားသော plan chips (ဥပမာ 1 month, 3 months, 6 months, N months, 1 year) + ဈေးနှုန်း
+  ├── Custom months chip: "Custom months · {monthlyRate}/month" (1-month plan price ရှိမှ ပြ)
   ├── Transfer info: KBZPay (name/phone), WavePay (name/phone), Bank (name/account name/account number)
   ├── Instructions
   ▼
 Pricing မသတ်မှတ်သေးရင် (plan မရှိ / 0) → "ဈေးနှုန်း မသတ်မှတ်သေးပါ" notice + form မပြ (server က PRICING_NOT_SET)
   ▼
 Payment notice form
-  ├── Plan: configured plan chips (selected plan + duration/price)
+  ├── Plan: configured plan chips (selected plan + duration/price); custom ဆို months field (၁–၁၂၀) + breakdown "months × monthlyPrice = total"
   ├── Method: KBZPay / WavePay / Bank
   ├── Transfer account name / senderName (required, ≤ 100)
   ├── Sender phone (required)
@@ -309,15 +310,21 @@ Payment notice form
   └── Note (optional)
   ▼
 Submit → POST /account/payments → "စောင့်ဆိုင်းနေသည်" payment history မှာ ပြ
+  ├── Pending notice ရှိနေစဉ် form အစား pending banner ပြ; ထပ်တင်ရင် server 409 PAYMENT_PENDING_EXISTS
   ▼
 Admin approve → subscription expiry တိုး → app refresh/sync → active (read-only ဖြစ်ခဲ့ရင် ပြန်သုံးနိုင်)
 Admin reject → history မှာ rejected + reviewNote ပြ
+  ▼
+Reviewed (approved/rejected) history card → delete icon → confirm → DELETE /account/payments/:id
+  → owner list မှ ပျောက်; admin audit တွင် "Deleted by owner" ဖြင့် ဆက်ရှိ
 ```
 
 | အချက် | မှတ်ချက် |
 | ----- | -------- |
-| Amount | Server က platform pricing ကနေ derive — form မှာ amount မထည့် |
-| History | နောက်ဆုံး payment notices ၅၀ (plan duration, amount, senderName, phone, pending/approved/rejected, reviewNote, createdAt) |
+| Amount | Server က platform pricing ကနေ derive — configured plan price သို့မဟုတ် custom months ဆို 1-month price × months; form မှာ amount မထည့် |
+| History | နောက်ဆုံး payment notices ၅၀ (plan duration, amount, senderName, phone, pending/approved/rejected, reviewNote, createdAt); owner ဖျက်ထားသော record မပါ |
+| One pending notice | Pending notice ရှိနေစဉ် submit form ပိတ်; admin approve/reject ပြီး refresh လုပ်မှ ထပ်ပို့နိုင် |
+| Delete history | Reviewed record ကိုသာ ဖျက်နိုင် (confirm dialog); pending ကို မဖျက်နိုင် |
 | Expired/suspended | Billing screen ကို ဝင်နိုင်သည် (payment submit ကို ခွင့်ပြု) |
 
 ### 3.14 Read-only Mode (Expired / Suspended)

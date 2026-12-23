@@ -199,6 +199,18 @@ describe('platform admin', () => {
       status: 'pending',
     });
 
+    const duplicatePending = await request(app)
+      .post('/api/v1/account/payments')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({
+        plan: 'monthly',
+        method: 'kbzpay',
+        senderPhone: '09123456789',
+        senderName: 'U Kyaw',
+      });
+    expect(duplicatePending.status).toBe(409);
+    expect(duplicatePending.body.error.code).toBe('PAYMENT_PENDING_EXISTS');
+
     const mine = await request(app)
       .get('/api/v1/account/payments')
       .set('Authorization', `Bearer ${owner.token}`);
@@ -255,6 +267,181 @@ describe('platform admin', () => {
       status: 'rejected',
       reviewNote: 'Transfer not found',
     });
+
+    const removed = await request(app)
+      .delete(`/api/v1/account/payments/${second.body.payment.id}`)
+      .set('Authorization', `Bearer ${owner.token}`);
+    expect(removed.status).toBe(200);
+    expect(removed.body).toEqual({ ok: true });
+
+    const afterDelete = await request(app)
+      .get('/api/v1/account/payments')
+      .set('Authorization', `Bearer ${owner.token}`);
+    expect(afterDelete.body.items).toHaveLength(1);
+    expect(afterDelete.body.items[0].id).toBe(submitted.body.payment.id);
+
+    const audit = await request(app)
+      .get('/api/v1/admin/payments')
+      .set('Authorization', `Bearer ${admin}`);
+    expect(audit.body.items).toHaveLength(2);
+    const deletedAudit = audit.body.items.find(
+      (item: { id: string }) => item.id === second.body.payment.id,
+    );
+    expect(deletedAudit.deletedByOwnerAt).toEqual(expect.any(String));
+  });
+
+  it('prices owner custom months from the 1-month plan and protects pending notices', async () => {
+    const owner = await provisionOwner(app);
+    const other = await provisionOwner(app, {
+      phone: '09987654321',
+      ownerName: 'Other Owner',
+      fieldName: 'Other Field',
+    });
+    const admin = await adminToken();
+
+    await request(app)
+      .put('/api/v1/admin/platform-settings')
+      .set('Authorization', `Bearer ${admin}`)
+      .send({
+        plans: [
+          { id: '1m', durationMonths: 1, price: 40000 },
+          { id: '12m', durationMonths: 12, price: 400000 },
+        ],
+      });
+
+    const missingMonths = await request(app)
+      .post('/api/v1/account/payments')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({
+        plan: 'custom',
+        method: 'kbzpay',
+        senderPhone: '09123456789',
+        senderName: 'Daw Hla',
+      });
+    expect(missingMonths.status).toBe(400);
+    expect(missingMonths.body.error.code).toBe('VALIDATION_ERROR');
+
+    const invalidMonths = await request(app)
+      .post('/api/v1/account/payments')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({
+        plan: 'custom',
+        durationMonths: 121,
+        method: 'kbzpay',
+        senderPhone: '09123456789',
+        senderName: 'Daw Hla',
+      });
+    expect(invalidMonths.status).toBe(400);
+
+    const before = new Date(owner.owner.planExpiresAt);
+    const submitted = await request(app)
+      .post('/api/v1/account/payments')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({
+        plan: 'custom',
+        durationMonths: 7,
+        method: 'kbzpay',
+        senderPhone: '09123456789',
+        senderName: 'Daw Hla',
+      });
+    expect(submitted.status).toBe(201);
+    expect(submitted.body.payment).toMatchObject({
+      plan: 'custom-7m',
+      durationMonths: 7,
+      amount: 280000,
+      senderName: 'Daw Hla',
+      status: 'pending',
+    });
+
+    const duplicate = await request(app)
+      .post('/api/v1/account/payments')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({
+        plan: '1m',
+        method: 'wavepay',
+        senderPhone: '09123456789',
+        senderName: 'Daw Hla',
+      });
+    expect(duplicate.status).toBe(409);
+    expect(duplicate.body.error.code).toBe('PAYMENT_PENDING_EXISTS');
+
+    const deletePending = await request(app)
+      .delete(`/api/v1/account/payments/${submitted.body.payment.id}`)
+      .set('Authorization', `Bearer ${owner.token}`);
+    expect(deletePending.status).toBe(409);
+    expect(deletePending.body.error.code).toBe('PAYMENT_REVIEW_PENDING');
+
+    const crossTenantDelete = await request(app)
+      .delete(`/api/v1/account/payments/${submitted.body.payment.id}`)
+      .set('Authorization', `Bearer ${other.token}`);
+    expect(crossTenantDelete.status).toBe(404);
+
+    const approved = await request(app)
+      .post(`/api/v1/admin/payments/${submitted.body.payment.id}/approve`)
+      .set('Authorization', `Bearer ${admin}`)
+      .send({});
+    expect(approved.status).toBe(200);
+    expect(approved.body.owner).toMatchObject({
+      plan: 'custom-7m',
+      planMonths: 7,
+      access: 'active',
+    });
+    const expiry = new Date(approved.body.owner.planExpiresAt).getTime();
+    expect(expiry - before.getTime()).toBe(210 * 24 * 60 * 60 * 1000);
+
+    const removed = await request(app)
+      .delete(`/api/v1/account/payments/${submitted.body.payment.id}`)
+      .set('Authorization', `Bearer ${owner.token}`);
+    expect(removed.status).toBe(200);
+
+    const mine = await request(app)
+      .get('/api/v1/account/payments')
+      .set('Authorization', `Bearer ${owner.token}`);
+    expect(mine.body.items).toHaveLength(0);
+
+    const audit = await request(app)
+      .get('/api/v1/admin/payments')
+      .set('Authorization', `Bearer ${admin}`);
+    expect(audit.body.items).toHaveLength(1);
+    expect(audit.body.items[0].deletedByOwnerAt).toEqual(expect.any(String));
+
+    const second = await request(app)
+      .post('/api/v1/account/payments')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({
+        plan: 'custom',
+        durationMonths: 2,
+        method: 'kbzpay',
+        senderPhone: '09123456789',
+        senderName: 'Daw Hla',
+      });
+    expect(second.status).toBe(201);
+    expect(second.body.payment.amount).toBe(80000);
+
+    // Without a 1-month plan there is no monthly rate for custom months.
+    await request(app)
+      .put('/api/v1/admin/platform-settings')
+      .set('Authorization', `Bearer ${admin}`)
+      .send({
+        plans: [{ id: '12m', durationMonths: 12, price: 400000 }],
+      });
+    const ownerWithPending = await provisionOwner(app, {
+      phone: '09970009999',
+      ownerName: 'Third Owner',
+      fieldName: 'Third Field',
+    });
+    const noMonthlyRate = await request(app)
+      .post('/api/v1/account/payments')
+      .set('Authorization', `Bearer ${ownerWithPending.token}`)
+      .send({
+        plan: 'custom',
+        durationMonths: 3,
+        method: 'kbzpay',
+        senderPhone: '09123456789',
+        senderName: 'Daw Hla',
+      });
+    expect(noMonthlyRate.status).toBe(400);
+    expect(noMonthlyRate.body.error.code).toBe('VALIDATION_ERROR');
   });
 
   it('configures 1/3/6/12 month and custom plans and extends from them', async () => {

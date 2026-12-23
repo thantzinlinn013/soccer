@@ -14,6 +14,7 @@ import 'package:soccer/domain/models/app_settings.dart';
 import 'package:soccer/domain/models/billing.dart';
 import 'package:soccer/features/billing/billing_screen.dart';
 import 'package:soccer/providers.dart';
+
 import '../helpers/fake_sync_api.dart';
 
 final _my = lookupAppLocalizations(const Locale('my'));
@@ -113,9 +114,169 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
   });
 
-  testWidgets('billing blocks submit when senderName is empty', (
+  testWidgets('billing supports custom months priced from the 1-month plan', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(1200, 4400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(wrap(const BillingScreen()));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('customPlanChip')), findsOneWidget);
+    await tester.ensureVisible(find.byKey(const Key('customPlanChip')));
+    await tester.tap(find.byKey(const Key('customPlanChip')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('customMonthsField')), '5');
+    await tester.pump();
+    expect(
+      find.text(
+        _my.customPaymentBreakdown('5 လ', '30,000 ကျပ်', '150,000 ကျပ်'),
+      ),
+      findsOneWidget,
+    );
+
+    await tester.enterText(
+      find.byKey(const Key('paymentSenderNameField')),
+      'Daw Hla',
+    );
+    await tester.enterText(
+      find.byKey(const Key('paymentSenderPhoneField')),
+      '09111111111',
+    );
+    await tester.ensureVisible(find.byKey(const Key('submitPaymentButton')));
+    await tester.tap(find.byKey(const Key('submitPaymentButton')));
+    await tester.pumpAndSettle();
+
+    expect(api.submitPaymentCalls, 1);
+    expect(api.submittedPayments.single['plan'], 'custom');
+    expect(api.submittedPayments.single['durationMonths'], 5);
+    expect(api.payments.single.amount, 150000);
+    expect(api.payments.single.durationMonths, 5);
+    expect(api.payments.single.plan, 'custom-5m');
+    expect(find.byKey(const Key('pendingPaymentNotice')), findsOneWidget);
+    expect(find.byKey(const Key('submitPaymentButton')), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
+  testWidgets('billing rejects invalid custom months', (tester) async {
+    tester.view.physicalSize = const Size(1200, 4400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(wrap(const BillingScreen()));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('customPlanChip')));
+    await tester.tap(find.byKey(const Key('customPlanChip')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('customMonthsField')), '0');
+    await tester.enterText(
+      find.byKey(const Key('paymentSenderNameField')),
+      'Daw Hla',
+    );
+    await tester.enterText(
+      find.byKey(const Key('paymentSenderPhoneField')),
+      '09111111111',
+    );
+    await tester.ensureVisible(find.byKey(const Key('submitPaymentButton')));
+    await tester.tap(find.byKey(const Key('submitPaymentButton')));
+    await tester.pumpAndSettle();
+
+    expect(api.submitPaymentCalls, 0);
+    expect(find.text(_my.customMonthsInvalid), findsWidgets);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
+  testWidgets('billing hides the form while a payment notice is pending', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 4400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    api.payments.add(
+      PaymentRecord(
+        id: 'pending-1',
+        ownerId: 'owner-1',
+        plan: 'p1',
+        durationMonths: 1,
+        amount: 30000,
+        method: 'kbzpay',
+        senderPhone: '09111111111',
+        senderName: 'Daw Hla',
+        status: 'pending',
+        createdAt: DateTime.utc(2026, 12, 1),
+      ),
+    );
+
+    await tester.pumpWidget(wrap(const BillingScreen()));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('pendingPaymentNotice')), findsOneWidget);
+    expect(find.byKey(const Key('submitPaymentButton')), findsNothing);
+    expect(find.byKey(const Key('deletePayment_pending-1')), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
+  testWidgets('billing lets the owner delete a reviewed payment record', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 4400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    api.payments.add(
+      PaymentRecord(
+        id: 'approved-1',
+        ownerId: 'owner-1',
+        plan: 'p3',
+        durationMonths: 3,
+        amount: 80000,
+        method: 'kbzpay',
+        senderPhone: '09111111111',
+        senderName: 'Daw Hla',
+        status: 'approved',
+        reviewedAt: DateTime.utc(2026, 12, 2),
+        createdAt: DateTime.utc(2026, 12, 1),
+      ),
+    );
+
+    await tester.pumpWidget(wrap(const BillingScreen()));
+    await tester.pumpAndSettle();
+
+    final deleteButton = find.byKey(const Key('deletePayment_approved-1'));
+    expect(deleteButton, findsOneWidget);
+    await tester.ensureVisible(deleteButton);
+    await tester.tap(deleteButton);
+    await tester.pumpAndSettle();
+    expect(find.text(_my.paymentDeleteQuestion), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('confirmDeletePayment')));
+    await tester.pumpAndSettle();
+
+    expect(api.deletePaymentCalls, 1);
+    expect(api.deletedPayments, ['approved-1']);
+    expect(find.text(_my.paymentDeleted), findsOneWidget);
+    expect(find.byKey(const Key('deletePayment_approved-1')), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
+  testWidgets('billing blocks submit when senderName is empty', (tester) async {
     tester.view.physicalSize = const Size(1200, 3200);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);

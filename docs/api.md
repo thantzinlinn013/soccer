@@ -1,6 +1,6 @@
 # API — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** မူကြမ်း (Draft v0.8 — Phase 10 multi-tenant SaaS)
+> **Status:** မူကြမ်း (Draft v0.9 — Phase 10 SaaS + Requirements ၈)
 > **Base URL:** `https://api.<domain>/api/v1` (TBD)
 > **Last updated:** 2026-12-20
 
@@ -60,6 +60,8 @@
 | `SUBSCRIPTION_EXPIRED` | 403 | Trial/plan သက်တမ်းကုန် (`access`, `planExpiresAt` ပါ) |
 | `PRICING_NOT_SET` | 409 | Platform ဈေးနှုန်း မသတ်မှတ်သေးသဖြင့် payment submit ပိတ် |
 | `PAYMENT_ALREADY_REVIEWED` | 409 | Admin က ထပ် approve/reject လုပ်ရန် ကြိုးစားမှု |
+| `PAYMENT_PENDING_EXISTS` | 409 | Owner တွင် pending payment notice တစ်စောင် ရှိနေပြီး ထပ်တင်ရန် ကြိုးစားမှု |
+| `PAYMENT_REVIEW_PENDING` | 409 | Pending payment notice ကို admin မစစ်ခင် owner က ဖျက်ရန် ကြိုးစားမှု |
 | `NOT_FOUND` | 404 | Record/route မရှိ (သို့) အခြား owner ရဲ့ record |
 | `OWNER_NOT_FOUND` | 404 | Public schedule `publicId` မမှန် |
 | `SLOT_TAKEN` | 409 | အချိန် ထပ်နေသည် (details တွင် ရှိပြီးသား booking id) |
@@ -158,7 +160,7 @@ Auth required။ လက်ရှိ owner profile + derived `access` (`active`/`
 
 ### GET `/account/payments`
 
-Auth required။ ကိုယ့် payment notices နောက်ဆုံး ၅၀ ခု (အသစ်ဆုံးအရင်)။
+Auth required။ ကိုယ့် payment notices နောက်ဆုံး ၅၀ ခု (အသစ်ဆုံးအရင်)။ Owner က ဖျက်ထားသော record (`deletedByOwnerAt != null`) မပါ။
 
 **Response 200**
 
@@ -183,13 +185,24 @@ Auth required (write guard မလို — expired/suspended owner လည်း
 }
 ```
 
-- `plan`: platform admin သတ်မှတ်ထားသော configured plan id (legacy `monthly`/`yearly` လည်း ရ)။
+- `plan`: platform admin သတ်မှတ်ထားသော configured plan id (legacy `monthly`/`yearly` လည်း ရ) **သို့မဟုတ် `"custom"`**။
+- `durationMonths`: `plan = "custom"` ဖြစ်ရင် မဖြစ်မနေ ပို့ရမည် (int ၁–၁၂၀); configured plan အတွက် မလိုပါ။
+- Custom month rate = 1-month plan price (`monthlyUnitPrice(platformSettings)`); server က `plan = "custom-{N}m"`, `amount = monthlyRate × N` အဖြစ် တွက်သည်။ 1-month plan price မရှိရင် `400 VALIDATION_ERROR`။
 - `method`: `kbzpay` \| `wavepay` \| `bank`; `senderName` (ငွေလွှဲအကောင့် အမည်) မဖြစ်မနေ ၁–၁၀၀ စာလုံး; `senderPhone` ဖုန်းပုံစံ ၆–၃၀; `reference` ≤ ၁၀၀; `note` ≤ ၅၀၀။
-- `amount` နှင့် `durationMonths` ကို client မပို့ရ — server က `platformSettings.plans` ထဲက ရွေးထားသော plan ရဲ့ ဈေးနှုန်းနှင့် duration ကို ယူသည်။
+- `amount` ကို client မပို့ရ — server က ရွေးထားသော plan/ဈေးနှုန်းမှ derive လုပ်သည်။
+- Owner တစ်ဦးတွင် `pending` notice တစ်စောင်သာ ရှိနိုင်သည် — ရှိနေစဉ် ထပ်တင်ရင် `409 PAYMENT_PENDING_EXISTS`။
 
-**Response 201:** `{ "payment": { ...publicPayment } }` (`senderName`, `durationMonths` ပါ)
+**Response 201:** `{ "payment": { ...publicPayment } }` (`senderName`, `durationMonths`, `deletedByOwnerAt: null` ပါ)
 
-**Errors:** `409 PRICING_NOT_SET` (plans မရှိ / ဈေးနှုန်း ၀ ဖြစ်နေသေးရင်), `400 VALIDATION_ERROR` (plan မရှိ / senderName မပါ)။
+**Errors:** `409 PRICING_NOT_SET`, `409 PAYMENT_PENDING_EXISTS`, `400 VALIDATION_ERROR` (plan/durationMonths မမှန် / senderName မပါ)။
+
+### DELETE `/account/payments/:id`
+
+Auth required (write guard မလို)။ Admin approve/reject ပြီးသား payment record ကို owner ရဲ့ history မှ ဖျက်သည် (soft delete — `deletedByOwnerAt` သတ်မှတ်)။ Owner GET list မှ ပျောက်မည်; admin audit list တွင် ဆက်ရှိမည်။
+
+**Response 200:** `{ "ok": true }`
+
+**Errors:** `404 NOT_FOUND` (မရှိ / အခြား owner / ဖျက်ပြီးသား), `409 PAYMENT_REVIEW_PENDING` (pending notice ကို မဖျက်နိုင်)။
 
 ---
 
@@ -707,7 +720,7 @@ Auth required။ Token revoke → `{ "ok": true }`။
 **Response 200**
 
 ```json
-{ "items": [ { "id": "pay-uuid", "ownerId": "owner-uuid", "plan": "3m-uuid", "durationMonths": 3, "amount": 80000, "method": "kbzpay", "senderPhone": "09123456789", "senderName": "U Kyaw", "reference": "REF123", "note": null, "status": "pending", "reviewNote": null, "reviewedAt": null, "createdAt": "...", "owner": { "...": "publicOwner" } } ], "total": 1, "page": 1, "limit": 50 }
+{ "items": [ { "id": "pay-uuid", "ownerId": "owner-uuid", "plan": "3m-uuid", "durationMonths": 3, "amount": 80000, "method": "kbzpay", "senderPhone": "09123456789", "senderName": "U Kyaw", "reference": "REF123", "note": null, "status": "pending", "reviewNote": null, "reviewedAt": null, "deletedByOwnerAt": null, "createdAt": "...", "owner": { "...": "publicOwner" } } ], "total": 1, "page": 1, "limit": 50 }
 ```
 
 ### POST `/admin/payments/:id/approve`
@@ -722,6 +735,7 @@ Auth required။ Token revoke → `{ "ok": true }`။
 
 - Owner ရဲ့ current expiry နဲ့ ယနေ့ထဲက ပိုနောက်ကျတဲ့အချိန်ကနေ payment ရဲ့ `durationMonths` အတိုင်း ဆက်တိုး (legacy payment ဆို plan monthly=1/yearly=12)။ `plan` = payment.plan; `planMonths = durationMonths`။
 - `pending` မဟုတ်တော့ရင် `409 PAYMENT_ALREADY_REVIEWED`။
+- Owner က history မှ ဖျက်ထားသော payment သည် admin list တွင် ဆက်ရှိပြီး `deletedByOwnerAt` (ISO timestamp) ပါလာမည်; admin audit record ကို မဖျက်ပါ။
 
 ### POST `/admin/payments/:id/reject`
 
@@ -737,7 +751,7 @@ Auth required။ Token revoke → `{ "ok": true }`။
 
 **Request:** `publicPlatformInfo` fields (partial) — `plans: [{ "id"?: string, "durationMonths": 1..120, "price": 1..100000000 }]`, KBZPay/WavePay/bank fields, `instructions`; legacy `monthlyPrice`/`yearlyPrice` int ≥ 0 (client က `plans` မပို့ဘဲ legacy fields ပို့ရင် `plans` ရှင်းပြီး legacy pricing mode ပြန်သုံး။ `plans` ပို့ရင် 1m/12m price ကို `monthlyPrice`/`yearlyPrice` သို့ auto derive လုပ်။ `id` မပါရင် server က UUID generate လုပ်; id ထပ်ရင် `400 VALIDATION_ERROR`။)
 
-**Response 200:** updated `publicPlatformInfo` — `/api/v1/public/platform` မှာ ချက်ချင်းထင်ဟပ်။ /admin UI တွင် presets (1/3/6/12 months) + custom months/price rows ဖြင့် ပြင်နိုင်သည်။
+**Response 200:** updated `publicPlatformInfo` — `/api/v1/public/platform` မှာ ချက်ချင်းထင်ဟပ်။ /admin UI တွင် presets (1/3/6/12 months) + custom months/price rows ဖြင့် ပြင်နိုင်သည်။ Owner custom months ဈေးနှုန်းသည် 1-month plan price ကို အခြေခံသည်။
 
 ---
 
@@ -762,7 +776,7 @@ Auth required။ Token revoke → `{ "ok": true }`။
 - [x] PIN/recovery/lockout = device-local သာ; server endpoints (`/auth/setup`, PIN `/auth/login`, `/auth/credentials`, `/auth/recovery`, `/auth/change-pin`, server lockout) ဖျက်ပြီး
 - [x] Owner-scoped tenant data; cross-tenant id → 404; sync foreign id → `FORBIDDEN`
 - [x] Expired/suspended read-only: write endpoints + `/sync/push` ကို 403; reads ဆက်
-- [x] Payment amount server-derived; one-time review only
+- [x] Payment amount server-derived (custom months = 1-month price × months); one-time review only; one pending notice per owner; owner soft delete reviewed history with admin audit retained
 - [x] Public schedule per owner `/schedule/:publicId` + `/api/v1/public/schedule/:publicId`; platform info `/api/v1/public/platform`
 - [x] Admin web panel `/admin` static (CSP-safe, sessionStorage token; light/dark theme toggle localStorage)
 - [x] Plan catalog in `PlatformSettings.plans`; payment requires `senderName`; custom expense categories sync via `expenseCategories`

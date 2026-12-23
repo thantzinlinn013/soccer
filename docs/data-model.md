@@ -201,9 +201,9 @@ Manual subscription payment notice (owner ငွေလွှဲပြီး admi
 | ----- | ---- | -------- | ------- | -------- |
 | `_id` | string (UUID) | ✅ | — | |
 | `ownerId` | string | ✅ | — | |
-| `plan` | string | ✅ | — | configured plan id (legacy `monthly`/`yearly` လည်း ရ) |
+| `plan` | string | ✅ | — | configured plan id (legacy `monthly`/`yearly` လည်း ရ) သို့မဟုတ် `custom-{N}m` (owner custom months) |
 | `durationMonths` | int | ✅ | — | plan duration (1–120); legacy payment ဆို 0 → derive |
-| `amount` | int | ✅ | — | ရွေးထားသော plan price ကနေ server derive (client amount လက်မခံ) |
+| `amount` | int | ✅ | — | ရွေးထားသော plan price သို့မဟုတ် custom months ဆို 1-month price × N ကနေ server derive (client amount လက်မခံ) |
 | `method` | string | ✅ | — | `kbzpay` \| `wavepay` \| `bank` |
 | `senderPhone` | string | ✅ | — | လွှဲငွေသုံးဖုန်း |
 | `senderName` | string | ✅ | — | ငွေလွှဲအကောင့် အမည် (၁–၁၀၀ စာလုံး) |
@@ -212,9 +212,10 @@ Manual subscription payment notice (owner ငွေလွှဲပြီး admi
 | `status` | string | ✅ | `"pending"` | `pending` \| `approved` \| `rejected` |
 | `reviewNote` | string | ❌ | `null` | admin မှတ်ချက် (max 500) |
 | `reviewedAt` | Date | ❌ | `null` | admin စစ်ချိန် |
+| `deletedByOwnerAt` | Date | ❌ | `null` | owner က history မှ ဖျက်ချိန် (soft delete; admin audit တွင် ဆက်ရှိ) |
 | `createdAt` / `updatedAt` | Date | ✅ | — | |
 
-**Indexes:** `{ ownerId: 1, createdAt: -1 }` (owner history)၊ `{ status: 1, createdAt: -1 }` (admin queue)။
+**Indexes:** `{ ownerId: 1, createdAt: -1 }` (owner history)၊ `{ status: 1, createdAt: -1 }` (admin queue)၊ unique partial `{ ownerId: 1 }` where `{ status: "pending" }` (owner တစ်ဦး pending notice တစ်စောင်သာ)။
 
 **Rules**
 
@@ -222,6 +223,8 @@ Manual subscription payment notice (owner ငွေလွှဲပြီး admi
 - Reject → status = rejected သာ (owner expiry မပြောင်း)။
 - Reviewed payment ကို ထပ်ပြောင်းရင် `409 PAYMENT_ALREADY_REVIEWED`။
 - Admin list response မှာ `owner` summary（id/ownerName/fieldName/phone/publicId）ပါ။
+- Owner pending notice ရှိနေစဉ် ထပ်တင်ရင် `409 PAYMENT_PENDING_EXISTS` (DB unique partial index + route check)။
+- Owner က reviewed (approved/rejected) payment ကို `DELETE /account/payments/:id` ဖြင့် ဖျက်နိုင်သည် → `deletedByOwnerAt` set; pending ကို ဖျက်ရင် `409 PAYMENT_REVIEW_PENDING`။ Owner GET `/account/payments` က `deletedByOwnerAt: null` သာ ပြ; admin list တွင် အားလုံးပြ။
 
 ---
 
@@ -241,7 +244,7 @@ Singleton (`_id = "platform-settings"`)။ Admin panel မှ ပြင်နိ
 | `instructions` | string | `""` | owner တွေကို ပြမည့် လမ်းညွှန် (max 1000) |
 | `createdAt` / `updatedAt` | Date | — | public view မပါ |
 
-> `effectivePlans(settings)` = `plans` မရှိရင် legacy `monthlyPrice`/`yearlyPrice` (1m/12m) ကနေ fallback လုပ်သည်။ Plan တစ်ခုမှ မရှိ / ဈေးနှုန်း ၀ ဖြစ်ရင် payment submit ကို `409 PRICING_NOT_SET` နဲ့ ပိတ်သည်။
+> `effectivePlans(settings)` = `plans` မရှိရင် legacy `monthlyPrice`/`yearlyPrice` (1m/12m) ကနေ fallback လုပ်သည်။ Plan တစ်ခုမှ မရှိ / ဈေးနှုန်း ၀ ဖြစ်ရင် payment submit ကို `409 PRICING_NOT_SET` နဲ့ ပိတ်သည်။ `monthlyUnitPrice(settings)` = 1-month plan price (မရှိရင် legacy `monthlyPrice`) — owner custom months ဈေးနှုန်း တွက်ရာတွင် သုံးသည်။
 
 ---
 

@@ -195,9 +195,11 @@ curl -sI "https://<host>/schedule/<publicId>" | head -n 1
 ### 4.6 Admin panel & billing setup
 
 1. `https://<host>/admin` → login (`ADMIN_USERNAME`/`ADMIN_PASSWORD`)။ Token ကို `sessionStorage` မှာသာ သိမ်းသည်။
-2. **Pricing & payment info** → Subscription plans editor မှာ 1/3/6/12 months preset သို့မဟုတ် custom months ထည့်ပြီး plan တစ်ခုစီရဲ့ ဈေးနှုန်း (MMK) ထည့်; KBZPay/WavePay/bank အချက်အလက်, instructions ထည့် → Save။ Plan မရှိ/ဈေးနှုန်း ၀ ဆိုရင် owner app က `PRICING_NOT_SET` ပြပြီး submit ပိတ်ထားမည်။ Admin panel topbar (သို့) login screen မှာ **Dark mode / Light mode** toggle စမ်းပါ (refresh ပြီးလည်း မှတ်ထားသလား)။
+2. **Pricing & payment info** → Subscription plans editor မှာ 1/3/6/12 months preset သို့မဟုတ် custom months ထည့်ပြီး plan တစ်ခုစီရဲ့ ဈေးနှုန်း (MMK) ထည့်; KBZPay/WavePay/bank အချက်အလက်, instructions ထည့် → Save။ Plan မရှိ/ဈေးနှုန်း ၀ ဆိုရင် owner app က `PRICING_NOT_SET` ပြပြီး submit ပိတ်ထားမည်။ Owner custom months rate သည် 1-month plan price ဖြစ်ကြောင်း help text တွင် ပြ။ Admin panel topbar (သို့) login screen မှာ **Dark mode / Light mode** toggle စမ်းပါ (refresh ပြီးလည်း မှတ်ထားသလား)။
 3. **Owners** → register လုပ်ထားတဲ့ owner ကို ရှာ → suspend/activate စမ်း; configured plan buttons (+1 month / +3 months / …) နှင့် Custom months စမ်း။
-4. **Payments** → owner app ကနေ senderName + senderPhone ထည့်ပြီး notice တင် → admin card မှာ Transfer account name (senderName) + plan duration ပြလား စစ် → Approve (payment duration အတိုင်း expiry တိုး) / Reject (reviewNote) စမ်း။ Approved/rejected ကို ထပ်လုပ်ရင် 409 error ပြ။
+4. **Payments** → owner app ကနေ senderName + senderPhone ထည့်ပြီး notice တင် (configured plan သို့မဟုတ် Custom months → breakdown amount) → admin card မှာ Transfer account name (senderName) + plan duration ပြလား စစ် → Approve (payment duration အတိုင်း expiry တိုး) / Reject (reviewNote) စမ်း။ Approved/rejected ကို ထပ်လုပ်ရင် 409 error ပြ။
+   - Owner app တွင် pending notice ရှိနေစဉ် form ပိတ်ပြီး pending banner ပြ / ထပ်တင်ရင် `409 PAYMENT_PENDING_EXISTS` စမ်း; admin review ပြီး refresh လုပ်မှ ထပ်ပို့နိုင်။
+   - Owner history မှ reviewed record ကို delete (confirm) → owner list မှ ပျောက်; admin Payments တွင် record ဆက်ရှိပြီး "Deleted by owner" marker ပြ; pending record ကို ဖျက်ရင် `409 PAYMENT_REVIEW_PENDING`။
 5. Expired/suspended owner အကောင့်နဲ့ app ဝင်ကြည့် → read-only banner၊ writes disable၊ server 403 စစ်။ Renew → admin approve → app refresh → ပြန်သုံးနိုင်ကြောင်း စစ်။
 
 ---
@@ -211,7 +213,7 @@ curl -sI "https://<host>/schedule/<publicId>" | head -n 1
 
 CI တွင် keystore မရှိသောကြောင့် AAB သည် debug-signed ဖြစ်သည် (config စစ်ရုံ)။
 GitHub remote (`thantzinlinn013/soccer`) သို့ push ပြီး CI run များကို စစ်နိုင်သည်။
-လက်ရှိ suite: **server 61 tests / 9 suites**၊ **app 146 tests** (2026-12-23)။
+လက်ရှိ suite: **server 62 tests / 9 suites**၊ **app 151 tests** (2026-12-23)။
 Latest verified CI commit `6813744` passed; နောက်ဆုံး commits (`2d408bf` privacy page, `96586da` 12-hour time, `6f8f5a0` logo + booking rules) ကို push ပြီးပါပြီ။
 
 ---

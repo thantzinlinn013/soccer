@@ -21,7 +21,7 @@
 | Phase 7 — Polish & QA | ✅ error/empty states, slot picker, i18n+edge tests (app 110 tests) |
 | Phase 8 — Release | 🟡 package id/signing/Docker/CI + emulator sync QA ပြီး (real device/store/backup ကျန်) |
 | Phase 9 — Public schedule | ✅ auth မလို `/schedule` web page + public API + owner phone sync |
-| Phase 10 — Multi-tenant SaaS | ✅ owner accounts/trial, manual payment + admin panel, read-only mode, per-owner `/schedule/:publicId`, Requirements ၄–၇ (server 61 / app 146 tests) |
+| Phase 10 — Multi-tenant SaaS | ✅ owner accounts/trial, manual payment + admin panel, read-only mode, per-owner `/schedule/:publicId`, Requirements ၄–၈ (server 62 / app 151 tests) |
 
 ---
 
@@ -397,6 +397,14 @@ soccer/
 - [x] Tests: server 61 pass / 9 suites; Flutter 146 pass (added custom category repo/report/sync, theme persistence, default fee, plans/senderName API, custom category sync); analyzer/lint/typecheck clean
 - [x] Docs updated (requirements/api/data-model/ui-flow/security/release/device-testing/implementation-plan/README)
 - [x] Emulator QA + signed APK rebuilt with Render dart-defines; production QA owner/data cleaned before deploy
+
+### Requirements ၈ — Custom payment months, one pending notice, owner delete history (✅ code + tests)
+
+- [x] Server: `monthlyUnitPrice(platformSettings)` (1-month plan price / legacy `monthlyPrice`); `POST /account/payments` accepts `plan: 'custom'` + `durationMonths` 1–120 → `custom-{N}m`, `amount = monthlyRate × N`; one pending notice per owner (route check + partial unique index `owner_pending_payment_unique`) → `409 PAYMENT_PENDING_EXISTS`; `Payment.deletedByOwnerAt`; owner GET filters deleted; `DELETE /account/payments/:id` reviewed-only → pending `409 PAYMENT_REVIEW_PENDING`, cross-tenant 404; admin list retains deleted marker
+- [x] Flutter: `PlatformInfo.customMonthlyRate` / `priceForCustomMonths`; `SyncApi.submitPayment(durationMonths)` + `deletePayment`; Billing custom months chip + field + breakdown, pending banner/form lock, reviewed history delete confirm; ARB my/en keys; fake API guards
+- [x] Admin web: plans help text mentions custom months rule; payment card shows "Deleted by owner" timestamp
+- [x] Tests: server **62 pass / 9 suites**; Flutter **151 pass** (custom pricing, pending guard, pending delete rejection, owner delete + audit, breakdown UI, delete confirm)
+- [x] Docs updated (requirements/api/data-model/ui-flow/release/device-testing/launch checklist/implementation-plan/README)
 
 **မှတ်ချက်:** PIN/recovery/lockout သည် ယခု device-local သာ။ Owner phone/fieldName/publicId ကို `/account/me` ကနေ fetch; payment/pricing info ကို `/public/platform` ကနေ fetch။ Admin panel ကို server နဲ့အတူ static serve လုပ်သည် (`server/admin`, Dockerfile `COPY admin ./admin`)။ Storage/API times က 24-hour `HH:mm` ဖြစ်ပြီး UI အားလုံးမှာ 12-hour AM/PM ပြသည်။
 
