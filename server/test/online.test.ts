@@ -403,6 +403,54 @@ describe('online booking and MMQR prepayment', () => {
     });
   });
 
+  it('counts a paid request cancelled before approval as retained income', async () => {
+    await enableOnlineBooking();
+    const hold = await createHold('16:00');
+    const id = hold.body.onlineBooking.id as string;
+    expect((await pay(id)).status).toBe(200);
+
+    const cancelled = await request(app).post(`/api/v1/public/online-bookings/${id}/cancel`);
+    expect(cancelled.status).toBe(200);
+    expect(cancelled.body.onlineBooking).toMatchObject({
+      status: 'cancelled',
+      cancelledBy: 'client',
+      noRefund: true,
+    });
+    expect(cancelled.body.onlineBooking.noRefundNotice).toContain('No refund');
+    const retainedId = cancelled.body.onlineBooking.bookingId as string;
+    expect(retainedId).toBeTruthy();
+
+    const booking = await auth(owner.token, request(app).get(`/api/v1/bookings/${retainedId}`));
+    expect(booking.body).toMatchObject({
+      status: 'cancelled',
+      source: 'online',
+      paymentStatus: 'paid',
+      paidAmount: 15000,
+      cancelledBy: 'client',
+      deposit: null,
+    });
+
+    const dailyReport = await auth(
+      owner.token,
+      request(app).get(`/api/v1/reports/daily?date=${date}`),
+    );
+    expect(dailyReport.body.income).toBe(15000);
+
+    const schedule = await request(app).get(schedulePath());
+    const freedSlot = schedule.body.slots.find(
+      (slot: { startTime: string }) => slot.startTime === '16:00',
+    );
+    expect(freedSlot.available).toBe(true);
+
+    // The cancelled request can no longer be approved by the owner.
+    const approve = await auth(
+      owner.token,
+      request(app).post(`/api/v1/online-bookings/${id}/approve`),
+    ).send({});
+    expect(approve.status).toBe(409);
+    expect(approve.body.error.code).toBe('ONLINE_BOOKING_NOT_PENDING');
+  });
+
   it('expires unpaid holds after the payment window', async () => {
     await enableOnlineBooking();
     const hold = await createHold('14:00');
@@ -460,6 +508,9 @@ describe('online booking and MMQR prepayment', () => {
 
   it('hides online booking when the owner subscription is suspended', async () => {
     await enableOnlineBooking();
+    const existingHold = await createHold('17:00');
+    const existingId = existingHold.body.onlineBooking.id as string;
+
     const { OwnerModel } = await import('../src/models/owner');
     await OwnerModel.updateOne(
       { _id: owner.owner.id },
@@ -472,5 +523,9 @@ describe('online booking and MMQR prepayment', () => {
     const hold = await createHold();
     expect(hold.status).toBe(403);
     expect(hold.body.error.code).toBe('ONLINE_BOOKING_DISABLED');
+
+    const payment = await pay(existingId);
+    expect(payment.status).toBe(403);
+    expect(payment.body.error.code).toBe('ONLINE_BOOKING_DISABLED');
   });
 });

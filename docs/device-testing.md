@@ -339,7 +339,7 @@
 4. Public schedule page ကို browser မှာဖွင့်ပါ → schedule header တွင် **Current time / လက်ရှိအချိန်** (AM/PM) ပြလား?
    လက်ရှိ slot က အပြာရောင် highlight + `Now · Free/Booked` (`ယခု · အား/မအား`) badge ပြလား?
    Legend တွင် `Now / ယခု` dot ပါလား? 15 စက္ကန့်တစ်ခါ clock update ဖြစ်လား?
-5. Public page ကို Hard refresh (`Ctrl/Cmd+Shift+R`) လုပ်ပြီး assets အသစ် (`schedule.js?v=3`) load ဖြစ်ကြောင်း စစ်ပါ။
+5. Public page ကို Hard refresh (`Ctrl/Cmd+Shift+R`) လုပ်ပြီး assets အသစ် (`schedule.js?v=4`) load ဖြစ်ကြောင်း စစ်ပါ။
 
 ### 12.2 Advance cancellation vs late cancellation
 1. မနက်ဖြန် (သို့ နောက်ရက်) 7:00 PM slot ကို booking တင်ပါ → ချက်ချင်း **Cancel** လုပ်ပါ (deposit မအမ်း/အမ်းရွေး)။
@@ -362,3 +362,25 @@
    Sign out → အဲဒီဖုန်း/စကားဝှက်နဲ့ login ပြန်ဝင်လို့ မရဘူးလား?
 5. အဲဒီအကောင့်ရဲ့ public schedule link ကို browser မှာဖွင့်ပါ → invalid/404 ဖြစ်လား?
 6. Admin က ဖျက်ထားတဲ့ owner id ကို ထပ်ဖျက်ရင် 404 error ပြလား?
+
+---
+
+## 13. Online booking + MMQR prepayment (Client web — Phase 2; owner app Phase 3 မတိုင်မီ)
+
+> Owner app တွင် MMQR setting UI / online booking approval list မရှိသေးပါ (Phase 3)။ ဒီအဆင့်ကို စမ်းရန် owner settings ကို API ဖြင့် ဖွင့်ထားပြီး owner approve/reject ကို API သို့မဟုတ် Phase 3 app မှ လုပ်ပါ။
+
+### 13.1 Public page booking flow
+1. Owner က `PATCH /settings` ဖြင့် `onlineBookingEnabled: true`, `onlineBookingPrice: 15000`, `paymentAccountName`, `paymentAccountPhone`, `paymentQrImage` (data URL), `paymentInstructions` ထည့်ပါ။
+2. `/schedule/:publicId` ကို Hard refresh (`Ctrl/Cmd+Shift+R`) လုပ်ပြီး subtitle `အွန်လိုင်း ကြိုဘွတ်ကင်` + `အွန်လိုင်း ကြိုဘွတ်ကင် · 15,000 ကျပ်` chip ပြလား? `schedule.js?v=4` / `schedule.css?v=5` load ဖြစ်ကြောင်း စစ်ပါ။
+3. မနက်ဖြန် (သို့ နောက်ရက်) slot တစ်ခုကို နှိပ်ပါ → modal တွင် slot/ကျသင့်ငွေ/no-refund warning + အမည်/ဖုန်း form ပြလား? ဖုန်းမှားရိုက်ပြီး ဆက်လုပ်ပါ → error ပြ + ရိုက်ထားတာ မပျောက်ဘူးလား?
+4. မှန်ကန်စွာဖြည့်ပြီး **MMQR ဖြင့် ဆက်လုပ်မည်** → ၁၅ မိနစ် countdown, MMQR ပုံ, အကောင့်အချက်အလက်, no-refund warning ပြလား? Public schedule မှာ အဲဒီ slot ချက်ချင်း busy ဖြစ်သွားလား?
+5. Sender အမည်/ဖုန်း/transaction ref (+ slip ပုံ optional) ဖြည့်ပြီး **ငွေလွှဲပြီးကြောင်း တင်မည်** → `Owner စစ်ဆေးနေသည်` pending screen ပြလား? Page reload လုပ်ရင် pending modal/banner ပြန်ပြနေလား?
+6. Owner က `POST /online-bookings/:id/approve` (သို့မဟုတ် Phase 3 app) approve လုပ်ပါ → public page တွင် **အခြေအနေ ပြန်စစ်မည်** နှိပ်/၈ စက္ကန့်စောင့် → `ဘွတ်ကင် အတည်ပြုပြီး` ticket (Booking ID + payment ref) ပြလား? Slot က public schedule မှာ busy ဖြစ်နေလား?
+7. Ticket မှ **ဘွတ်ကင် Cancel လုပ်မည်** → confirm → `Cancel လုပ်ပြီးပါပြီ` + **ငွေပြန်အမ်းမည်မဟုတ်ပါ** warning ပြလား? Slot ပြန်လွတ်သွားပြီး အခြားသူ ဘွတ်ကင်ပြန်လုပ်နိုင်လား?
+8. မြန်မာ/English toggle နှိပ်ပြီး modal copy အားလုံး ပြောင်းလား? ဖုန်း dark mode နှင့် light mode နှစ်မျိုးလုံး ဖတ်ရှုရလွယ်ကူလား?
+
+### 13.2 Owner side / edge cases (API သို့မဟုတ် Phase 3 app)
+1. `GET /online-bookings` တွင် customer phone + payment details/slip ပြလား? အခြား owner ရဲ့ request မမြင်ရဘူးလား?
+2. Owner **reject** (`reviewNote` ပါ) → public page တွင် rejected reason ပြပြီး slot ပြန်လွတ်လား?
+3. Hold ကို ၁၅ မိနစ်ကျော်စေပြီး schedule ဖွင့်ပါ → slot ပြန်လွတ်ပြီး public status `expired` ဖြစ်လား? ထို hold ကို payment တင်ရင် `HOLD_EXPIRED`/`ONLINE_BOOKING_NOT_PAYABLE` ပြန့်?
+4. Owner subscription expired/suspended ဖြစ်နေရင် public page တွင် online booking UI ပျောက်ပြီး hold/payment `403 ONLINE_BOOKING_DISABLED` ပြန့်? ရှိပြီးသား paid request ကို approve မလုပ်နိုင်ဘူးလား?

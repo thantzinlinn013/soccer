@@ -368,6 +368,15 @@ publicRouter.post(
       throw new ApiError(404, 'ONLINE_BOOKING_NOT_FOUND', 'Booking request not found');
     }
 
+    const owner = await OwnerModel.findById(fresh.ownerId);
+    if (!owner || ownerAccess(owner) !== 'active') {
+      throw new ApiError(
+        403,
+        'ONLINE_BOOKING_DISABLED',
+        'Online booking is not enabled for this field',
+      );
+    }
+
     if (fresh.status === 'awaiting_payment' && fresh.holdExpiresAt.getTime() <= Date.now()) {
       fresh.status = 'expired';
       await fresh.save();
@@ -440,10 +449,34 @@ publicRouter.post(
     }
 
     const now = new Date();
-    if (booking.status === 'confirmed' && booking.bookingId) {
+    const previousStatus = booking.status;
+
+    // Claim the request atomically so two concurrent cancels cannot create
+    // duplicate retained-payment booking records.
+    const claimed = await OnlineBookingModel.findOneAndUpdate(
+      { _id: booking._id, status: previousStatus },
+      {
+        $set: {
+          status: 'cancelled',
+          cancelledAt: now,
+          cancelledBy: 'client',
+        },
+      },
+      { returnDocument: 'after' },
+    );
+    if (!claimed) {
+      const latest = await OnlineBookingModel.findById(booking._id);
+      if (!latest) {
+        throw new ApiError(404, 'ONLINE_BOOKING_NOT_FOUND', 'Booking request not found');
+      }
+      response.json({ onlineBooking: publicOnlineBooking(latest.toObject()) });
+      return;
+    }
+
+    if (previousStatus === 'confirmed' && claimed.bookingId) {
       const linked = await BookingModel.findOne({
-        _id: booking.bookingId,
-        ownerId: booking.ownerId,
+        _id: claimed.bookingId,
+        ownerId: claimed.ownerId,
       });
       if (linked && linked.status !== 'cancelled') {
         linked.status = 'cancelled';
@@ -452,12 +485,36 @@ publicRouter.post(
         linked.cancelledBy = 'client';
         await linked.save();
       }
+    } else if (claimed.payment && !claimed.bookingId) {
+      // Paid, but cancelled before the owner approved it. Keep a cancelled
+      // booking record so the retained prepayment still counts as income.
+      const retainedId = randomUUID();
+      await BookingModel.create({
+        _id: retainedId,
+        ownerId: claimed.ownerId,
+        teamName: claimed.teamName,
+        phone: claimed.phone,
+        date: claimed.date,
+        startTime: claimed.startTime,
+        durationMinutes: claimed.durationMinutes,
+        endTime: claimed.endTime,
+        price: claimed.price,
+        deposit: null,
+        depositRefunded: null,
+        status: 'cancelled',
+        completedAt: null,
+        cancelledAt: now,
+        note: 'Online booking cancelled before owner approval',
+        source: 'online',
+        paymentStatus: 'paid',
+        paidAmount: claimed.price,
+        cancelledBy: 'client',
+        onlineBookingId: claimed._id,
+      });
+      claimed.bookingId = retainedId;
+      await claimed.save();
     }
 
-    booking.status = 'cancelled';
-    booking.cancelledAt = now;
-    booking.cancelledBy = 'client';
-    await booking.save();
-    response.json({ onlineBooking: publicOnlineBooking(booking.toObject()) });
+    response.json({ onlineBooking: publicOnlineBooking(claimed.toObject()) });
   },
 );

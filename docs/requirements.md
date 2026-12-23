@@ -439,6 +439,16 @@
 | Owner config | `Settings` တွင် `onlineBookingEnabled`, `onlineBookingPrice`, `paymentAccountName`, `paymentAccountPhone`, `paymentQrImage` (data URL/https, ≤600k chars), `paymentInstructions`; `PATCH /settings` validation + active subscription guard |
 | Public flow | `POST /public/schedule/:publicId/online-bookings` (15-min hold) → `POST /public/online-bookings/:id/payment` (`senderName`, `senderPhone`, `transactionRef`, optional slip) → owner approve/reject → `GET /public/online-bookings/:id` status/ticket |
 | Conflict safety | Active holds block schedule slots, manual bookings and sync push (`SLOT_TAKEN`); unique partial index on active holds; expired unpaid holds auto-release |
-| Paid cancellation | Client/owner cancel → `cancelledBy`, `noRefund: true`, bilingual `noRefundNotice`; linked `Booking` retained as cancelled; slot freed; retained `paidAmount` counted as income in reports |
+| Paid cancellation | Client/owner cancel → `cancelledBy`, `noRefund: true`, bilingual `noRefundNotice`; linked `Booking` retained as cancelled; pending_review paid cancel အတွက်လည်း cancelled `Booking` record ဖန်တီးပြီး retained `paidAmount` ကို report မှာ တွက်; slot freed; payment လုပ်ချိန်တွင် owner expired/suspended ဆိုရင် `403 ONLINE_BOOKING_DISABLED` |
 | Booking fields | `source: manual/online`, `paymentStatus: unpaid/paid`, `paidAmount`, `cancelledBy`, `onlineBookingId`; sync pull includes them |
-| Tests | `server/test/online.test.ts` — 10 tests; total server 77 tests / 10 suites |
+| Tests | `server/test/online.test.ts` — 11 tests; total server 78 tests / 10 suites |
+
+### Phase 2 — Client public web booking/payment UI (ပြီး)
+
+| အပိုင်း | အကောင်အထည်ဖော်မှု |
+| ------- | ------------------- |
+| Slot booking | `/schedule/:publicId` (`schedule.js?v=4`, `schedule.css?v=5`) — online booking ဖွင့်ထားရင် အားနေသော slot များ `is-bookable`; နှိပ်လျှင် modal form (အသင်းအမည်/ဖုန်း) → `POST /online-bookings` ၁၅ မိနစ် hold |
+| MMQR payment step | Hold countdown (live 1s), MMQR ပုံ/အကောင့်အမည်/ဖုန်း/ညွှန်ကြားချက်, no-refund warning; senderName/senderPhone/transactionRef + slip ပုံ (canvas ဖိသိပ် ≤600k chars, optional) → `POST /payment`; error ဖြစ်လည်း form draft မပျောက် |
+| Status & ticket | Pending step (manual refresh + 8s auto poll), confirmed ticket (`bookingId`, payment ref), rejected/expired/cancelled terminal screens; owner cancel/ client cancel no-refund notice ပြ; active booking `localStorage` restore + "ကျွန်ုပ်၏ ဘွတ်ကင်" banner |
+| i18n/theme/UX | မြန်မာ/English toggle အပြည့်အစုံ (status, error, confirm copy), blue/white modern card/bottom-sheet modal, light + dark mode; `[hidden]` safe modal/backdrop; current-time slot highlight ဆက်ထိန်း |
+| Browser smoke | Local memory DB ဖြင့် browser တွင် slot select → form → hold → payment submit → owner approve → ticket → cancel no-refund notice အထိ စမ်းပြီး; console error မရှိ |

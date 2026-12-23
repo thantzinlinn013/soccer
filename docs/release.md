@@ -1,6 +1,6 @@
 # Release Guide — Soccer Field Ledger
 
-> **Status:** Release candidate v0.8 — Phase 0–10 + Requirements ၄–၁၀ + ၁–၃ + production-level blue/white UI/UX redesign (app + admin + public schedule/privacy); production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: real-device QA, Atlas backup/monitoring, legacy data decision
+> **Status:** Release candidate v0.9 — Phase 0–10 + Requirements ၄–၁၀ + ၁–၃ + blue/white UI/UX redesign + online booking/MMQR (Phase 1 server live, Phase 2 client web ready) + Phase 3 owner app/Phase 4 pending; production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: owner app online booking UI/sync, real-device QA, Atlas backup/monitoring, legacy data decision
 > **Last updated:** 2026-12-23
 >
 > **Related guides:** `docs/device-testing.md` (real Android device အဆင့်ဆင့် စမ်းသပ်ရန်) နှင့်
@@ -22,7 +22,7 @@ Real device QA နဲ့ Atlas cluster ဖန်တီးခြင်းကိ�
 | Render config | Root Directory `server`, Runtime Docker, Health check `/api/v1/health` |
 | Render env (names only) | `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` |
 
-> Latest assets: admin `?v=15` (blue/white production UI + owner delete UI + new logo styling), public schedule CSS `?v=4` / JS `?v=3` (blue/white redesign + live Myanmar clock + current-slot highlight), privacy CSS `?v=3`, logo `?v=2`။ Owner delete လုပ်ရင် owner + bookings/expenses/expenseCategories/settings ဖျက်ပြီး payments audit ဆက်ရှိသည်; old owner token `401 UNAUTHORIZED`။
+> Latest assets: admin `?v=15` (blue/white production UI + owner delete UI + new logo styling), public schedule CSS `?v=5` / JS `?v=4` (blue/white redesign + live Myanmar clock + current-slot highlight + online booking/MMQR UI), privacy CSS `?v=3`, logo `?v=2`။ Owner delete လုပ်ရင် owner + bookings/expenses/expenseCategories/settings ဖျက်ပြီး payments audit ဆက်ရှိသည်; old owner token `401 UNAUTHORIZED`။
 >
 > Render free plan သည် idle ပြီးနောက် ပထမ request မှာ ~၆၀–၇၀ စက္ကန့် cold start ရှိသည်။
 > Owner များ နေ့စဉ်သုံးမည်ဆိုလျှင် paid instance သို့ upgrade လုပ်ပါ။
@@ -313,7 +313,17 @@ settings (my + en).
 
 ---
 
-### Latest changes — v1.0.0-rc13 (2026-12-23)
+### Latest changes — online booking + MMQR prepayment (Phase 1 server + Phase 2 client web) (2026-12-23)
+
+- **Phase 1 — server foundation** (commit `5cc530c`, pushed to `main`): `Settings` online booking/MMQR fields, `OnlineBooking` model + 15-min hold, public hold/payment/status/cancel endpoints, owner approve/reject/list endpoints, active-hold conflict protection for schedule/manual booking/sync push, `Booking` `source`/`paymentStatus`/`paidAmount`/`cancelledBy`/`onlineBookingId`, paid cancellation no-refund notice + retained income in reports (including paid `pending_review` cancel), payment blocked when owner subscription inactive.
+- **Phase 2 — client public web UI** (`server/public/index.html`, `schedule.css?v=5`, `schedule.js?v=4`): slot selection → team/phone modal → 15-min hold with live countdown → MMQR/account details + no-refund warning → sender/ref (+ optional compressed slip) submit → pending/review polling → confirmed ticket → cancel no-refund notice; my/en + light/dark; active booking restored from `localStorage`; draft inputs preserved on validation/error re-render; terminal no-refund warning shown once.
+- **Verification:** server `npm run lint`, `typecheck`, `build` clean; **78 tests / 10 suites pass** (`online.test.ts` 11 tests). Local browser smoke with memory DB passed full flow (slot → hold → payment → owner approve → ticket → cancel no-refund notice) with zero console errors; `node --check server/public/schedule.js` pass.
+- **Docs:** `docs/api.md` §9b + public page, `docs/requirements.md` §11 Phase 2, `docs/device-testing.md` §13 updated.
+- **Deploy:** Phase 1 pushed (`5cc530c`) → Render auto-deploy trigger; Phase 2 client web commit ကို user confirm ပြီးမှ push/deploy လုပ်မည်။
+
+---
+
+### Previous changes — v1.0.0-rc13 (2026-12-23)
 
 - **Production-level blue/white UI/UX redesign** — App တစ်ခုလုံးကို blue (`#2563EB`/`#1D4ED8`) + white palette ဖြင့် modern design system အဖြစ် ပြန်လုပ်သည်; dark mode ကို navy surface (`#070D1A`/`#0F172A`) ဖြင့် လိုက်ဖက်သည်။
   - `AppTheme` အသစ်: rounded 14–24 inputs/buttons/cards/dialogs, elevated blue FAB, modern tabs/chips/segmented controls, date picker, snackbars, switches, list tiles။
@@ -346,7 +356,7 @@ settings (my + en).
 | iOS bundle id | ✅ (build အတွက် Xcode/CocoaPods/Apple account လိုအပ်) |
 | CI: server lint/typecheck/test/build + Docker build, app analyze/test/release APK | ✅ latest verified run passed |
 | Server deploy files | ✅ `Dockerfile`, `.dockerignore`, `.env.example` |
-| Full test suite | ✅ app **161** / server **67** (2026-12-23) |
+| Full test suite | ✅ app **161** / server **78** (2026-12-23; online booking 11 tests) |
 | Production server deploy | ✅ Render `https://soccer-7do8.onrender.com` (`/api/v1/health` → db connected); `5a60ab4` new logo + admin `?v=14` + public `?v=3` live (Req ၄–၁၀; `publicOwner` returns `remainingMonths` / `remainingDays` / `remainingDaysTotal`; admin owner badge shows remaining months/days from expiry; Edit modal syncs months↔expiry with live preview; plan `Edit`/add modal auto-save; server rejects duplicate plan duration `400 VALIDATION_ERROR`; admin assets `?v=12`); production smoke PASS for account edit, conflict/validation, custom 5-month payment 200,000 MMK, pending guard 409, pending delete 409, monthly/yearly report shape; QA owners cleaned |
 | Admin panel + pricing/payment info | ✅ `/admin` live; plans editor + light/dark mode + senderName (Requirements ၄–၇) |
 | Public schedule per-owner HTTPS link | ✅ `/schedule/:publicId` live; verified slots/phone/refresh |
