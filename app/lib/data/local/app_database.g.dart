@@ -156,6 +156,62 @@ class $BookingsTable extends Bookings
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('manual'),
+  );
+  static const VerificationMeta _paymentStatusMeta = const VerificationMeta(
+    'paymentStatus',
+  );
+  @override
+  late final GeneratedColumn<String> paymentStatus = GeneratedColumn<String>(
+    'payment_status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('unpaid'),
+  );
+  static const VerificationMeta _paidAmountMeta = const VerificationMeta(
+    'paidAmount',
+  );
+  @override
+  late final GeneratedColumn<int> paidAmount = GeneratedColumn<int>(
+    'paid_amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _cancelledByMeta = const VerificationMeta(
+    'cancelledBy',
+  );
+  @override
+  late final GeneratedColumn<String> cancelledBy = GeneratedColumn<String>(
+    'cancelled_by',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _onlineBookingIdMeta = const VerificationMeta(
+    'onlineBookingId',
+  );
+  @override
+  late final GeneratedColumn<String> onlineBookingId = GeneratedColumn<String>(
+    'online_booking_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -217,6 +273,11 @@ class $BookingsTable extends Bookings
     completedAt,
     cancelledAt,
     note,
+    source,
+    paymentStatus,
+    paidAmount,
+    cancelledBy,
+    onlineBookingId,
     createdAt,
     updatedAt,
     syncStatus,
@@ -339,6 +400,45 @@ class $BookingsTable extends Bookings
         note.isAcceptableOrUnknown(data['note']!, _noteMeta),
       );
     }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    }
+    if (data.containsKey('payment_status')) {
+      context.handle(
+        _paymentStatusMeta,
+        paymentStatus.isAcceptableOrUnknown(
+          data['payment_status']!,
+          _paymentStatusMeta,
+        ),
+      );
+    }
+    if (data.containsKey('paid_amount')) {
+      context.handle(
+        _paidAmountMeta,
+        paidAmount.isAcceptableOrUnknown(data['paid_amount']!, _paidAmountMeta),
+      );
+    }
+    if (data.containsKey('cancelled_by')) {
+      context.handle(
+        _cancelledByMeta,
+        cancelledBy.isAcceptableOrUnknown(
+          data['cancelled_by']!,
+          _cancelledByMeta,
+        ),
+      );
+    }
+    if (data.containsKey('online_booking_id')) {
+      context.handle(
+        _onlineBookingIdMeta,
+        onlineBookingId.isAcceptableOrUnknown(
+          data['online_booking_id']!,
+          _onlineBookingIdMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -432,6 +532,26 @@ class $BookingsTable extends Bookings
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       ),
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      paymentStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payment_status'],
+      )!,
+      paidAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}paid_amount'],
+      )!,
+      cancelledBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cancelled_by'],
+      ),
+      onlineBookingId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}online_booking_id'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -472,6 +592,17 @@ class BookingRow extends DataClass implements Insertable<BookingRow> {
   final DateTime? completedAt;
   final DateTime? cancelledAt;
   final String? note;
+
+  /// `manual` | `online` (server-owned for online bookings).
+  final String source;
+
+  /// `unpaid` | `paid`.
+  final String paymentStatus;
+  final int paidAmount;
+
+  /// `owner` | `client` for cancelled bookings.
+  final String? cancelledBy;
+  final String? onlineBookingId;
   final DateTime createdAt;
   final DateTime updatedAt;
   final String syncStatus;
@@ -491,6 +622,11 @@ class BookingRow extends DataClass implements Insertable<BookingRow> {
     this.completedAt,
     this.cancelledAt,
     this.note,
+    required this.source,
+    required this.paymentStatus,
+    required this.paidAmount,
+    this.cancelledBy,
+    this.onlineBookingId,
     required this.createdAt,
     required this.updatedAt,
     required this.syncStatus,
@@ -524,6 +660,15 @@ class BookingRow extends DataClass implements Insertable<BookingRow> {
     }
     if (!nullToAbsent || note != null) {
       map['note'] = Variable<String>(note);
+    }
+    map['source'] = Variable<String>(source);
+    map['payment_status'] = Variable<String>(paymentStatus);
+    map['paid_amount'] = Variable<int>(paidAmount);
+    if (!nullToAbsent || cancelledBy != null) {
+      map['cancelled_by'] = Variable<String>(cancelledBy);
+    }
+    if (!nullToAbsent || onlineBookingId != null) {
+      map['online_booking_id'] = Variable<String>(onlineBookingId);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -560,6 +705,15 @@ class BookingRow extends DataClass implements Insertable<BookingRow> {
           ? const Value.absent()
           : Value(cancelledAt),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+      source: Value(source),
+      paymentStatus: Value(paymentStatus),
+      paidAmount: Value(paidAmount),
+      cancelledBy: cancelledBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cancelledBy),
+      onlineBookingId: onlineBookingId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(onlineBookingId),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
       syncStatus: Value(syncStatus),
@@ -589,6 +743,11 @@ class BookingRow extends DataClass implements Insertable<BookingRow> {
       completedAt: serializer.fromJson<DateTime?>(json['completedAt']),
       cancelledAt: serializer.fromJson<DateTime?>(json['cancelledAt']),
       note: serializer.fromJson<String?>(json['note']),
+      source: serializer.fromJson<String>(json['source']),
+      paymentStatus: serializer.fromJson<String>(json['paymentStatus']),
+      paidAmount: serializer.fromJson<int>(json['paidAmount']),
+      cancelledBy: serializer.fromJson<String?>(json['cancelledBy']),
+      onlineBookingId: serializer.fromJson<String?>(json['onlineBookingId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
       syncStatus: serializer.fromJson<String>(json['syncStatus']),
@@ -613,6 +772,11 @@ class BookingRow extends DataClass implements Insertable<BookingRow> {
       'completedAt': serializer.toJson<DateTime?>(completedAt),
       'cancelledAt': serializer.toJson<DateTime?>(cancelledAt),
       'note': serializer.toJson<String?>(note),
+      'source': serializer.toJson<String>(source),
+      'paymentStatus': serializer.toJson<String>(paymentStatus),
+      'paidAmount': serializer.toJson<int>(paidAmount),
+      'cancelledBy': serializer.toJson<String?>(cancelledBy),
+      'onlineBookingId': serializer.toJson<String?>(onlineBookingId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'syncStatus': serializer.toJson<String>(syncStatus),
@@ -635,6 +799,11 @@ class BookingRow extends DataClass implements Insertable<BookingRow> {
     Value<DateTime?> completedAt = const Value.absent(),
     Value<DateTime?> cancelledAt = const Value.absent(),
     Value<String?> note = const Value.absent(),
+    String? source,
+    String? paymentStatus,
+    int? paidAmount,
+    Value<String?> cancelledBy = const Value.absent(),
+    Value<String?> onlineBookingId = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
     String? syncStatus,
@@ -656,6 +825,13 @@ class BookingRow extends DataClass implements Insertable<BookingRow> {
     completedAt: completedAt.present ? completedAt.value : this.completedAt,
     cancelledAt: cancelledAt.present ? cancelledAt.value : this.cancelledAt,
     note: note.present ? note.value : this.note,
+    source: source ?? this.source,
+    paymentStatus: paymentStatus ?? this.paymentStatus,
+    paidAmount: paidAmount ?? this.paidAmount,
+    cancelledBy: cancelledBy.present ? cancelledBy.value : this.cancelledBy,
+    onlineBookingId: onlineBookingId.present
+        ? onlineBookingId.value
+        : this.onlineBookingId,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     syncStatus: syncStatus ?? this.syncStatus,
@@ -685,6 +861,19 @@ class BookingRow extends DataClass implements Insertable<BookingRow> {
           ? data.cancelledAt.value
           : this.cancelledAt,
       note: data.note.present ? data.note.value : this.note,
+      source: data.source.present ? data.source.value : this.source,
+      paymentStatus: data.paymentStatus.present
+          ? data.paymentStatus.value
+          : this.paymentStatus,
+      paidAmount: data.paidAmount.present
+          ? data.paidAmount.value
+          : this.paidAmount,
+      cancelledBy: data.cancelledBy.present
+          ? data.cancelledBy.value
+          : this.cancelledBy,
+      onlineBookingId: data.onlineBookingId.present
+          ? data.onlineBookingId.value
+          : this.onlineBookingId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       syncStatus: data.syncStatus.present
@@ -711,6 +900,11 @@ class BookingRow extends DataClass implements Insertable<BookingRow> {
           ..write('completedAt: $completedAt, ')
           ..write('cancelledAt: $cancelledAt, ')
           ..write('note: $note, ')
+          ..write('source: $source, ')
+          ..write('paymentStatus: $paymentStatus, ')
+          ..write('paidAmount: $paidAmount, ')
+          ..write('cancelledBy: $cancelledBy, ')
+          ..write('onlineBookingId: $onlineBookingId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('syncStatus: $syncStatus, ')
@@ -720,7 +914,7 @@ class BookingRow extends DataClass implements Insertable<BookingRow> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     teamName,
     phone,
@@ -735,11 +929,16 @@ class BookingRow extends DataClass implements Insertable<BookingRow> {
     completedAt,
     cancelledAt,
     note,
+    source,
+    paymentStatus,
+    paidAmount,
+    cancelledBy,
+    onlineBookingId,
     createdAt,
     updatedAt,
     syncStatus,
     lastError,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -758,6 +957,11 @@ class BookingRow extends DataClass implements Insertable<BookingRow> {
           other.completedAt == this.completedAt &&
           other.cancelledAt == this.cancelledAt &&
           other.note == this.note &&
+          other.source == this.source &&
+          other.paymentStatus == this.paymentStatus &&
+          other.paidAmount == this.paidAmount &&
+          other.cancelledBy == this.cancelledBy &&
+          other.onlineBookingId == this.onlineBookingId &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.syncStatus == this.syncStatus &&
@@ -779,6 +983,11 @@ class BookingsCompanion extends UpdateCompanion<BookingRow> {
   final Value<DateTime?> completedAt;
   final Value<DateTime?> cancelledAt;
   final Value<String?> note;
+  final Value<String> source;
+  final Value<String> paymentStatus;
+  final Value<int> paidAmount;
+  final Value<String?> cancelledBy;
+  final Value<String?> onlineBookingId;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<String> syncStatus;
@@ -799,6 +1008,11 @@ class BookingsCompanion extends UpdateCompanion<BookingRow> {
     this.completedAt = const Value.absent(),
     this.cancelledAt = const Value.absent(),
     this.note = const Value.absent(),
+    this.source = const Value.absent(),
+    this.paymentStatus = const Value.absent(),
+    this.paidAmount = const Value.absent(),
+    this.cancelledBy = const Value.absent(),
+    this.onlineBookingId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.syncStatus = const Value.absent(),
@@ -820,6 +1034,11 @@ class BookingsCompanion extends UpdateCompanion<BookingRow> {
     this.completedAt = const Value.absent(),
     this.cancelledAt = const Value.absent(),
     this.note = const Value.absent(),
+    this.source = const Value.absent(),
+    this.paymentStatus = const Value.absent(),
+    this.paidAmount = const Value.absent(),
+    this.cancelledBy = const Value.absent(),
+    this.onlineBookingId = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.syncStatus = const Value.absent(),
@@ -848,6 +1067,11 @@ class BookingsCompanion extends UpdateCompanion<BookingRow> {
     Expression<DateTime>? completedAt,
     Expression<DateTime>? cancelledAt,
     Expression<String>? note,
+    Expression<String>? source,
+    Expression<String>? paymentStatus,
+    Expression<int>? paidAmount,
+    Expression<String>? cancelledBy,
+    Expression<String>? onlineBookingId,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<String>? syncStatus,
@@ -869,6 +1093,11 @@ class BookingsCompanion extends UpdateCompanion<BookingRow> {
       if (completedAt != null) 'completed_at': completedAt,
       if (cancelledAt != null) 'cancelled_at': cancelledAt,
       if (note != null) 'note': note,
+      if (source != null) 'source': source,
+      if (paymentStatus != null) 'payment_status': paymentStatus,
+      if (paidAmount != null) 'paid_amount': paidAmount,
+      if (cancelledBy != null) 'cancelled_by': cancelledBy,
+      if (onlineBookingId != null) 'online_booking_id': onlineBookingId,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (syncStatus != null) 'sync_status': syncStatus,
@@ -892,6 +1121,11 @@ class BookingsCompanion extends UpdateCompanion<BookingRow> {
     Value<DateTime?>? completedAt,
     Value<DateTime?>? cancelledAt,
     Value<String?>? note,
+    Value<String>? source,
+    Value<String>? paymentStatus,
+    Value<int>? paidAmount,
+    Value<String?>? cancelledBy,
+    Value<String?>? onlineBookingId,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<String>? syncStatus,
@@ -913,6 +1147,11 @@ class BookingsCompanion extends UpdateCompanion<BookingRow> {
       completedAt: completedAt ?? this.completedAt,
       cancelledAt: cancelledAt ?? this.cancelledAt,
       note: note ?? this.note,
+      source: source ?? this.source,
+      paymentStatus: paymentStatus ?? this.paymentStatus,
+      paidAmount: paidAmount ?? this.paidAmount,
+      cancelledBy: cancelledBy ?? this.cancelledBy,
+      onlineBookingId: onlineBookingId ?? this.onlineBookingId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       syncStatus: syncStatus ?? this.syncStatus,
@@ -966,6 +1205,21 @@ class BookingsCompanion extends UpdateCompanion<BookingRow> {
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (paymentStatus.present) {
+      map['payment_status'] = Variable<String>(paymentStatus.value);
+    }
+    if (paidAmount.present) {
+      map['paid_amount'] = Variable<int>(paidAmount.value);
+    }
+    if (cancelledBy.present) {
+      map['cancelled_by'] = Variable<String>(cancelledBy.value);
+    }
+    if (onlineBookingId.present) {
+      map['online_booking_id'] = Variable<String>(onlineBookingId.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -1001,10 +1255,1137 @@ class BookingsCompanion extends UpdateCompanion<BookingRow> {
           ..write('completedAt: $completedAt, ')
           ..write('cancelledAt: $cancelledAt, ')
           ..write('note: $note, ')
+          ..write('source: $source, ')
+          ..write('paymentStatus: $paymentStatus, ')
+          ..write('paidAmount: $paidAmount, ')
+          ..write('cancelledBy: $cancelledBy, ')
+          ..write('onlineBookingId: $onlineBookingId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('syncStatus: $syncStatus, ')
           ..write('lastError: $lastError, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $OnlineBookingsTable extends OnlineBookings
+    with TableInfo<$OnlineBookingsTable, OnlineBookingRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OnlineBookingsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _teamNameMeta = const VerificationMeta(
+    'teamName',
+  );
+  @override
+  late final GeneratedColumn<String> teamName = GeneratedColumn<String>(
+    'team_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _phoneMeta = const VerificationMeta('phone');
+  @override
+  late final GeneratedColumn<String> phone = GeneratedColumn<String>(
+    'phone',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<String> date = GeneratedColumn<String>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startTimeMeta = const VerificationMeta(
+    'startTime',
+  );
+  @override
+  late final GeneratedColumn<String> startTime = GeneratedColumn<String>(
+    'start_time',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _durationMinutesMeta = const VerificationMeta(
+    'durationMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> durationMinutes = GeneratedColumn<int>(
+    'duration_minutes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(60),
+  );
+  static const VerificationMeta _endTimeMeta = const VerificationMeta(
+    'endTime',
+  );
+  @override
+  late final GeneratedColumn<String> endTime = GeneratedColumn<String>(
+    'end_time',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _priceMeta = const VerificationMeta('price');
+  @override
+  late final GeneratedColumn<int> price = GeneratedColumn<int>(
+    'price',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('awaiting_payment'),
+  );
+  static const VerificationMeta _holdExpiresAtMeta = const VerificationMeta(
+    'holdExpiresAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> holdExpiresAt =
+      GeneratedColumn<DateTime>(
+        'hold_expires_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _paymentJsonMeta = const VerificationMeta(
+    'paymentJson',
+  );
+  @override
+  late final GeneratedColumn<String> paymentJson = GeneratedColumn<String>(
+    'payment_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _reviewNoteMeta = const VerificationMeta(
+    'reviewNote',
+  );
+  @override
+  late final GeneratedColumn<String> reviewNote = GeneratedColumn<String>(
+    'review_note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _reviewedAtMeta = const VerificationMeta(
+    'reviewedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> reviewedAt = GeneratedColumn<DateTime>(
+    'reviewed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _bookingIdMeta = const VerificationMeta(
+    'bookingId',
+  );
+  @override
+  late final GeneratedColumn<String> bookingId = GeneratedColumn<String>(
+    'booking_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cancelledAtMeta = const VerificationMeta(
+    'cancelledAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> cancelledAt = GeneratedColumn<DateTime>(
+    'cancelled_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cancelledByMeta = const VerificationMeta(
+    'cancelledBy',
+  );
+  @override
+  late final GeneratedColumn<String> cancelledBy = GeneratedColumn<String>(
+    'cancelled_by',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _noRefundMeta = const VerificationMeta(
+    'noRefund',
+  );
+  @override
+  late final GeneratedColumn<bool> noRefund = GeneratedColumn<bool>(
+    'no_refund',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("no_refund" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _noRefundNoticeMeta = const VerificationMeta(
+    'noRefundNotice',
+  );
+  @override
+  late final GeneratedColumn<String> noRefundNotice = GeneratedColumn<String>(
+    'no_refund_notice',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    teamName,
+    phone,
+    date,
+    startTime,
+    durationMinutes,
+    endTime,
+    price,
+    status,
+    holdExpiresAt,
+    paymentJson,
+    reviewNote,
+    reviewedAt,
+    bookingId,
+    cancelledAt,
+    cancelledBy,
+    noRefund,
+    noRefundNotice,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'online_bookings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OnlineBookingRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('team_name')) {
+      context.handle(
+        _teamNameMeta,
+        teamName.isAcceptableOrUnknown(data['team_name']!, _teamNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_teamNameMeta);
+    }
+    if (data.containsKey('phone')) {
+      context.handle(
+        _phoneMeta,
+        phone.isAcceptableOrUnknown(data['phone']!, _phoneMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_phoneMeta);
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('start_time')) {
+      context.handle(
+        _startTimeMeta,
+        startTime.isAcceptableOrUnknown(data['start_time']!, _startTimeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startTimeMeta);
+    }
+    if (data.containsKey('duration_minutes')) {
+      context.handle(
+        _durationMinutesMeta,
+        durationMinutes.isAcceptableOrUnknown(
+          data['duration_minutes']!,
+          _durationMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('end_time')) {
+      context.handle(
+        _endTimeMeta,
+        endTime.isAcceptableOrUnknown(data['end_time']!, _endTimeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_endTimeMeta);
+    }
+    if (data.containsKey('price')) {
+      context.handle(
+        _priceMeta,
+        price.isAcceptableOrUnknown(data['price']!, _priceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_priceMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('hold_expires_at')) {
+      context.handle(
+        _holdExpiresAtMeta,
+        holdExpiresAt.isAcceptableOrUnknown(
+          data['hold_expires_at']!,
+          _holdExpiresAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_holdExpiresAtMeta);
+    }
+    if (data.containsKey('payment_json')) {
+      context.handle(
+        _paymentJsonMeta,
+        paymentJson.isAcceptableOrUnknown(
+          data['payment_json']!,
+          _paymentJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('review_note')) {
+      context.handle(
+        _reviewNoteMeta,
+        reviewNote.isAcceptableOrUnknown(data['review_note']!, _reviewNoteMeta),
+      );
+    }
+    if (data.containsKey('reviewed_at')) {
+      context.handle(
+        _reviewedAtMeta,
+        reviewedAt.isAcceptableOrUnknown(data['reviewed_at']!, _reviewedAtMeta),
+      );
+    }
+    if (data.containsKey('booking_id')) {
+      context.handle(
+        _bookingIdMeta,
+        bookingId.isAcceptableOrUnknown(data['booking_id']!, _bookingIdMeta),
+      );
+    }
+    if (data.containsKey('cancelled_at')) {
+      context.handle(
+        _cancelledAtMeta,
+        cancelledAt.isAcceptableOrUnknown(
+          data['cancelled_at']!,
+          _cancelledAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cancelled_by')) {
+      context.handle(
+        _cancelledByMeta,
+        cancelledBy.isAcceptableOrUnknown(
+          data['cancelled_by']!,
+          _cancelledByMeta,
+        ),
+      );
+    }
+    if (data.containsKey('no_refund')) {
+      context.handle(
+        _noRefundMeta,
+        noRefund.isAcceptableOrUnknown(data['no_refund']!, _noRefundMeta),
+      );
+    }
+    if (data.containsKey('no_refund_notice')) {
+      context.handle(
+        _noRefundNoticeMeta,
+        noRefundNotice.isAcceptableOrUnknown(
+          data['no_refund_notice']!,
+          _noRefundNoticeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  OnlineBookingRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OnlineBookingRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      teamName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}team_name'],
+      )!,
+      phone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}phone'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date'],
+      )!,
+      startTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}start_time'],
+      )!,
+      durationMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}duration_minutes'],
+      )!,
+      endTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}end_time'],
+      )!,
+      price: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}price'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      holdExpiresAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}hold_expires_at'],
+      )!,
+      paymentJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payment_json'],
+      ),
+      reviewNote: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}review_note'],
+      ),
+      reviewedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}reviewed_at'],
+      ),
+      bookingId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}booking_id'],
+      ),
+      cancelledAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}cancelled_at'],
+      ),
+      cancelledBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cancelled_by'],
+      ),
+      noRefund: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}no_refund'],
+      )!,
+      noRefundNotice: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}no_refund_notice'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $OnlineBookingsTable createAlias(String alias) {
+    return $OnlineBookingsTable(attachedDatabase, alias);
+  }
+}
+
+class OnlineBookingRow extends DataClass
+    implements Insertable<OnlineBookingRow> {
+  final String id;
+  final String teamName;
+  final String phone;
+  final String date;
+  final String startTime;
+  final int durationMinutes;
+  final String endTime;
+  final int price;
+  final String status;
+  final DateTime holdExpiresAt;
+  final String? paymentJson;
+  final String? reviewNote;
+  final DateTime? reviewedAt;
+  final String? bookingId;
+  final DateTime? cancelledAt;
+  final String? cancelledBy;
+  final bool noRefund;
+  final String? noRefundNotice;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const OnlineBookingRow({
+    required this.id,
+    required this.teamName,
+    required this.phone,
+    required this.date,
+    required this.startTime,
+    required this.durationMinutes,
+    required this.endTime,
+    required this.price,
+    required this.status,
+    required this.holdExpiresAt,
+    this.paymentJson,
+    this.reviewNote,
+    this.reviewedAt,
+    this.bookingId,
+    this.cancelledAt,
+    this.cancelledBy,
+    required this.noRefund,
+    this.noRefundNotice,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['team_name'] = Variable<String>(teamName);
+    map['phone'] = Variable<String>(phone);
+    map['date'] = Variable<String>(date);
+    map['start_time'] = Variable<String>(startTime);
+    map['duration_minutes'] = Variable<int>(durationMinutes);
+    map['end_time'] = Variable<String>(endTime);
+    map['price'] = Variable<int>(price);
+    map['status'] = Variable<String>(status);
+    map['hold_expires_at'] = Variable<DateTime>(holdExpiresAt);
+    if (!nullToAbsent || paymentJson != null) {
+      map['payment_json'] = Variable<String>(paymentJson);
+    }
+    if (!nullToAbsent || reviewNote != null) {
+      map['review_note'] = Variable<String>(reviewNote);
+    }
+    if (!nullToAbsent || reviewedAt != null) {
+      map['reviewed_at'] = Variable<DateTime>(reviewedAt);
+    }
+    if (!nullToAbsent || bookingId != null) {
+      map['booking_id'] = Variable<String>(bookingId);
+    }
+    if (!nullToAbsent || cancelledAt != null) {
+      map['cancelled_at'] = Variable<DateTime>(cancelledAt);
+    }
+    if (!nullToAbsent || cancelledBy != null) {
+      map['cancelled_by'] = Variable<String>(cancelledBy);
+    }
+    map['no_refund'] = Variable<bool>(noRefund);
+    if (!nullToAbsent || noRefundNotice != null) {
+      map['no_refund_notice'] = Variable<String>(noRefundNotice);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  OnlineBookingsCompanion toCompanion(bool nullToAbsent) {
+    return OnlineBookingsCompanion(
+      id: Value(id),
+      teamName: Value(teamName),
+      phone: Value(phone),
+      date: Value(date),
+      startTime: Value(startTime),
+      durationMinutes: Value(durationMinutes),
+      endTime: Value(endTime),
+      price: Value(price),
+      status: Value(status),
+      holdExpiresAt: Value(holdExpiresAt),
+      paymentJson: paymentJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paymentJson),
+      reviewNote: reviewNote == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reviewNote),
+      reviewedAt: reviewedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reviewedAt),
+      bookingId: bookingId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bookingId),
+      cancelledAt: cancelledAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cancelledAt),
+      cancelledBy: cancelledBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cancelledBy),
+      noRefund: Value(noRefund),
+      noRefundNotice: noRefundNotice == null && nullToAbsent
+          ? const Value.absent()
+          : Value(noRefundNotice),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory OnlineBookingRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OnlineBookingRow(
+      id: serializer.fromJson<String>(json['id']),
+      teamName: serializer.fromJson<String>(json['teamName']),
+      phone: serializer.fromJson<String>(json['phone']),
+      date: serializer.fromJson<String>(json['date']),
+      startTime: serializer.fromJson<String>(json['startTime']),
+      durationMinutes: serializer.fromJson<int>(json['durationMinutes']),
+      endTime: serializer.fromJson<String>(json['endTime']),
+      price: serializer.fromJson<int>(json['price']),
+      status: serializer.fromJson<String>(json['status']),
+      holdExpiresAt: serializer.fromJson<DateTime>(json['holdExpiresAt']),
+      paymentJson: serializer.fromJson<String?>(json['paymentJson']),
+      reviewNote: serializer.fromJson<String?>(json['reviewNote']),
+      reviewedAt: serializer.fromJson<DateTime?>(json['reviewedAt']),
+      bookingId: serializer.fromJson<String?>(json['bookingId']),
+      cancelledAt: serializer.fromJson<DateTime?>(json['cancelledAt']),
+      cancelledBy: serializer.fromJson<String?>(json['cancelledBy']),
+      noRefund: serializer.fromJson<bool>(json['noRefund']),
+      noRefundNotice: serializer.fromJson<String?>(json['noRefundNotice']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'teamName': serializer.toJson<String>(teamName),
+      'phone': serializer.toJson<String>(phone),
+      'date': serializer.toJson<String>(date),
+      'startTime': serializer.toJson<String>(startTime),
+      'durationMinutes': serializer.toJson<int>(durationMinutes),
+      'endTime': serializer.toJson<String>(endTime),
+      'price': serializer.toJson<int>(price),
+      'status': serializer.toJson<String>(status),
+      'holdExpiresAt': serializer.toJson<DateTime>(holdExpiresAt),
+      'paymentJson': serializer.toJson<String?>(paymentJson),
+      'reviewNote': serializer.toJson<String?>(reviewNote),
+      'reviewedAt': serializer.toJson<DateTime?>(reviewedAt),
+      'bookingId': serializer.toJson<String?>(bookingId),
+      'cancelledAt': serializer.toJson<DateTime?>(cancelledAt),
+      'cancelledBy': serializer.toJson<String?>(cancelledBy),
+      'noRefund': serializer.toJson<bool>(noRefund),
+      'noRefundNotice': serializer.toJson<String?>(noRefundNotice),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  OnlineBookingRow copyWith({
+    String? id,
+    String? teamName,
+    String? phone,
+    String? date,
+    String? startTime,
+    int? durationMinutes,
+    String? endTime,
+    int? price,
+    String? status,
+    DateTime? holdExpiresAt,
+    Value<String?> paymentJson = const Value.absent(),
+    Value<String?> reviewNote = const Value.absent(),
+    Value<DateTime?> reviewedAt = const Value.absent(),
+    Value<String?> bookingId = const Value.absent(),
+    Value<DateTime?> cancelledAt = const Value.absent(),
+    Value<String?> cancelledBy = const Value.absent(),
+    bool? noRefund,
+    Value<String?> noRefundNotice = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => OnlineBookingRow(
+    id: id ?? this.id,
+    teamName: teamName ?? this.teamName,
+    phone: phone ?? this.phone,
+    date: date ?? this.date,
+    startTime: startTime ?? this.startTime,
+    durationMinutes: durationMinutes ?? this.durationMinutes,
+    endTime: endTime ?? this.endTime,
+    price: price ?? this.price,
+    status: status ?? this.status,
+    holdExpiresAt: holdExpiresAt ?? this.holdExpiresAt,
+    paymentJson: paymentJson.present ? paymentJson.value : this.paymentJson,
+    reviewNote: reviewNote.present ? reviewNote.value : this.reviewNote,
+    reviewedAt: reviewedAt.present ? reviewedAt.value : this.reviewedAt,
+    bookingId: bookingId.present ? bookingId.value : this.bookingId,
+    cancelledAt: cancelledAt.present ? cancelledAt.value : this.cancelledAt,
+    cancelledBy: cancelledBy.present ? cancelledBy.value : this.cancelledBy,
+    noRefund: noRefund ?? this.noRefund,
+    noRefundNotice: noRefundNotice.present
+        ? noRefundNotice.value
+        : this.noRefundNotice,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  OnlineBookingRow copyWithCompanion(OnlineBookingsCompanion data) {
+    return OnlineBookingRow(
+      id: data.id.present ? data.id.value : this.id,
+      teamName: data.teamName.present ? data.teamName.value : this.teamName,
+      phone: data.phone.present ? data.phone.value : this.phone,
+      date: data.date.present ? data.date.value : this.date,
+      startTime: data.startTime.present ? data.startTime.value : this.startTime,
+      durationMinutes: data.durationMinutes.present
+          ? data.durationMinutes.value
+          : this.durationMinutes,
+      endTime: data.endTime.present ? data.endTime.value : this.endTime,
+      price: data.price.present ? data.price.value : this.price,
+      status: data.status.present ? data.status.value : this.status,
+      holdExpiresAt: data.holdExpiresAt.present
+          ? data.holdExpiresAt.value
+          : this.holdExpiresAt,
+      paymentJson: data.paymentJson.present
+          ? data.paymentJson.value
+          : this.paymentJson,
+      reviewNote: data.reviewNote.present
+          ? data.reviewNote.value
+          : this.reviewNote,
+      reviewedAt: data.reviewedAt.present
+          ? data.reviewedAt.value
+          : this.reviewedAt,
+      bookingId: data.bookingId.present ? data.bookingId.value : this.bookingId,
+      cancelledAt: data.cancelledAt.present
+          ? data.cancelledAt.value
+          : this.cancelledAt,
+      cancelledBy: data.cancelledBy.present
+          ? data.cancelledBy.value
+          : this.cancelledBy,
+      noRefund: data.noRefund.present ? data.noRefund.value : this.noRefund,
+      noRefundNotice: data.noRefundNotice.present
+          ? data.noRefundNotice.value
+          : this.noRefundNotice,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OnlineBookingRow(')
+          ..write('id: $id, ')
+          ..write('teamName: $teamName, ')
+          ..write('phone: $phone, ')
+          ..write('date: $date, ')
+          ..write('startTime: $startTime, ')
+          ..write('durationMinutes: $durationMinutes, ')
+          ..write('endTime: $endTime, ')
+          ..write('price: $price, ')
+          ..write('status: $status, ')
+          ..write('holdExpiresAt: $holdExpiresAt, ')
+          ..write('paymentJson: $paymentJson, ')
+          ..write('reviewNote: $reviewNote, ')
+          ..write('reviewedAt: $reviewedAt, ')
+          ..write('bookingId: $bookingId, ')
+          ..write('cancelledAt: $cancelledAt, ')
+          ..write('cancelledBy: $cancelledBy, ')
+          ..write('noRefund: $noRefund, ')
+          ..write('noRefundNotice: $noRefundNotice, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    teamName,
+    phone,
+    date,
+    startTime,
+    durationMinutes,
+    endTime,
+    price,
+    status,
+    holdExpiresAt,
+    paymentJson,
+    reviewNote,
+    reviewedAt,
+    bookingId,
+    cancelledAt,
+    cancelledBy,
+    noRefund,
+    noRefundNotice,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OnlineBookingRow &&
+          other.id == this.id &&
+          other.teamName == this.teamName &&
+          other.phone == this.phone &&
+          other.date == this.date &&
+          other.startTime == this.startTime &&
+          other.durationMinutes == this.durationMinutes &&
+          other.endTime == this.endTime &&
+          other.price == this.price &&
+          other.status == this.status &&
+          other.holdExpiresAt == this.holdExpiresAt &&
+          other.paymentJson == this.paymentJson &&
+          other.reviewNote == this.reviewNote &&
+          other.reviewedAt == this.reviewedAt &&
+          other.bookingId == this.bookingId &&
+          other.cancelledAt == this.cancelledAt &&
+          other.cancelledBy == this.cancelledBy &&
+          other.noRefund == this.noRefund &&
+          other.noRefundNotice == this.noRefundNotice &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class OnlineBookingsCompanion extends UpdateCompanion<OnlineBookingRow> {
+  final Value<String> id;
+  final Value<String> teamName;
+  final Value<String> phone;
+  final Value<String> date;
+  final Value<String> startTime;
+  final Value<int> durationMinutes;
+  final Value<String> endTime;
+  final Value<int> price;
+  final Value<String> status;
+  final Value<DateTime> holdExpiresAt;
+  final Value<String?> paymentJson;
+  final Value<String?> reviewNote;
+  final Value<DateTime?> reviewedAt;
+  final Value<String?> bookingId;
+  final Value<DateTime?> cancelledAt;
+  final Value<String?> cancelledBy;
+  final Value<bool> noRefund;
+  final Value<String?> noRefundNotice;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const OnlineBookingsCompanion({
+    this.id = const Value.absent(),
+    this.teamName = const Value.absent(),
+    this.phone = const Value.absent(),
+    this.date = const Value.absent(),
+    this.startTime = const Value.absent(),
+    this.durationMinutes = const Value.absent(),
+    this.endTime = const Value.absent(),
+    this.price = const Value.absent(),
+    this.status = const Value.absent(),
+    this.holdExpiresAt = const Value.absent(),
+    this.paymentJson = const Value.absent(),
+    this.reviewNote = const Value.absent(),
+    this.reviewedAt = const Value.absent(),
+    this.bookingId = const Value.absent(),
+    this.cancelledAt = const Value.absent(),
+    this.cancelledBy = const Value.absent(),
+    this.noRefund = const Value.absent(),
+    this.noRefundNotice = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OnlineBookingsCompanion.insert({
+    required String id,
+    required String teamName,
+    required String phone,
+    required String date,
+    required String startTime,
+    this.durationMinutes = const Value.absent(),
+    required String endTime,
+    required int price,
+    this.status = const Value.absent(),
+    required DateTime holdExpiresAt,
+    this.paymentJson = const Value.absent(),
+    this.reviewNote = const Value.absent(),
+    this.reviewedAt = const Value.absent(),
+    this.bookingId = const Value.absent(),
+    this.cancelledAt = const Value.absent(),
+    this.cancelledBy = const Value.absent(),
+    this.noRefund = const Value.absent(),
+    this.noRefundNotice = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       teamName = Value(teamName),
+       phone = Value(phone),
+       date = Value(date),
+       startTime = Value(startTime),
+       endTime = Value(endTime),
+       price = Value(price),
+       holdExpiresAt = Value(holdExpiresAt),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<OnlineBookingRow> custom({
+    Expression<String>? id,
+    Expression<String>? teamName,
+    Expression<String>? phone,
+    Expression<String>? date,
+    Expression<String>? startTime,
+    Expression<int>? durationMinutes,
+    Expression<String>? endTime,
+    Expression<int>? price,
+    Expression<String>? status,
+    Expression<DateTime>? holdExpiresAt,
+    Expression<String>? paymentJson,
+    Expression<String>? reviewNote,
+    Expression<DateTime>? reviewedAt,
+    Expression<String>? bookingId,
+    Expression<DateTime>? cancelledAt,
+    Expression<String>? cancelledBy,
+    Expression<bool>? noRefund,
+    Expression<String>? noRefundNotice,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (teamName != null) 'team_name': teamName,
+      if (phone != null) 'phone': phone,
+      if (date != null) 'date': date,
+      if (startTime != null) 'start_time': startTime,
+      if (durationMinutes != null) 'duration_minutes': durationMinutes,
+      if (endTime != null) 'end_time': endTime,
+      if (price != null) 'price': price,
+      if (status != null) 'status': status,
+      if (holdExpiresAt != null) 'hold_expires_at': holdExpiresAt,
+      if (paymentJson != null) 'payment_json': paymentJson,
+      if (reviewNote != null) 'review_note': reviewNote,
+      if (reviewedAt != null) 'reviewed_at': reviewedAt,
+      if (bookingId != null) 'booking_id': bookingId,
+      if (cancelledAt != null) 'cancelled_at': cancelledAt,
+      if (cancelledBy != null) 'cancelled_by': cancelledBy,
+      if (noRefund != null) 'no_refund': noRefund,
+      if (noRefundNotice != null) 'no_refund_notice': noRefundNotice,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OnlineBookingsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? teamName,
+    Value<String>? phone,
+    Value<String>? date,
+    Value<String>? startTime,
+    Value<int>? durationMinutes,
+    Value<String>? endTime,
+    Value<int>? price,
+    Value<String>? status,
+    Value<DateTime>? holdExpiresAt,
+    Value<String?>? paymentJson,
+    Value<String?>? reviewNote,
+    Value<DateTime?>? reviewedAt,
+    Value<String?>? bookingId,
+    Value<DateTime?>? cancelledAt,
+    Value<String?>? cancelledBy,
+    Value<bool>? noRefund,
+    Value<String?>? noRefundNotice,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return OnlineBookingsCompanion(
+      id: id ?? this.id,
+      teamName: teamName ?? this.teamName,
+      phone: phone ?? this.phone,
+      date: date ?? this.date,
+      startTime: startTime ?? this.startTime,
+      durationMinutes: durationMinutes ?? this.durationMinutes,
+      endTime: endTime ?? this.endTime,
+      price: price ?? this.price,
+      status: status ?? this.status,
+      holdExpiresAt: holdExpiresAt ?? this.holdExpiresAt,
+      paymentJson: paymentJson ?? this.paymentJson,
+      reviewNote: reviewNote ?? this.reviewNote,
+      reviewedAt: reviewedAt ?? this.reviewedAt,
+      bookingId: bookingId ?? this.bookingId,
+      cancelledAt: cancelledAt ?? this.cancelledAt,
+      cancelledBy: cancelledBy ?? this.cancelledBy,
+      noRefund: noRefund ?? this.noRefund,
+      noRefundNotice: noRefundNotice ?? this.noRefundNotice,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (teamName.present) {
+      map['team_name'] = Variable<String>(teamName.value);
+    }
+    if (phone.present) {
+      map['phone'] = Variable<String>(phone.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<String>(date.value);
+    }
+    if (startTime.present) {
+      map['start_time'] = Variable<String>(startTime.value);
+    }
+    if (durationMinutes.present) {
+      map['duration_minutes'] = Variable<int>(durationMinutes.value);
+    }
+    if (endTime.present) {
+      map['end_time'] = Variable<String>(endTime.value);
+    }
+    if (price.present) {
+      map['price'] = Variable<int>(price.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (holdExpiresAt.present) {
+      map['hold_expires_at'] = Variable<DateTime>(holdExpiresAt.value);
+    }
+    if (paymentJson.present) {
+      map['payment_json'] = Variable<String>(paymentJson.value);
+    }
+    if (reviewNote.present) {
+      map['review_note'] = Variable<String>(reviewNote.value);
+    }
+    if (reviewedAt.present) {
+      map['reviewed_at'] = Variable<DateTime>(reviewedAt.value);
+    }
+    if (bookingId.present) {
+      map['booking_id'] = Variable<String>(bookingId.value);
+    }
+    if (cancelledAt.present) {
+      map['cancelled_at'] = Variable<DateTime>(cancelledAt.value);
+    }
+    if (cancelledBy.present) {
+      map['cancelled_by'] = Variable<String>(cancelledBy.value);
+    }
+    if (noRefund.present) {
+      map['no_refund'] = Variable<bool>(noRefund.value);
+    }
+    if (noRefundNotice.present) {
+      map['no_refund_notice'] = Variable<String>(noRefundNotice.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OnlineBookingsCompanion(')
+          ..write('id: $id, ')
+          ..write('teamName: $teamName, ')
+          ..write('phone: $phone, ')
+          ..write('date: $date, ')
+          ..write('startTime: $startTime, ')
+          ..write('durationMinutes: $durationMinutes, ')
+          ..write('endTime: $endTime, ')
+          ..write('price: $price, ')
+          ..write('status: $status, ')
+          ..write('holdExpiresAt: $holdExpiresAt, ')
+          ..write('paymentJson: $paymentJson, ')
+          ..write('reviewNote: $reviewNote, ')
+          ..write('reviewedAt: $reviewedAt, ')
+          ..write('bookingId: $bookingId, ')
+          ..write('cancelledAt: $cancelledAt, ')
+          ..write('cancelledBy: $cancelledBy, ')
+          ..write('noRefund: $noRefund, ')
+          ..write('noRefundNotice: $noRefundNotice, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2313,6 +3694,74 @@ class $SettingsTable extends Settings
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _onlineBookingEnabledMeta =
+      const VerificationMeta('onlineBookingEnabled');
+  @override
+  late final GeneratedColumn<bool> onlineBookingEnabled = GeneratedColumn<bool>(
+    'online_booking_enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("online_booking_enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _onlineBookingPriceMeta =
+      const VerificationMeta('onlineBookingPrice');
+  @override
+  late final GeneratedColumn<int> onlineBookingPrice = GeneratedColumn<int>(
+    'online_booking_price',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _paymentAccountNameMeta =
+      const VerificationMeta('paymentAccountName');
+  @override
+  late final GeneratedColumn<String> paymentAccountName =
+      GeneratedColumn<String>(
+        'payment_account_name',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _paymentAccountPhoneMeta =
+      const VerificationMeta('paymentAccountPhone');
+  @override
+  late final GeneratedColumn<String> paymentAccountPhone =
+      GeneratedColumn<String>(
+        'payment_account_phone',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _paymentQrImageMeta = const VerificationMeta(
+    'paymentQrImage',
+  );
+  @override
+  late final GeneratedColumn<String> paymentQrImage = GeneratedColumn<String>(
+    'payment_qr_image',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _paymentInstructionsMeta =
+      const VerificationMeta('paymentInstructions');
+  @override
+  late final GeneratedColumn<String> paymentInstructions =
+      GeneratedColumn<String>(
+        'payment_instructions',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _subscriptionPlanMeta = const VerificationMeta(
     'subscriptionPlan',
   );
@@ -2401,6 +3850,12 @@ class $SettingsTable extends Settings
     ownerName,
     fieldName,
     publicId,
+    onlineBookingEnabled,
+    onlineBookingPrice,
+    paymentAccountName,
+    paymentAccountPhone,
+    paymentQrImage,
+    paymentInstructions,
     subscriptionPlan,
     subscriptionMonths,
     subscriptionExpiresAt,
@@ -2564,6 +4019,60 @@ class $SettingsTable extends Settings
         publicId.isAcceptableOrUnknown(data['public_id']!, _publicIdMeta),
       );
     }
+    if (data.containsKey('online_booking_enabled')) {
+      context.handle(
+        _onlineBookingEnabledMeta,
+        onlineBookingEnabled.isAcceptableOrUnknown(
+          data['online_booking_enabled']!,
+          _onlineBookingEnabledMeta,
+        ),
+      );
+    }
+    if (data.containsKey('online_booking_price')) {
+      context.handle(
+        _onlineBookingPriceMeta,
+        onlineBookingPrice.isAcceptableOrUnknown(
+          data['online_booking_price']!,
+          _onlineBookingPriceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('payment_account_name')) {
+      context.handle(
+        _paymentAccountNameMeta,
+        paymentAccountName.isAcceptableOrUnknown(
+          data['payment_account_name']!,
+          _paymentAccountNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('payment_account_phone')) {
+      context.handle(
+        _paymentAccountPhoneMeta,
+        paymentAccountPhone.isAcceptableOrUnknown(
+          data['payment_account_phone']!,
+          _paymentAccountPhoneMeta,
+        ),
+      );
+    }
+    if (data.containsKey('payment_qr_image')) {
+      context.handle(
+        _paymentQrImageMeta,
+        paymentQrImage.isAcceptableOrUnknown(
+          data['payment_qr_image']!,
+          _paymentQrImageMeta,
+        ),
+      );
+    }
+    if (data.containsKey('payment_instructions')) {
+      context.handle(
+        _paymentInstructionsMeta,
+        paymentInstructions.isAcceptableOrUnknown(
+          data['payment_instructions']!,
+          _paymentInstructionsMeta,
+        ),
+      );
+    }
     if (data.containsKey('subscription_plan')) {
       context.handle(
         _subscriptionPlanMeta,
@@ -2703,6 +4212,30 @@ class $SettingsTable extends Settings
         DriftSqlType.string,
         data['${effectivePrefix}public_id'],
       ),
+      onlineBookingEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}online_booking_enabled'],
+      )!,
+      onlineBookingPrice: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}online_booking_price'],
+      ),
+      paymentAccountName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payment_account_name'],
+      ),
+      paymentAccountPhone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payment_account_phone'],
+      ),
+      paymentQrImage: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payment_qr_image'],
+      ),
+      paymentInstructions: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payment_instructions'],
+      ),
       subscriptionPlan: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}subscription_plan'],
@@ -2757,6 +4290,12 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
   final String? ownerName;
   final String? fieldName;
   final String? publicId;
+  final bool onlineBookingEnabled;
+  final int? onlineBookingPrice;
+  final String? paymentAccountName;
+  final String? paymentAccountPhone;
+  final String? paymentQrImage;
+  final String? paymentInstructions;
   final String? subscriptionPlan;
   final int? subscriptionMonths;
   final DateTime? subscriptionExpiresAt;
@@ -2784,6 +4323,12 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     this.ownerName,
     this.fieldName,
     this.publicId,
+    required this.onlineBookingEnabled,
+    this.onlineBookingPrice,
+    this.paymentAccountName,
+    this.paymentAccountPhone,
+    this.paymentQrImage,
+    this.paymentInstructions,
     this.subscriptionPlan,
     this.subscriptionMonths,
     this.subscriptionExpiresAt,
@@ -2841,6 +4386,22 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     }
     if (!nullToAbsent || publicId != null) {
       map['public_id'] = Variable<String>(publicId);
+    }
+    map['online_booking_enabled'] = Variable<bool>(onlineBookingEnabled);
+    if (!nullToAbsent || onlineBookingPrice != null) {
+      map['online_booking_price'] = Variable<int>(onlineBookingPrice);
+    }
+    if (!nullToAbsent || paymentAccountName != null) {
+      map['payment_account_name'] = Variable<String>(paymentAccountName);
+    }
+    if (!nullToAbsent || paymentAccountPhone != null) {
+      map['payment_account_phone'] = Variable<String>(paymentAccountPhone);
+    }
+    if (!nullToAbsent || paymentQrImage != null) {
+      map['payment_qr_image'] = Variable<String>(paymentQrImage);
+    }
+    if (!nullToAbsent || paymentInstructions != null) {
+      map['payment_instructions'] = Variable<String>(paymentInstructions);
     }
     if (!nullToAbsent || subscriptionPlan != null) {
       map['subscription_plan'] = Variable<String>(subscriptionPlan);
@@ -2909,6 +4470,22 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       publicId: publicId == null && nullToAbsent
           ? const Value.absent()
           : Value(publicId),
+      onlineBookingEnabled: Value(onlineBookingEnabled),
+      onlineBookingPrice: onlineBookingPrice == null && nullToAbsent
+          ? const Value.absent()
+          : Value(onlineBookingPrice),
+      paymentAccountName: paymentAccountName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paymentAccountName),
+      paymentAccountPhone: paymentAccountPhone == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paymentAccountPhone),
+      paymentQrImage: paymentQrImage == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paymentQrImage),
+      paymentInstructions: paymentInstructions == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paymentInstructions),
       subscriptionPlan: subscriptionPlan == null && nullToAbsent
           ? const Value.absent()
           : Value(subscriptionPlan),
@@ -2954,6 +4531,20 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       ownerName: serializer.fromJson<String?>(json['ownerName']),
       fieldName: serializer.fromJson<String?>(json['fieldName']),
       publicId: serializer.fromJson<String?>(json['publicId']),
+      onlineBookingEnabled: serializer.fromJson<bool>(
+        json['onlineBookingEnabled'],
+      ),
+      onlineBookingPrice: serializer.fromJson<int?>(json['onlineBookingPrice']),
+      paymentAccountName: serializer.fromJson<String?>(
+        json['paymentAccountName'],
+      ),
+      paymentAccountPhone: serializer.fromJson<String?>(
+        json['paymentAccountPhone'],
+      ),
+      paymentQrImage: serializer.fromJson<String?>(json['paymentQrImage']),
+      paymentInstructions: serializer.fromJson<String?>(
+        json['paymentInstructions'],
+      ),
       subscriptionPlan: serializer.fromJson<String?>(json['subscriptionPlan']),
       subscriptionMonths: serializer.fromJson<int?>(json['subscriptionMonths']),
       subscriptionExpiresAt: serializer.fromJson<DateTime?>(
@@ -2990,6 +4581,12 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       'ownerName': serializer.toJson<String?>(ownerName),
       'fieldName': serializer.toJson<String?>(fieldName),
       'publicId': serializer.toJson<String?>(publicId),
+      'onlineBookingEnabled': serializer.toJson<bool>(onlineBookingEnabled),
+      'onlineBookingPrice': serializer.toJson<int?>(onlineBookingPrice),
+      'paymentAccountName': serializer.toJson<String?>(paymentAccountName),
+      'paymentAccountPhone': serializer.toJson<String?>(paymentAccountPhone),
+      'paymentQrImage': serializer.toJson<String?>(paymentQrImage),
+      'paymentInstructions': serializer.toJson<String?>(paymentInstructions),
       'subscriptionPlan': serializer.toJson<String?>(subscriptionPlan),
       'subscriptionMonths': serializer.toJson<int?>(subscriptionMonths),
       'subscriptionExpiresAt': serializer.toJson<DateTime?>(
@@ -3022,6 +4619,12 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     Value<String?> ownerName = const Value.absent(),
     Value<String?> fieldName = const Value.absent(),
     Value<String?> publicId = const Value.absent(),
+    bool? onlineBookingEnabled,
+    Value<int?> onlineBookingPrice = const Value.absent(),
+    Value<String?> paymentAccountName = const Value.absent(),
+    Value<String?> paymentAccountPhone = const Value.absent(),
+    Value<String?> paymentQrImage = const Value.absent(),
+    Value<String?> paymentInstructions = const Value.absent(),
     Value<String?> subscriptionPlan = const Value.absent(),
     Value<int?> subscriptionMonths = const Value.absent(),
     Value<DateTime?> subscriptionExpiresAt = const Value.absent(),
@@ -3055,6 +4658,22 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     ownerName: ownerName.present ? ownerName.value : this.ownerName,
     fieldName: fieldName.present ? fieldName.value : this.fieldName,
     publicId: publicId.present ? publicId.value : this.publicId,
+    onlineBookingEnabled: onlineBookingEnabled ?? this.onlineBookingEnabled,
+    onlineBookingPrice: onlineBookingPrice.present
+        ? onlineBookingPrice.value
+        : this.onlineBookingPrice,
+    paymentAccountName: paymentAccountName.present
+        ? paymentAccountName.value
+        : this.paymentAccountName,
+    paymentAccountPhone: paymentAccountPhone.present
+        ? paymentAccountPhone.value
+        : this.paymentAccountPhone,
+    paymentQrImage: paymentQrImage.present
+        ? paymentQrImage.value
+        : this.paymentQrImage,
+    paymentInstructions: paymentInstructions.present
+        ? paymentInstructions.value
+        : this.paymentInstructions,
     subscriptionPlan: subscriptionPlan.present
         ? subscriptionPlan.value
         : this.subscriptionPlan,
@@ -3110,6 +4729,24 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
       ownerName: data.ownerName.present ? data.ownerName.value : this.ownerName,
       fieldName: data.fieldName.present ? data.fieldName.value : this.fieldName,
       publicId: data.publicId.present ? data.publicId.value : this.publicId,
+      onlineBookingEnabled: data.onlineBookingEnabled.present
+          ? data.onlineBookingEnabled.value
+          : this.onlineBookingEnabled,
+      onlineBookingPrice: data.onlineBookingPrice.present
+          ? data.onlineBookingPrice.value
+          : this.onlineBookingPrice,
+      paymentAccountName: data.paymentAccountName.present
+          ? data.paymentAccountName.value
+          : this.paymentAccountName,
+      paymentAccountPhone: data.paymentAccountPhone.present
+          ? data.paymentAccountPhone.value
+          : this.paymentAccountPhone,
+      paymentQrImage: data.paymentQrImage.present
+          ? data.paymentQrImage.value
+          : this.paymentQrImage,
+      paymentInstructions: data.paymentInstructions.present
+          ? data.paymentInstructions.value
+          : this.paymentInstructions,
       subscriptionPlan: data.subscriptionPlan.present
           ? data.subscriptionPlan.value
           : this.subscriptionPlan,
@@ -3152,6 +4789,12 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           ..write('ownerName: $ownerName, ')
           ..write('fieldName: $fieldName, ')
           ..write('publicId: $publicId, ')
+          ..write('onlineBookingEnabled: $onlineBookingEnabled, ')
+          ..write('onlineBookingPrice: $onlineBookingPrice, ')
+          ..write('paymentAccountName: $paymentAccountName, ')
+          ..write('paymentAccountPhone: $paymentAccountPhone, ')
+          ..write('paymentQrImage: $paymentQrImage, ')
+          ..write('paymentInstructions: $paymentInstructions, ')
           ..write('subscriptionPlan: $subscriptionPlan, ')
           ..write('subscriptionMonths: $subscriptionMonths, ')
           ..write('subscriptionExpiresAt: $subscriptionExpiresAt, ')
@@ -3184,6 +4827,12 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
     ownerName,
     fieldName,
     publicId,
+    onlineBookingEnabled,
+    onlineBookingPrice,
+    paymentAccountName,
+    paymentAccountPhone,
+    paymentQrImage,
+    paymentInstructions,
     subscriptionPlan,
     subscriptionMonths,
     subscriptionExpiresAt,
@@ -3215,6 +4864,12 @@ class AppSetting extends DataClass implements Insertable<AppSetting> {
           other.ownerName == this.ownerName &&
           other.fieldName == this.fieldName &&
           other.publicId == this.publicId &&
+          other.onlineBookingEnabled == this.onlineBookingEnabled &&
+          other.onlineBookingPrice == this.onlineBookingPrice &&
+          other.paymentAccountName == this.paymentAccountName &&
+          other.paymentAccountPhone == this.paymentAccountPhone &&
+          other.paymentQrImage == this.paymentQrImage &&
+          other.paymentInstructions == this.paymentInstructions &&
           other.subscriptionPlan == this.subscriptionPlan &&
           other.subscriptionMonths == this.subscriptionMonths &&
           other.subscriptionExpiresAt == this.subscriptionExpiresAt &&
@@ -3244,6 +4899,12 @@ class SettingsCompanion extends UpdateCompanion<AppSetting> {
   final Value<String?> ownerName;
   final Value<String?> fieldName;
   final Value<String?> publicId;
+  final Value<bool> onlineBookingEnabled;
+  final Value<int?> onlineBookingPrice;
+  final Value<String?> paymentAccountName;
+  final Value<String?> paymentAccountPhone;
+  final Value<String?> paymentQrImage;
+  final Value<String?> paymentInstructions;
   final Value<String?> subscriptionPlan;
   final Value<int?> subscriptionMonths;
   final Value<DateTime?> subscriptionExpiresAt;
@@ -3272,6 +4933,12 @@ class SettingsCompanion extends UpdateCompanion<AppSetting> {
     this.ownerName = const Value.absent(),
     this.fieldName = const Value.absent(),
     this.publicId = const Value.absent(),
+    this.onlineBookingEnabled = const Value.absent(),
+    this.onlineBookingPrice = const Value.absent(),
+    this.paymentAccountName = const Value.absent(),
+    this.paymentAccountPhone = const Value.absent(),
+    this.paymentQrImage = const Value.absent(),
+    this.paymentInstructions = const Value.absent(),
     this.subscriptionPlan = const Value.absent(),
     this.subscriptionMonths = const Value.absent(),
     this.subscriptionExpiresAt = const Value.absent(),
@@ -3301,6 +4968,12 @@ class SettingsCompanion extends UpdateCompanion<AppSetting> {
     this.ownerName = const Value.absent(),
     this.fieldName = const Value.absent(),
     this.publicId = const Value.absent(),
+    this.onlineBookingEnabled = const Value.absent(),
+    this.onlineBookingPrice = const Value.absent(),
+    this.paymentAccountName = const Value.absent(),
+    this.paymentAccountPhone = const Value.absent(),
+    this.paymentQrImage = const Value.absent(),
+    this.paymentInstructions = const Value.absent(),
     this.subscriptionPlan = const Value.absent(),
     this.subscriptionMonths = const Value.absent(),
     this.subscriptionExpiresAt = const Value.absent(),
@@ -3330,6 +5003,12 @@ class SettingsCompanion extends UpdateCompanion<AppSetting> {
     Expression<String>? ownerName,
     Expression<String>? fieldName,
     Expression<String>? publicId,
+    Expression<bool>? onlineBookingEnabled,
+    Expression<int>? onlineBookingPrice,
+    Expression<String>? paymentAccountName,
+    Expression<String>? paymentAccountPhone,
+    Expression<String>? paymentQrImage,
+    Expression<String>? paymentInstructions,
     Expression<String>? subscriptionPlan,
     Expression<int>? subscriptionMonths,
     Expression<DateTime>? subscriptionExpiresAt,
@@ -3360,6 +5039,17 @@ class SettingsCompanion extends UpdateCompanion<AppSetting> {
       if (ownerName != null) 'owner_name': ownerName,
       if (fieldName != null) 'field_name': fieldName,
       if (publicId != null) 'public_id': publicId,
+      if (onlineBookingEnabled != null)
+        'online_booking_enabled': onlineBookingEnabled,
+      if (onlineBookingPrice != null)
+        'online_booking_price': onlineBookingPrice,
+      if (paymentAccountName != null)
+        'payment_account_name': paymentAccountName,
+      if (paymentAccountPhone != null)
+        'payment_account_phone': paymentAccountPhone,
+      if (paymentQrImage != null) 'payment_qr_image': paymentQrImage,
+      if (paymentInstructions != null)
+        'payment_instructions': paymentInstructions,
       if (subscriptionPlan != null) 'subscription_plan': subscriptionPlan,
       if (subscriptionMonths != null) 'subscription_months': subscriptionMonths,
       if (subscriptionExpiresAt != null)
@@ -3392,6 +5082,12 @@ class SettingsCompanion extends UpdateCompanion<AppSetting> {
     Value<String?>? ownerName,
     Value<String?>? fieldName,
     Value<String?>? publicId,
+    Value<bool>? onlineBookingEnabled,
+    Value<int?>? onlineBookingPrice,
+    Value<String?>? paymentAccountName,
+    Value<String?>? paymentAccountPhone,
+    Value<String?>? paymentQrImage,
+    Value<String?>? paymentInstructions,
     Value<String?>? subscriptionPlan,
     Value<int?>? subscriptionMonths,
     Value<DateTime?>? subscriptionExpiresAt,
@@ -3422,6 +5118,12 @@ class SettingsCompanion extends UpdateCompanion<AppSetting> {
       ownerName: ownerName ?? this.ownerName,
       fieldName: fieldName ?? this.fieldName,
       publicId: publicId ?? this.publicId,
+      onlineBookingEnabled: onlineBookingEnabled ?? this.onlineBookingEnabled,
+      onlineBookingPrice: onlineBookingPrice ?? this.onlineBookingPrice,
+      paymentAccountName: paymentAccountName ?? this.paymentAccountName,
+      paymentAccountPhone: paymentAccountPhone ?? this.paymentAccountPhone,
+      paymentQrImage: paymentQrImage ?? this.paymentQrImage,
+      paymentInstructions: paymentInstructions ?? this.paymentInstructions,
       subscriptionPlan: subscriptionPlan ?? this.subscriptionPlan,
       subscriptionMonths: subscriptionMonths ?? this.subscriptionMonths,
       subscriptionExpiresAt:
@@ -3498,6 +5200,28 @@ class SettingsCompanion extends UpdateCompanion<AppSetting> {
     if (publicId.present) {
       map['public_id'] = Variable<String>(publicId.value);
     }
+    if (onlineBookingEnabled.present) {
+      map['online_booking_enabled'] = Variable<bool>(
+        onlineBookingEnabled.value,
+      );
+    }
+    if (onlineBookingPrice.present) {
+      map['online_booking_price'] = Variable<int>(onlineBookingPrice.value);
+    }
+    if (paymentAccountName.present) {
+      map['payment_account_name'] = Variable<String>(paymentAccountName.value);
+    }
+    if (paymentAccountPhone.present) {
+      map['payment_account_phone'] = Variable<String>(
+        paymentAccountPhone.value,
+      );
+    }
+    if (paymentQrImage.present) {
+      map['payment_qr_image'] = Variable<String>(paymentQrImage.value);
+    }
+    if (paymentInstructions.present) {
+      map['payment_instructions'] = Variable<String>(paymentInstructions.value);
+    }
     if (subscriptionPlan.present) {
       map['subscription_plan'] = Variable<String>(subscriptionPlan.value);
     }
@@ -3547,6 +5271,12 @@ class SettingsCompanion extends UpdateCompanion<AppSetting> {
           ..write('ownerName: $ownerName, ')
           ..write('fieldName: $fieldName, ')
           ..write('publicId: $publicId, ')
+          ..write('onlineBookingEnabled: $onlineBookingEnabled, ')
+          ..write('onlineBookingPrice: $onlineBookingPrice, ')
+          ..write('paymentAccountName: $paymentAccountName, ')
+          ..write('paymentAccountPhone: $paymentAccountPhone, ')
+          ..write('paymentQrImage: $paymentQrImage, ')
+          ..write('paymentInstructions: $paymentInstructions, ')
           ..write('subscriptionPlan: $subscriptionPlan, ')
           ..write('subscriptionMonths: $subscriptionMonths, ')
           ..write('subscriptionExpiresAt: $subscriptionExpiresAt, ')
@@ -4434,6 +6164,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $BookingsTable bookings = $BookingsTable(this);
+  late final $OnlineBookingsTable onlineBookings = $OnlineBookingsTable(this);
   late final $ExpensesTable expenses = $ExpensesTable(this);
   late final $ExpenseCategoriesTable expenseCategories =
       $ExpenseCategoriesTable(this);
@@ -4446,6 +6177,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     bookings,
+    onlineBookings,
     expenses,
     expenseCategories,
     settings,
@@ -4469,6 +6201,11 @@ typedef $$BookingsTableCreateCompanionBuilder = BookingsCompanion Function({
   Value<DateTime?> completedAt,
   Value<DateTime?> cancelledAt,
   Value<String?> note,
+  Value<String> source,
+  Value<String> paymentStatus,
+  Value<int> paidAmount,
+  Value<String?> cancelledBy,
+  Value<String?> onlineBookingId,
   required DateTime createdAt,
   required DateTime updatedAt,
   Value<String> syncStatus,
@@ -4490,6 +6227,11 @@ typedef $$BookingsTableUpdateCompanionBuilder = BookingsCompanion Function({
   Value<DateTime?> completedAt,
   Value<DateTime?> cancelledAt,
   Value<String?> note,
+  Value<String> source,
+  Value<String> paymentStatus,
+  Value<int> paidAmount,
+  Value<String?> cancelledBy,
+  Value<String?> onlineBookingId,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<String> syncStatus,
@@ -4573,6 +6315,31 @@ class $$BookingsTableFilterComposer
 
   ColumnFilters<String> get note => $composableBuilder(
     column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paymentStatus => $composableBuilder(
+    column: $table.paymentStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get paidAmount => $composableBuilder(
+    column: $table.paidAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get cancelledBy => $composableBuilder(
+    column: $table.cancelledBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get onlineBookingId => $composableBuilder(
+    column: $table.onlineBookingId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4676,6 +6443,31 @@ class $$BookingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paymentStatus => $composableBuilder(
+    column: $table.paymentStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get paidAmount => $composableBuilder(
+    column: $table.paidAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get cancelledBy => $composableBuilder(
+    column: $table.cancelledBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get onlineBookingId => $composableBuilder(
+    column: $table.onlineBookingId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -4756,6 +6548,29 @@ class $$BookingsTableAnnotationComposer
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
 
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get paymentStatus => $composableBuilder(
+    column: $table.paymentStatus,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get paidAmount => $composableBuilder(
+    column: $table.paidAmount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get cancelledBy => $composableBuilder(
+    column: $table.cancelledBy,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get onlineBookingId => $composableBuilder(
+    column: $table.onlineBookingId,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -4816,6 +6631,11 @@ class $$BookingsTableTableManager
                 Value<DateTime?> completedAt = const Value.absent(),
                 Value<DateTime?> cancelledAt = const Value.absent(),
                 Value<String?> note = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String> paymentStatus = const Value.absent(),
+                Value<int> paidAmount = const Value.absent(),
+                Value<String?> cancelledBy = const Value.absent(),
+                Value<String?> onlineBookingId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<String> syncStatus = const Value.absent(),
@@ -4836,6 +6656,11 @@ class $$BookingsTableTableManager
                 completedAt: completedAt,
                 cancelledAt: cancelledAt,
                 note: note,
+                source: source,
+                paymentStatus: paymentStatus,
+                paidAmount: paidAmount,
+                cancelledBy: cancelledBy,
+                onlineBookingId: onlineBookingId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 syncStatus: syncStatus,
@@ -4858,6 +6683,11 @@ class $$BookingsTableTableManager
                 Value<DateTime?> completedAt = const Value.absent(),
                 Value<DateTime?> cancelledAt = const Value.absent(),
                 Value<String?> note = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String> paymentStatus = const Value.absent(),
+                Value<int> paidAmount = const Value.absent(),
+                Value<String?> cancelledBy = const Value.absent(),
+                Value<String?> onlineBookingId = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<String> syncStatus = const Value.absent(),
@@ -4878,6 +6708,11 @@ class $$BookingsTableTableManager
                 completedAt: completedAt,
                 cancelledAt: cancelledAt,
                 note: note,
+                source: source,
+                paymentStatus: paymentStatus,
+                paidAmount: paidAmount,
+                cancelledBy: cancelledBy,
+                onlineBookingId: onlineBookingId,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 syncStatus: syncStatus,
@@ -4913,6 +6748,522 @@ typedef $$BookingsTableProcessedTableManager =
       $$BookingsTableUpdateCompanionBuilder,
       (BookingRow, BaseReferences<_$AppDatabase, $BookingsTable, BookingRow>),
       BookingRow,
+      PrefetchHooks Function()
+    >;
+typedef $$OnlineBookingsTableCreateCompanionBuilder =
+    OnlineBookingsCompanion Function({
+      required String id,
+      required String teamName,
+      required String phone,
+      required String date,
+      required String startTime,
+      Value<int> durationMinutes,
+      required String endTime,
+      required int price,
+      Value<String> status,
+      required DateTime holdExpiresAt,
+      Value<String?> paymentJson,
+      Value<String?> reviewNote,
+      Value<DateTime?> reviewedAt,
+      Value<String?> bookingId,
+      Value<DateTime?> cancelledAt,
+      Value<String?> cancelledBy,
+      Value<bool> noRefund,
+      Value<String?> noRefundNotice,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$OnlineBookingsTableUpdateCompanionBuilder =
+    OnlineBookingsCompanion Function({
+      Value<String> id,
+      Value<String> teamName,
+      Value<String> phone,
+      Value<String> date,
+      Value<String> startTime,
+      Value<int> durationMinutes,
+      Value<String> endTime,
+      Value<int> price,
+      Value<String> status,
+      Value<DateTime> holdExpiresAt,
+      Value<String?> paymentJson,
+      Value<String?> reviewNote,
+      Value<DateTime?> reviewedAt,
+      Value<String?> bookingId,
+      Value<DateTime?> cancelledAt,
+      Value<String?> cancelledBy,
+      Value<bool> noRefund,
+      Value<String?> noRefundNotice,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$OnlineBookingsTableFilterComposer
+    extends Composer<_$AppDatabase, $OnlineBookingsTable> {
+  $$OnlineBookingsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get teamName => $composableBuilder(
+    column: $table.teamName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get phone => $composableBuilder(
+    column: $table.phone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get startTime => $composableBuilder(
+    column: $table.startTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get durationMinutes => $composableBuilder(
+    column: $table.durationMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get endTime => $composableBuilder(
+    column: $table.endTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get price => $composableBuilder(
+    column: $table.price,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get holdExpiresAt => $composableBuilder(
+    column: $table.holdExpiresAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paymentJson => $composableBuilder(
+    column: $table.paymentJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reviewNote => $composableBuilder(
+    column: $table.reviewNote,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get reviewedAt => $composableBuilder(
+    column: $table.reviewedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bookingId => $composableBuilder(
+    column: $table.bookingId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get cancelledAt => $composableBuilder(
+    column: $table.cancelledAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get cancelledBy => $composableBuilder(
+    column: $table.cancelledBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get noRefund => $composableBuilder(
+    column: $table.noRefund,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get noRefundNotice => $composableBuilder(
+    column: $table.noRefundNotice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$OnlineBookingsTableOrderingComposer
+    extends Composer<_$AppDatabase, $OnlineBookingsTable> {
+  $$OnlineBookingsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get teamName => $composableBuilder(
+    column: $table.teamName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get phone => $composableBuilder(
+    column: $table.phone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get startTime => $composableBuilder(
+    column: $table.startTime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get durationMinutes => $composableBuilder(
+    column: $table.durationMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get endTime => $composableBuilder(
+    column: $table.endTime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get price => $composableBuilder(
+    column: $table.price,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get holdExpiresAt => $composableBuilder(
+    column: $table.holdExpiresAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paymentJson => $composableBuilder(
+    column: $table.paymentJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reviewNote => $composableBuilder(
+    column: $table.reviewNote,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get reviewedAt => $composableBuilder(
+    column: $table.reviewedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get bookingId => $composableBuilder(
+    column: $table.bookingId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get cancelledAt => $composableBuilder(
+    column: $table.cancelledAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get cancelledBy => $composableBuilder(
+    column: $table.cancelledBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get noRefund => $composableBuilder(
+    column: $table.noRefund,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get noRefundNotice => $composableBuilder(
+    column: $table.noRefundNotice,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$OnlineBookingsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OnlineBookingsTable> {
+  $$OnlineBookingsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get teamName =>
+      $composableBuilder(column: $table.teamName, builder: (column) => column);
+
+  GeneratedColumn<String> get phone =>
+      $composableBuilder(column: $table.phone, builder: (column) => column);
+
+  GeneratedColumn<String> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<String> get startTime =>
+      $composableBuilder(column: $table.startTime, builder: (column) => column);
+
+  GeneratedColumn<int> get durationMinutes => $composableBuilder(
+    column: $table.durationMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get endTime =>
+      $composableBuilder(column: $table.endTime, builder: (column) => column);
+
+  GeneratedColumn<int> get price =>
+      $composableBuilder(column: $table.price, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get holdExpiresAt => $composableBuilder(
+    column: $table.holdExpiresAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get paymentJson => $composableBuilder(
+    column: $table.paymentJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get reviewNote => $composableBuilder(
+    column: $table.reviewNote,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get reviewedAt => $composableBuilder(
+    column: $table.reviewedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get bookingId =>
+      $composableBuilder(column: $table.bookingId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get cancelledAt => $composableBuilder(
+    column: $table.cancelledAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get cancelledBy => $composableBuilder(
+    column: $table.cancelledBy,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get noRefund =>
+      $composableBuilder(column: $table.noRefund, builder: (column) => column);
+
+  GeneratedColumn<String> get noRefundNotice => $composableBuilder(
+    column: $table.noRefundNotice,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$OnlineBookingsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OnlineBookingsTable,
+          OnlineBookingRow,
+          $$OnlineBookingsTableFilterComposer,
+          $$OnlineBookingsTableOrderingComposer,
+          $$OnlineBookingsTableAnnotationComposer,
+          $$OnlineBookingsTableCreateCompanionBuilder,
+          $$OnlineBookingsTableUpdateCompanionBuilder,
+          (
+            OnlineBookingRow,
+            BaseReferences<
+              _$AppDatabase,
+              $OnlineBookingsTable,
+              OnlineBookingRow
+            >,
+          ),
+          OnlineBookingRow,
+          PrefetchHooks Function()
+        > {
+  $$OnlineBookingsTableTableManager(
+    _$AppDatabase db,
+    $OnlineBookingsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OnlineBookingsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OnlineBookingsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OnlineBookingsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> teamName = const Value.absent(),
+                Value<String> phone = const Value.absent(),
+                Value<String> date = const Value.absent(),
+                Value<String> startTime = const Value.absent(),
+                Value<int> durationMinutes = const Value.absent(),
+                Value<String> endTime = const Value.absent(),
+                Value<int> price = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<DateTime> holdExpiresAt = const Value.absent(),
+                Value<String?> paymentJson = const Value.absent(),
+                Value<String?> reviewNote = const Value.absent(),
+                Value<DateTime?> reviewedAt = const Value.absent(),
+                Value<String?> bookingId = const Value.absent(),
+                Value<DateTime?> cancelledAt = const Value.absent(),
+                Value<String?> cancelledBy = const Value.absent(),
+                Value<bool> noRefund = const Value.absent(),
+                Value<String?> noRefundNotice = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OnlineBookingsCompanion(
+                id: id,
+                teamName: teamName,
+                phone: phone,
+                date: date,
+                startTime: startTime,
+                durationMinutes: durationMinutes,
+                endTime: endTime,
+                price: price,
+                status: status,
+                holdExpiresAt: holdExpiresAt,
+                paymentJson: paymentJson,
+                reviewNote: reviewNote,
+                reviewedAt: reviewedAt,
+                bookingId: bookingId,
+                cancelledAt: cancelledAt,
+                cancelledBy: cancelledBy,
+                noRefund: noRefund,
+                noRefundNotice: noRefundNotice,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String teamName,
+                required String phone,
+                required String date,
+                required String startTime,
+                Value<int> durationMinutes = const Value.absent(),
+                required String endTime,
+                required int price,
+                Value<String> status = const Value.absent(),
+                required DateTime holdExpiresAt,
+                Value<String?> paymentJson = const Value.absent(),
+                Value<String?> reviewNote = const Value.absent(),
+                Value<DateTime?> reviewedAt = const Value.absent(),
+                Value<String?> bookingId = const Value.absent(),
+                Value<DateTime?> cancelledAt = const Value.absent(),
+                Value<String?> cancelledBy = const Value.absent(),
+                Value<bool> noRefund = const Value.absent(),
+                Value<String?> noRefundNotice = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => OnlineBookingsCompanion.insert(
+                id: id,
+                teamName: teamName,
+                phone: phone,
+                date: date,
+                startTime: startTime,
+                durationMinutes: durationMinutes,
+                endTime: endTime,
+                price: price,
+                status: status,
+                holdExpiresAt: holdExpiresAt,
+                paymentJson: paymentJson,
+                reviewNote: reviewNote,
+                reviewedAt: reviewedAt,
+                bookingId: bookingId,
+                cancelledAt: cancelledAt,
+                cancelledBy: cancelledBy,
+                noRefund: noRefund,
+                noRefundNotice: noRefundNotice,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$OnlineBookingsTable, OnlineBookingRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $OnlineBookingsTable,
+                    OnlineBookingRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$OnlineBookingsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OnlineBookingsTable,
+      OnlineBookingRow,
+      $$OnlineBookingsTableFilterComposer,
+      $$OnlineBookingsTableOrderingComposer,
+      $$OnlineBookingsTableAnnotationComposer,
+      $$OnlineBookingsTableCreateCompanionBuilder,
+      $$OnlineBookingsTableUpdateCompanionBuilder,
+      (
+        OnlineBookingRow,
+        BaseReferences<_$AppDatabase, $OnlineBookingsTable, OnlineBookingRow>,
+      ),
+      OnlineBookingRow,
       PrefetchHooks Function()
     >;
 typedef $$ExpensesTableCreateCompanionBuilder = ExpensesCompanion Function({
@@ -5501,6 +7852,12 @@ typedef $$SettingsTableCreateCompanionBuilder = SettingsCompanion Function({
   Value<String?> ownerName,
   Value<String?> fieldName,
   Value<String?> publicId,
+  Value<bool> onlineBookingEnabled,
+  Value<int?> onlineBookingPrice,
+  Value<String?> paymentAccountName,
+  Value<String?> paymentAccountPhone,
+  Value<String?> paymentQrImage,
+  Value<String?> paymentInstructions,
   Value<String?> subscriptionPlan,
   Value<int?> subscriptionMonths,
   Value<DateTime?> subscriptionExpiresAt,
@@ -5530,6 +7887,12 @@ typedef $$SettingsTableUpdateCompanionBuilder = SettingsCompanion Function({
   Value<String?> ownerName,
   Value<String?> fieldName,
   Value<String?> publicId,
+  Value<bool> onlineBookingEnabled,
+  Value<int?> onlineBookingPrice,
+  Value<String?> paymentAccountName,
+  Value<String?> paymentAccountPhone,
+  Value<String?> paymentQrImage,
+  Value<String?> paymentInstructions,
   Value<String?> subscriptionPlan,
   Value<int?> subscriptionMonths,
   Value<DateTime?> subscriptionExpiresAt,
@@ -5645,6 +8008,36 @@ class $$SettingsTableFilterComposer
 
   ColumnFilters<String> get publicId => $composableBuilder(
     column: $table.publicId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get onlineBookingEnabled => $composableBuilder(
+    column: $table.onlineBookingEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get onlineBookingPrice => $composableBuilder(
+    column: $table.onlineBookingPrice,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paymentAccountName => $composableBuilder(
+    column: $table.paymentAccountName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paymentAccountPhone => $composableBuilder(
+    column: $table.paymentAccountPhone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paymentQrImage => $composableBuilder(
+    column: $table.paymentQrImage,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paymentInstructions => $composableBuilder(
+    column: $table.paymentInstructions,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5788,6 +8181,36 @@ class $$SettingsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get onlineBookingEnabled => $composableBuilder(
+    column: $table.onlineBookingEnabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get onlineBookingPrice => $composableBuilder(
+    column: $table.onlineBookingPrice,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paymentAccountName => $composableBuilder(
+    column: $table.paymentAccountName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paymentAccountPhone => $composableBuilder(
+    column: $table.paymentAccountPhone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paymentQrImage => $composableBuilder(
+    column: $table.paymentQrImage,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paymentInstructions => $composableBuilder(
+    column: $table.paymentInstructions,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get subscriptionPlan => $composableBuilder(
     column: $table.subscriptionPlan,
     builder: (column) => ColumnOrderings(column),
@@ -5908,6 +8331,36 @@ class $$SettingsTableAnnotationComposer
   GeneratedColumn<String> get publicId =>
       $composableBuilder(column: $table.publicId, builder: (column) => column);
 
+  GeneratedColumn<bool> get onlineBookingEnabled => $composableBuilder(
+    column: $table.onlineBookingEnabled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get onlineBookingPrice => $composableBuilder(
+    column: $table.onlineBookingPrice,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get paymentAccountName => $composableBuilder(
+    column: $table.paymentAccountName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get paymentAccountPhone => $composableBuilder(
+    column: $table.paymentAccountPhone,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get paymentQrImage => $composableBuilder(
+    column: $table.paymentQrImage,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get paymentInstructions => $composableBuilder(
+    column: $table.paymentInstructions,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get subscriptionPlan => $composableBuilder(
     column: $table.subscriptionPlan,
     builder: (column) => column,
@@ -5988,6 +8441,12 @@ class $$SettingsTableTableManager
                 Value<String?> ownerName = const Value.absent(),
                 Value<String?> fieldName = const Value.absent(),
                 Value<String?> publicId = const Value.absent(),
+                Value<bool> onlineBookingEnabled = const Value.absent(),
+                Value<int?> onlineBookingPrice = const Value.absent(),
+                Value<String?> paymentAccountName = const Value.absent(),
+                Value<String?> paymentAccountPhone = const Value.absent(),
+                Value<String?> paymentQrImage = const Value.absent(),
+                Value<String?> paymentInstructions = const Value.absent(),
                 Value<String?> subscriptionPlan = const Value.absent(),
                 Value<int?> subscriptionMonths = const Value.absent(),
                 Value<DateTime?> subscriptionExpiresAt = const Value.absent(),
@@ -6016,6 +8475,12 @@ class $$SettingsTableTableManager
                 ownerName: ownerName,
                 fieldName: fieldName,
                 publicId: publicId,
+                onlineBookingEnabled: onlineBookingEnabled,
+                onlineBookingPrice: onlineBookingPrice,
+                paymentAccountName: paymentAccountName,
+                paymentAccountPhone: paymentAccountPhone,
+                paymentQrImage: paymentQrImage,
+                paymentInstructions: paymentInstructions,
                 subscriptionPlan: subscriptionPlan,
                 subscriptionMonths: subscriptionMonths,
                 subscriptionExpiresAt: subscriptionExpiresAt,
@@ -6046,6 +8511,12 @@ class $$SettingsTableTableManager
                 Value<String?> ownerName = const Value.absent(),
                 Value<String?> fieldName = const Value.absent(),
                 Value<String?> publicId = const Value.absent(),
+                Value<bool> onlineBookingEnabled = const Value.absent(),
+                Value<int?> onlineBookingPrice = const Value.absent(),
+                Value<String?> paymentAccountName = const Value.absent(),
+                Value<String?> paymentAccountPhone = const Value.absent(),
+                Value<String?> paymentQrImage = const Value.absent(),
+                Value<String?> paymentInstructions = const Value.absent(),
                 Value<String?> subscriptionPlan = const Value.absent(),
                 Value<int?> subscriptionMonths = const Value.absent(),
                 Value<DateTime?> subscriptionExpiresAt = const Value.absent(),
@@ -6074,6 +8545,12 @@ class $$SettingsTableTableManager
                 ownerName: ownerName,
                 fieldName: fieldName,
                 publicId: publicId,
+                onlineBookingEnabled: onlineBookingEnabled,
+                onlineBookingPrice: onlineBookingPrice,
+                paymentAccountName: paymentAccountName,
+                paymentAccountPhone: paymentAccountPhone,
+                paymentQrImage: paymentQrImage,
+                paymentInstructions: paymentInstructions,
                 subscriptionPlan: subscriptionPlan,
                 subscriptionMonths: subscriptionMonths,
                 subscriptionExpiresAt: subscriptionExpiresAt,
@@ -6588,6 +9065,8 @@ class $AppDatabaseManager {
   $AppDatabaseManager(this._db);
   $$BookingsTableTableManager get bookings =>
       $$BookingsTableTableManager(_db, _db.bookings);
+  $$OnlineBookingsTableTableManager get onlineBookings =>
+      $$OnlineBookingsTableTableManager(_db, _db.onlineBookings);
   $$ExpensesTableTableManager get expenses =>
       $$ExpensesTableTableManager(_db, _db.expenses);
   $$ExpenseCategoriesTableTableManager get expenseCategories =>

@@ -13,6 +13,12 @@ class AppSettings {
     this.ownerName,
     this.fieldName,
     this.publicId,
+    this.onlineBookingEnabled = false,
+    this.onlineBookingPrice,
+    this.paymentAccountName,
+    this.paymentAccountPhone,
+    this.paymentQrImage,
+    this.paymentInstructions,
     this.subscriptionPlan,
     this.subscriptionMonths,
     this.subscriptionExpiresAt,
@@ -53,6 +59,25 @@ class AppSettings {
   /// Per-owner slug used by the public schedule URL.
   final String? publicId;
 
+  /// Whether the public page accepts prepaid online bookings.
+  final bool onlineBookingEnabled;
+
+  /// Custom online booking price (MMK); `null` uses the 15,000 default.
+  final int? onlineBookingPrice;
+
+  /// Payment/MMQR details shown to the client holding a slot.
+  final String? paymentAccountName;
+  final String? paymentAccountPhone;
+  final String? paymentQrImage;
+  final String? paymentInstructions;
+
+  /// Default online booking price used when no custom price is configured.
+  static const int defaultOnlineBookingPrice = 15000;
+
+  /// Custom price when set, otherwise the 15,000 default.
+  int get effectiveOnlineBookingPrice =>
+      onlineBookingPrice ?? defaultOnlineBookingPrice;
+
   /// `trial` | legacy `monthly` / `yearly` | configured plan id.
   final String? subscriptionPlan;
 
@@ -92,6 +117,12 @@ class AppSettings {
     Object? ownerName = _unset,
     Object? fieldName = _unset,
     Object? publicId = _unset,
+    bool? onlineBookingEnabled,
+    Object? onlineBookingPrice = _unset,
+    Object? paymentAccountName = _unset,
+    Object? paymentAccountPhone = _unset,
+    Object? paymentQrImage = _unset,
+    Object? paymentInstructions = _unset,
     Object? subscriptionPlan = _unset,
     Object? subscriptionMonths = _unset,
     Object? subscriptionExpiresAt = _unset,
@@ -122,6 +153,23 @@ class AppSettings {
       publicId: identical(publicId, _unset)
           ? this.publicId
           : publicId as String?,
+      onlineBookingEnabled:
+          onlineBookingEnabled ?? this.onlineBookingEnabled,
+      onlineBookingPrice: identical(onlineBookingPrice, _unset)
+          ? this.onlineBookingPrice
+          : onlineBookingPrice as int?,
+      paymentAccountName: identical(paymentAccountName, _unset)
+          ? this.paymentAccountName
+          : paymentAccountName as String?,
+      paymentAccountPhone: identical(paymentAccountPhone, _unset)
+          ? this.paymentAccountPhone
+          : paymentAccountPhone as String?,
+      paymentQrImage: identical(paymentQrImage, _unset)
+          ? this.paymentQrImage
+          : paymentQrImage as String?,
+      paymentInstructions: identical(paymentInstructions, _unset)
+          ? this.paymentInstructions
+          : paymentInstructions as String?,
       subscriptionPlan: identical(subscriptionPlan, _unset)
           ? this.subscriptionPlan
           : subscriptionPlan as String?,

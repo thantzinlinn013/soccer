@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../../core/config/app_config.dart';
 import '../../core/security/token_store.dart';
 import '../../domain/models/billing.dart';
+import '../../domain/models/online_booking.dart';
 import '../../domain/models/owner_profile.dart';
 
 class ApiException implements Exception {
@@ -175,6 +176,24 @@ abstract class SyncApi {
 
   Future<void> applySettings(Map<String, dynamic> settings);
 
+  /// Reads the owner's server-side settings (online booking + MMQR details).
+  Future<Map<String, dynamic>> fetchSettings();
+
+  /// Lists online booking requests/payments for the signed-in owner.
+  Future<List<OnlineBooking>> fetchOnlineBookings({
+    String? status,
+    String? date,
+    int page = 1,
+    int limit = 100,
+  });
+
+  Future<OnlineBooking> approveOnlineBooking(
+    String id, {
+    String? reviewNote,
+  });
+
+  Future<OnlineBooking> rejectOnlineBooking(String id, {String? reviewNote});
+
   Future<PushResult> push({
     required String deviceId,
     required List<Map<String, dynamic>> changes,
@@ -336,6 +355,72 @@ class ApiClient implements SyncApi {
   @override
   Future<void> applySettings(Map<String, dynamic> settings) async {
     await _authorized('PATCH', '/settings', body: settings);
+  }
+
+  @override
+  Future<Map<String, dynamic>> fetchSettings() async {
+    return _authorized('GET', '/settings');
+  }
+
+  @override
+  Future<List<OnlineBooking>> fetchOnlineBookings({
+    String? status,
+    String? date,
+    int page = 1,
+    int limit = 100,
+  }) async {
+    final json = await _authorized(
+      'GET',
+      '/online-bookings',
+      query: {
+        if (status != null && status.isNotEmpty) 'status': status,
+        if (date != null && date.isNotEmpty) 'date': date,
+        'page': '$page',
+        'limit': '$limit',
+      },
+    );
+    return (json['items'] as List<dynamic>? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(OnlineBooking.fromJson)
+        .toList();
+  }
+
+  @override
+  Future<OnlineBooking> approveOnlineBooking(
+    String id, {
+    String? reviewNote,
+  }) async {
+    final json = await _authorized(
+      'POST',
+      '/online-bookings/${Uri.encodeComponent(id)}/approve',
+      body: {'reviewNote': reviewNote},
+    );
+    return _onlineBooking(json);
+  }
+
+  @override
+  Future<OnlineBooking> rejectOnlineBooking(
+    String id, {
+    String? reviewNote,
+  }) async {
+    final json = await _authorized(
+      'POST',
+      '/online-bookings/${Uri.encodeComponent(id)}/reject',
+      body: {'reviewNote': reviewNote},
+    );
+    return _onlineBooking(json);
+  }
+
+  OnlineBooking _onlineBooking(Map<String, dynamic> json) {
+    final booking = json['onlineBooking'];
+    if (booking is! Map<String, dynamic>) {
+      throw ApiException(
+        500,
+        'INVALID_RESPONSE',
+        'Server did not return the online booking',
+      );
+    }
+    return OnlineBooking.fromJson(booking);
   }
 
   @override

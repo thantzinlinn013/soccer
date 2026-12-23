@@ -354,9 +354,11 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
     final l10n = context.l10n;
 
     var refundDeposit = false;
+    final paidOnline = booking.isPaidOnline;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
+        final scheme = Theme.of(dialogContext).colorScheme;
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
@@ -365,7 +367,30 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(context.l10n.cancelHint),
+                  Text(
+                    paidOnline
+                        ? context.l10n.cancelPaidBookingHint
+                        : context.l10n.cancelHint,
+                  ),
+                  if (paidOnline) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      key: const Key('cancelNoRefundNotice'),
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: scheme.errorContainer,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        context.l10n.noRefundNotice,
+                        style: TextStyle(
+                          color: scheme.onErrorContainer,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                   if (booking.hasDeposit) ...[
                     const SizedBox(height: 12),
                     SwitchListTile.adaptive(
@@ -406,7 +431,11 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
         _existing = updated;
         _saving = false;
       });
-      _showMessage(l10n.bookingCancelled);
+      _showMessage(
+        paidOnline
+            ? l10n.onlineBookingCancelledNoRefundTitle
+            : l10n.bookingCancelled,
+      );
       _close(updated.date);
     } on BookingStateException catch (error) {
       _showMessage(localizedErrorOf(l10n, error.message));
@@ -434,15 +463,25 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
   }
 
   String _depositLabel(Booking booking) {
-    if (!booking.hasDeposit) return '';
-    final amount = formatMmk(booking.deposit!);
-
-    if (booking.status == BookingStatus.cancelled) {
-      return booking.depositRefunded == true
-          ? '${context.l10n.depositRefunded} · $amount'
-          : '${context.l10n.depositNotRefunded} · $amount';
+    final parts = <String>[];
+    if (booking.isPaidOnline) {
+      parts.add(
+        booking.status == BookingStatus.cancelled
+            ? context.l10n.onlineBookingPaidCancelled
+            : '${context.l10n.onlinePaidBadge} · ${formatMmk(booking.paidAmount)}',
+      );
     }
-    return '${context.l10n.depositShort} · $amount';
+    if (booking.hasDeposit) {
+      final amount = formatMmk(booking.deposit!);
+      parts.add(
+        booking.status == BookingStatus.cancelled
+            ? (booking.depositRefunded == true
+                  ? '${context.l10n.depositRefunded} · $amount'
+                  : '${context.l10n.depositNotRefunded} · $amount')
+            : '${context.l10n.depositShort} · $amount',
+      );
+    }
+    return parts.join(' · ');
   }
 
   @override
@@ -507,16 +546,31 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
                         color: theme.colorScheme.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          StatusChip(status: booking.status),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              _depositLabel(booking),
-                              style: theme.textTheme.bodySmall,
-                            ),
+                          Row(
+                            children: [
+                              StatusChip(status: booking.status),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  _depositLabel(booking),
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                              ),
+                            ],
                           ),
+                          if (booking.hasNoRefund) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              context.l10n.noRefundNotice,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.error,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),

@@ -559,6 +559,8 @@ Soft delete — `deletedAt` သတ်မှတ် (record ဖျက်မပစ�
 
 - `since` မပါရင် အစကနေ အားလုံး။ `limit` default 500 (max 1000)။
 - မဖတ်ခင် expired `booked` bookings ကို auto-`completed` လုပ်သည်။
+- `bookings` changes တွင် `source`, `paymentStatus`, `paidAmount`, `cancelledBy`, `onlineBookingId` ပါသည်။
+- `onlineBookings` collection လည်း ပါသည် — owner view (`ownerOnlineBooking`: `id`, customer `phone`, full `payment` + `slipImage`, `reviewNote`, `noRefund`...) ကို `updatedAt` အလိုက် ပို့ပြီး app က local cache (`online_bookings`) တွင် သိမ်းသည် (offline review list + notification badge အတွက်)။
 
 **Response 200**
 
@@ -802,7 +804,7 @@ Admin က ရွေးထားသော စုစုပေါင်းလနှ
 
 ---
 
-## 9b. Online booking + MMQR prepayment (Phase 1 — server foundation)
+## 9b. Online booking + MMQR prepayment (Phase 1 server + Phase 3 owner app)
 
 Static MMQR + owner approval flow. Customer never sees other bookings; only the owner-configured payment details are public while the owner subscription is active and online booking is enabled.
 
@@ -826,6 +828,13 @@ Static MMQR + owner approval flow. Customer never sees other bookings; only the 
 - `POST /bookings/:id/cancel` (existing) — now records `cancelledBy: 'owner'`, updates linked `OnlineBooking` to `cancelled`, and appends `noRefund: true` + `noRefundNotice` for paid online bookings. Booking model gains `source`, `paymentStatus`, `paidAmount`, `cancelledBy`, `onlineBookingId` (included in sync pull data; sync push still accepts legacy fields).
 - Manual booking create/patch and `/sync/push` reject slots occupied by active online holds (`409 SLOT_TAKEN`).
 - Reports: cancelled paid online bookings keep `paidAmount` as retained income in daily/monthly/yearly reports (no deposit double-count).
+
+### Owner app (Phase 3 — mobile app)
+
+- **Settings → Online booking**: switch `acceptOnlineBookings`, custom `onlineBookingPrice` (blank = default 15,000; validated 1–100,000,000), MMQR/payment QR image pick (`image_picker` + `image` downscale/JPEG compress ≤600k chars data URL; or existing https URL), `qrAccountName`, `qrAccountPhone`, `qrInstructions`; saves locally + outbox `PATCH /settings` (merged with queued owner phone); read-only accounts disabled.
+- **Online booking requests** (`/online-bookings`): reads local cache (kept fresh by `GET /online-bookings` refresh and `GET /sync/pull` `onlineBookings`), status filter, detail sheet with customer phone + payment sender/ref/slip/review note, `POST /online-bookings/:id/approve` and `/reject` with optional `reviewNote`; approve triggers background sync pull so the new `Booking` appears in day/home lists.
+- **Sync push** of owner booking edits/cancellations propagates to the linked `OnlineBooking` (`title/time/price` update, or `status: cancelled`, `cancelledBy: owner`); cancelled paid bookings retain `paidAmount` income and show the bilingual no-refund notice in app + client web.
+- **Notifications**: home bell badge + notification card count `pending_review` requests (refreshed every 30s, on resume, on menu refresh, and via sync pull).
 
 ---
 

@@ -5,7 +5,9 @@ import 'package:uuid/uuid.dart';
 
 import '../../domain/models/booking_status.dart';
 import '../../domain/models/expense_category.dart';
+import '../../domain/models/online_booking.dart';
 import '../local/app_database.dart';
+import '../local/online_booking_mapper.dart';
 import '../remote/api_client.dart';
 import '../repositories/auth_repository.dart';
 import '../../core/security/token_store.dart';
@@ -119,6 +121,11 @@ class SyncEngine {
         );
       }
 
+      final hasPendingSettings = await _hasPendingSettings();
+      if (!hasPendingSettings) {
+        final remoteSettings = await _api.fetchSettings();
+        await _auth.applyServerSettings(remoteSettings);
+      }
       await _pushSettings();
       final itemErrors = await _pushPending(state.deviceId);
       final newest = await _pull(state.deviceId, state.lastSyncedAt);
@@ -224,6 +231,15 @@ class SyncEngine {
     );
   }
 
+  Future<bool> _hasPendingSettings() async {
+    final count = _db.syncOutbox.id.count();
+    final query = _db.selectOnly(_db.syncOutbox)
+      ..addColumns([count])
+      ..where(_db.syncOutbox.entity.equals('settings'));
+    final row = await query.getSingle();
+    return (row.read(count) ?? 0) > 0;
+  }
+
   Future<void> _pushSettings() async {
     final rows =
         await (_db.select(_db.syncOutbox)
@@ -232,8 +248,14 @@ class SyncEngine {
             .get();
     if (rows.isEmpty) return;
 
+    // Merge queued setting edits in order so an older owner-phone edit is not
+    // lost when newer online booking/MMQR settings were saved afterwards.
+    final merged = <String, dynamic>{};
+    for (final row in rows) {
+      merged.addAll(_decode(row.payload));
+    }
     final latest = rows.last;
-    await _api.applySettings(_decode(latest.payload));
+    await _api.applySettings(merged);
 
     final query = _db.delete(_db.syncOutbox)
       ..where(
@@ -407,12 +429,25 @@ class SyncEngine {
               completedAt: Value(_date(data['completedAt'])),
               cancelledAt: Value(_date(data['cancelledAt'])),
               note: Value(data['note'] as String?),
+              source: Value(data['source'] as String? ?? 'manual'),
+              paymentStatus: Value(data['paymentStatus'] as String? ?? 'unpaid'),
+              paidAmount: Value((data['paidAmount'] as num?)?.toInt() ?? 0),
+              cancelledBy: Value(data['cancelledBy'] as String?),
+              onlineBookingId: Value(data['onlineBookingId'] as String?),
               createdAt: Value(createdAt),
               updatedAt: Value(updatedAt),
               syncStatus: const Value('synced'),
               lastError: const Value(null),
             ),
           );
+      return;
+    }
+
+    if (collection == 'onlineBookings') {
+      final online = OnlineBooking.fromJson({...data, 'id': id});
+      await _db
+          .into(_db.onlineBookings)
+          .insertOnConflictUpdate(online.toCompanion());
       return;
     }
 

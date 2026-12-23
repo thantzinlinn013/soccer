@@ -12,6 +12,7 @@ import '../../core/widgets/error_state.dart';
 import '../../domain/models/booking.dart';
 import '../../domain/models/booking_status.dart';
 import '../../domain/models/day_stats.dart';
+import '../../domain/models/online_booking.dart';
 import '../../domain/services/slot_schedule.dart';
 import '../../providers.dart';
 import '../bookings/widgets/booking_tile.dart';
@@ -30,6 +31,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   String _today = MmtTime.today();
   DateTime _now = MmtTime.now();
   Timer? _ticker;
+  Timer? _onlineTicker;
 
   @override
   void initState() {
@@ -37,11 +39,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     WidgetsBinding.instance.addObserver(this);
     Future.microtask(_refresh);
     _ticker = Timer.periodic(const Duration(seconds: 10), (_) => _tick());
+    _onlineTicker = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _refreshOnlineBookings(),
+    );
   }
 
   @override
   void dispose() {
     _ticker?.cancel();
+    _onlineTicker?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -67,6 +74,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   Future<void> _refresh() async {
     await ref.read(bookingRepositoryProvider).autoCompletePast();
+    await _refreshOnlineBookings();
+  }
+
+  Future<void> _refreshOnlineBookings() async {
+    try {
+      await ref.read(onlineBookingRepositoryProvider).refresh();
+    } catch (_) {
+      // Cached requests stay visible offline; sync retries automatically.
+    }
   }
 
   @override
@@ -81,6 +97,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final scheme = theme.colorScheme;
     final readOnly = ref.watch(readOnlyProvider);
     final currentTimeLabel = formatClockTime(MmtTime.timeString(_now));
+    final pendingOnline = ref.watch(pendingOnlineBookingsProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -119,6 +136,48 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           ],
         ),
         actions: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              IconButton(
+                key: const Key('onlineBookingsBell'),
+                tooltip: context.l10n.onlineBookingRequests,
+                onPressed: () => context.push(
+                  pendingOnline.isNotEmpty
+                      ? '/online-bookings?status=pending_review'
+                      : '/online-bookings',
+                ),
+                icon: const Icon(Icons.notifications_outlined),
+              ),
+              if (pendingOnline.isNotEmpty)
+                Positioned(
+                  right: 4,
+                  top: 2,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 1,
+                    ),
+                    constraints: const BoxConstraints(minWidth: 18),
+                    decoration: BoxDecoration(
+                      color: scheme.error,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      pendingOnline.length > 99
+                          ? '99+'
+                          : '${pendingOnline.length}',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: scheme.onError,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: IconButton.filledTonal(
@@ -146,6 +205,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             const SizedBox(height: 16),
             const ReadOnlyBanner(),
             const SyncStatusBanner(),
+            if (pendingOnline.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              _OnlineNotificationCard(
+                latest: pendingOnline.first,
+                count: pendingOnline.length,
+              ),
+            ],
             _QuickActions(today: _today),
             const SizedBox(height: 24),
             AppSectionHeader(
@@ -320,6 +386,83 @@ class _Stat extends StatelessWidget {
   }
 }
 
+class _OnlineNotificationCard extends StatelessWidget {
+  const _OnlineNotificationCard({required this.latest, required this.count});
+
+  final OnlineBooking latest;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final l10n = context.l10n;
+    return Material(
+      color: scheme.primaryContainer,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        key: const Key('onlineBookingNotificationCard'),
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => context.push('/online-bookings?status=pending_review'),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: scheme.primary,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(
+                  Icons.notifications_active_outlined,
+                  color: scheme.onPrimary,
+                  size: 21,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.onlineBookingNewPayment(latest.teamName),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: scheme.onPrimaryContainer,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      count > 1
+                          ? '${l10n.onlineBookingNewPaymentBody} (+${count - 1})'
+                          : l10n.onlineBookingNewPaymentBody,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onPrimaryContainer,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 4),
+              TextButton(
+                onPressed: () =>
+                    context.push('/online-bookings?status=pending_review'),
+                child: Text(l10n.view),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _QuickActions extends StatelessWidget {
   const _QuickActions({required this.today});
 
@@ -328,30 +471,46 @@ class _QuickActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Row(
+    return Column(
       children: [
-        Expanded(
-          child: _QuickAction(
-            icon: Icons.calendar_view_day_rounded,
-            label: l10n.daySchedule,
-            onTap: () => context.push('/day/$today'),
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: _QuickAction(
+                icon: Icons.calendar_view_day_rounded,
+                label: l10n.daySchedule,
+                onTap: () => context.push('/day/$today'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _QuickAction(
+                icon: Icons.receipt_long_rounded,
+                label: l10n.expenseList,
+                onTap: () => context.push('/expenses'),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _QuickAction(
-            icon: Icons.receipt_long_rounded,
-            label: l10n.expenseList,
-            onTap: () => context.push('/expenses'),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _QuickAction(
-            icon: Icons.insights_rounded,
-            label: l10n.reports,
-            onTap: () => context.push('/reports'),
-          ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _QuickAction(
+                icon: Icons.insights_rounded,
+                label: l10n.reports,
+                onTap: () => context.push('/reports'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _QuickAction(
+                icon: Icons.fact_check_rounded,
+                label: l10n.onlineBookingRequests,
+                onTap: () => context.push('/online-bookings'),
+              ),
+            ),
+          ],
         ),
       ],
     );

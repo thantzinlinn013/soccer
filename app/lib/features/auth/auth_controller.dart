@@ -273,6 +273,25 @@ class AuthController extends Notifier<AuthState> {
 
   Future<void> setOwnerPhone(String? phone) => _repository.setOwnerPhone(phone);
 
+  /// Saves online booking + MMQR settings locally and queues a sync push.
+  Future<void> saveOnlineBookingSettings({
+    required bool enabled,
+    required int? price,
+    required String? accountName,
+    required String? accountPhone,
+    required String? qrImage,
+    required String? instructions,
+  }) {
+    return _repository.saveOnlineBookingSettings(
+      enabled: enabled,
+      price: price,
+      accountName: accountName,
+      accountPhone: accountPhone,
+      qrImage: qrImage,
+      instructions: instructions,
+    );
+  }
+
   /// Updates the signed-in owner's account display name and login phone.
   Future<void> updateAccount({
     required String ownerName,

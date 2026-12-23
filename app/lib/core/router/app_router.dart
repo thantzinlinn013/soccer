@@ -8,6 +8,7 @@ import '../../features/bookings/day_view_screen.dart';
 import '../../features/expenses/expense_form_screen.dart';
 import '../../features/expenses/expense_list_screen.dart';
 import '../../features/home/home_screen.dart';
+import '../../features/online_bookings/online_bookings_screen.dart';
 import '../../features/reports/reports_screen.dart';
 import '../../features/settings/settings_screen.dart';
 
@@ -72,6 +73,13 @@ GoRouter createRouter() {
         path: '/billing',
         name: 'billing',
         builder: (context, state) => const BillingScreen(),
+      ),
+      GoRoute(
+        path: '/online-bookings',
+        name: 'online-bookings',
+        builder: (context, state) => OnlineBookingsScreen(
+          initialStatus: state.uri.queryParameters['status'],
+        ),
       ),
       GoRoute(
         path: '/settings',

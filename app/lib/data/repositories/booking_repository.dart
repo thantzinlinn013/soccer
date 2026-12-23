@@ -169,6 +169,7 @@ class BookingRepository {
       cancelledAt: status == BookingStatus.cancelled
           ? now.subtract(MmtTime.offset)
           : null,
+      cancelledBy: status == BookingStatus.cancelled ? 'owner' : null,
       note: _nullIfBlank(input.note),
       createdAt: now,
       updatedAt: now,
@@ -262,6 +263,7 @@ class BookingRepository {
       // True UTC instant (see createPastBooking) so app and server classify
       // early vs late cancellations the same way.
       cancelledAt: now.subtract(MmtTime.offset),
+      cancelledBy: current.cancelledBy ?? 'owner',
       depositRefunded: current.hasDeposit ? refundDeposit : null,
       updatedAt: now,
       syncStatus: 'pending',

@@ -21,6 +21,7 @@ import '../auth/widgets/language_selector.dart';
 import '../expenses/widgets/category_icon.dart';
 import '../expenses/widgets/category_name_dialog.dart';
 import '../auth/widgets/pin_field.dart';
+import 'widgets/online_booking_settings_card.dart';
 import '../sync/widgets/read_only_banner.dart';
 import '../sync/widgets/sync_status.dart';
 
@@ -495,6 +496,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               tooltip: l10n.copyLink,
               onPressed: _copyPublicLink,
             ),
+          ),
+          Divider(color: scheme.outlineVariant),
+          _SectionHeader(title: l10n.onlineBookingSettings),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: Text(
+              l10n.onlineBookingSettingsHint,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          if (settings != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: OnlineBookingSettingsCard(
+                settings: settings,
+                readOnly: settings.isReadOnly,
+              ),
+            ),
+          ListTile(
+            key: const Key('onlineBookingsTile'),
+            leading: const Icon(Icons.fact_check_outlined),
+            title: Text(l10n.onlineBookingRequests),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/online-bookings'),
           ),
           Divider(color: scheme.outlineVariant),
           _SectionHeader(title: l10n.sync),

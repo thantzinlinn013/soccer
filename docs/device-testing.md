@@ -365,9 +365,9 @@
 
 ---
 
-## 13. Online booking + MMQR prepayment (Client web — Phase 2; owner app Phase 3 မတိုင်မီ)
+## 13. Online booking + MMQR prepayment (Client web Phase 2 + Owner app Phase 3)
 
-> Owner app တွင် MMQR setting UI / online booking approval list မရှိသေးပါ (Phase 3)။ ဒီအဆင့်ကို စမ်းရန် owner settings ကို API ဖြင့် ဖွင့်ထားပြီး owner approve/reject ကို API သို့မဟုတ် Phase 3 app မှ လုပ်ပါ။
+> Owner app တွင် Settings → **Online booking** (on/off, custom price, MMQR upload, payment account/instructions) နှင့် **Online booking requests** (approve/reject + review note), home notification badge/card တို့ ပါပြီ။ အောက်ပါ 13.1 client web flow ကို owner app ဖြင့် စမ်းနိုင်သည်; API ဖြင့်လည်း စမ်းနိုင်သည်။
 
 ### 13.1 Public page booking flow
 1. Owner က `PATCH /settings` ဖြင့် `onlineBookingEnabled: true`, `onlineBookingPrice: 15000`, `paymentAccountName`, `paymentAccountPhone`, `paymentQrImage` (data URL), `paymentInstructions` ထည့်ပါ။
@@ -382,7 +382,18 @@
 10. Client A က payment details တင်ပြီး `Owner စစ်ဆေးနေသည်` ရောက်နေချိန် Client B မှ ထို slot ကို ရွေးလို့မရ/တင်လို့မရဘူးလား? Owner က **Reject** လုပ်ပြီးမှ Client B (သို့မဟုတ် Client A) က slot ကို ပြန်ရွေးပြီး payment တင်လို့ရလား? Owner **Approve** လုပ်ရင်တော့ slot က confirmed booking အဖြစ် ဆက်ပိတ်နေလား?
 11. Client A ရဲ့ payment screen ကို reload လုပ်ပါ → countdown + QR/payment details ပြန်ပေါ်လား? Payment details တင်ပြီး pending ဖြစ်နေချိန် reload လုပ်ရင်တော့ QR မလိုအပ်တော့ဘဲ pending status ပြန်ပေါ်လား?
 
-### 13.2 Owner side / edge cases (API သို့မဟုတ် Phase 3 app)
+### 13.2 Owner app (Phase 3)
+1. Settings → **Online booking** → price blank ထားရင် `15,000` ပြပြီး custom `25000` ရိုက်ရင် effective price `25,000` ပြလား? `0` ရိုက်ပြီး save ရင် validation error ပြလား?
+2. Online booking switch ဖွင့်ပြီး payment details မထည့်ဘဲ save ရင် "MMQR ပုံ သို့မဟုတ် ငွေလွှဲဖုန်း/အကောင့်အမည် ထည့်ပါ" error ပြလား? **QR ပုံ ရွေးမည်** → gallery မှ ပုံရွေး → preview ပြ + save ရင် server settings (`GET /settings`) တွင် `onlineBookingEnabled: true`, `onlineBookingPrice: 25000`, `paymentQrImage` data URL, account name/phone/instructions ရောက်လား?
+3. Phone offline (airplane mode) ထားပြီး settings save လုပ်ပါ → local တွင် သိမ်းပြီး `PATCH /settings` outbox တွင် စောင့်နေလား? အင်တာနက်ပြန်ရင် auto sync ဖြင့် server ရောက်လား?
+4. Client web မှ payment တင်လိုက်ရင် owner app Home တွင် bell badge + notification card (`{team} submitted an online payment`) ၃၀ စက္ကန့်အတွင်း/refresh/resume ရင် ပေါ်လား? **ကြည့်မည်** → Pending review filter ဖြင့် request ပေါ်လား?
+5. Request card နှိပ်ပြီး detail တွင် customer phone, sender name/phone/transaction ref, slip ပုံ, ငွေလွှဲအချိန် ပြလား? **ငွေပေးချေမှု အတည်ပြုမည်** → optional review note ထည့် → confirm → `ဘွတ်ကင် အတည်ပြုပြီးပါပြီ`; Home/Day တွင် booking အသစ် (Online · Paid 25,000) ပေါ်လား? Badge/card လျော့/ပျောက်လား?
+6. အခြား request ကို **ပယ်ချမည်** + review note → client web တွင် rejected reason ပြပြီး slot ပြန်လွတ်လား?
+7. Online booking ရွှေ့/ပြင်ဆင် သို့မဟုတ် cancel လုပ်ပါ → client web status/ticket တွင် အပြောင်းအလဲ မြင်ရလား? Prepaid booking cancel ရင် owner app confirm dialog တွင် no-refund notice ပြ + cancel ပြီးနောက် booking detail/tile တွင် "Cancel လုပ်ပြီး · ငွေကြိုလွှဲ ပြန်မအမ်း" ပြလား? Report income တွင် paid amount ဆက်ပါလား?
+8. Owner account expired/suspended ဖြစ်နေရင် Online booking settings/card နှင့် approve/reject ခလုတ်များ disable ဖြစ်ပြီး read-only banner ပြလား?
+9. Offline ချိန်တွင် Online booking requests screen ဖွင့်ရင် cache ထဲက request များ ဆက်မြင်ရပြီး refresh error banner ပြလား? App restart ပြီး login ဝင်ရင် cache ဆက်ရှိလား?
+
+### 13.3 Owner side / edge cases (API သို့မဟုတ် Owner app)
 1. `GET /online-bookings` တွင် customer phone + payment details/slip ပြလား? အခြား owner ရဲ့ request မမြင်ရဘူးလား?
 2. Owner **reject** (`reviewNote` ပါ) → public page တွင် rejected reason ပြပြီး slot ပြန်လွတ်လား?
 3. Hold ကို ၁၅ မိနစ်ကျော်စေပြီး schedule ဖွင့်ပါ → slot ပြန်လွတ်ပြီး public status `expired` ဖြစ်လား? ထို hold ကို payment တင်ရင် `HOLD_EXPIRED`/`ONLINE_BOOKING_NOT_PAYABLE` ပြန့်?

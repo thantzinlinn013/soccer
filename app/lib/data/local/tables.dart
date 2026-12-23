@@ -16,6 +16,14 @@ class Bookings extends Table {
   DateTimeColumn get completedAt => dateTime().nullable()();
   DateTimeColumn get cancelledAt => dateTime().nullable()();
   TextColumn get note => text().nullable()();
+  /// `manual` | `online` (server-owned for online bookings).
+  TextColumn get source => text().withDefault(const Constant('manual'))();
+  /// `unpaid` | `paid`.
+  TextColumn get paymentStatus => text().withDefault(const Constant('unpaid'))();
+  IntColumn get paidAmount => integer().withDefault(const Constant(0))();
+  /// `owner` | `client` for cancelled bookings.
+  TextColumn get cancelledBy => text().nullable()();
+  TextColumn get onlineBookingId => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
   TextColumn get syncStatus => text().withDefault(const Constant('pending'))();
@@ -26,6 +34,36 @@ class Bookings extends Table {
 
   @override
   String get tableName => 'bookings';
+}
+
+@DataClassName('OnlineBookingRow')
+class OnlineBookings extends Table {
+  TextColumn get id => text()();
+  TextColumn get teamName => text()();
+  TextColumn get phone => text()();
+  TextColumn get date => text()();
+  TextColumn get startTime => text()();
+  IntColumn get durationMinutes => integer().withDefault(const Constant(60))();
+  TextColumn get endTime => text()();
+  IntColumn get price => integer()();
+  TextColumn get status => text().withDefault(const Constant('awaiting_payment'))();
+  DateTimeColumn get holdExpiresAt => dateTime()();
+  TextColumn get paymentJson => text().nullable()();
+  TextColumn get reviewNote => text().nullable()();
+  DateTimeColumn get reviewedAt => dateTime().nullable()();
+  TextColumn get bookingId => text().nullable()();
+  DateTimeColumn get cancelledAt => dateTime().nullable()();
+  TextColumn get cancelledBy => text().nullable()();
+  BoolColumn get noRefund => boolean().withDefault(const Constant(false))();
+  TextColumn get noRefundNotice => text().nullable()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  String get tableName => 'online_bookings';
 }
 
 @DataClassName('ExpenseRow')
@@ -88,6 +126,13 @@ class Settings extends Table {
   TextColumn get ownerName => text().nullable()();
   TextColumn get fieldName => text().nullable()();
   TextColumn get publicId => text().nullable()();
+  BoolColumn get onlineBookingEnabled =>
+      boolean().withDefault(const Constant(false))();
+  IntColumn get onlineBookingPrice => integer().nullable()();
+  TextColumn get paymentAccountName => text().nullable()();
+  TextColumn get paymentAccountPhone => text().nullable()();
+  TextColumn get paymentQrImage => text().nullable()();
+  TextColumn get paymentInstructions => text().nullable()();
   TextColumn get subscriptionPlan => text().nullable()();
   IntColumn get subscriptionMonths => integer().nullable()();
   DateTimeColumn get subscriptionExpiresAt => dateTime().nullable()();

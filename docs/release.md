@@ -1,6 +1,6 @@
 # Release Guide — Soccer Field Ledger
 
-> **Status:** Release candidate v0.9 — Phase 0–10 + Requirements ၄–၁၀ + ၁–၃ + blue/white UI/UX redesign + online booking/MMQR (Phase 1 server live, Phase 2 client web ready) + Phase 3 owner app/Phase 4 pending; production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: owner app online booking UI/sync, real-device QA, Atlas backup/monitoring, legacy data decision
+> **Status:** Release candidate v0.9 — Phase 0–10 + Requirements ၄–၁၀ + ၁–၃ + blue/white UI/UX redesign + online booking/MMQR (Phase 1 server live, Phase 2 client web live, Phase 3 owner app implemented locally) + Phase 4 pending; production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: Phase 3 commit/push/deploy + real-device QA, Atlas backup/monitoring, legacy data decision
 > **Last updated:** 2026-12-23
 >
 > **Related guides:** `docs/device-testing.md` (real Android device အဆင့်ဆင့် စမ်းသပ်ရန်) နှင့်
@@ -313,7 +313,20 @@ settings (my + en).
 
 ---
 
-### Latest changes — online booking + MMQR prepayment (Phase 1 server + Phase 2 client web) (2026-12-23)
+### Latest changes — Phase 3 owner app: online booking settings + request review (2026-12-23)
+
+- **Settings → Online booking (custom price + MMQR)**: enable/disable switch, custom `onlineBookingPrice` (blank = default `15,000` MMK; 1–100,000,000 validated; live effective price preview), MMQR/payment QR image picker (`image_picker` + `image` compression to data URL ≤600k chars; preview/remove), payment account name/phone/instructions. Saves locally + sync outbox `PATCH /settings`; merges with queued owner phone; read-only expired/suspended disables editing.
+- **Local model/sync**: Drift schema **v8** — `bookings` gains `source`, `paymentStatus`, `paidAmount`, `cancelledBy`, `onlineBookingId`; new `online_bookings` cache table. `GET /sync/pull` now includes an `onlineBookings` collection (owner view with customer phone + full payment/slip); app pulls `GET /settings` when no settings edit is pending and applies server booking metadata; owner booking edits/cancellations pushed from app now propagate to the linked `OnlineBooking` server-side (`sync.ts` patch).
+- **Online booking requests screen** (`/online-bookings`): cached list with pull-to-refresh, status filter chips, detail sheet (customer phone, sender name/phone/transaction ref/time, slip preview, review note) and Approve / Reject with optional review note; calls `POST /online-bookings/:id/approve|reject`, updates local cache, triggers background sync so the new booking appears. Localized API error messages (SLOT_TAKEN/SLOT_PAST/PAYMENT_NOT_SUBMITTED/...).
+- **Paid-cancellation no-refund notice in owner app**: cancelling a prepaid online booking shows `cancelPaidBookingHint` + bilingual no-refund notice in the confirm dialog; booking tile/detail show "prepayment retained (no refund)"; retained `paidAmount` counted in daily/monthly/yearly reports/local day stats.
+- **In-app notifications**: Home bell with pending-review count badge + notification card (`{team} submitted an online payment` + View); refreshed every 30s, on app resume, pull-to-refresh and sync pull.
+- **Tests/verification:** Flutter **175 tests** pass + `flutter analyze` clean; server **81 tests / 10 suites** pass + lint/typecheck/build clean; Android debug APK build succeeded (release APK/AAB not rebuilt yet); iOS `NSPhotoLibraryUsageDescription` added.
+- **Docs:** `docs/api.md` §9b/sync pull, `docs/requirements.md` §11 Phase 3, `docs/device-testing.md` §13.2.
+- **Deploy:** local commit not pushed yet — user confirm ပြီးမှ commit/push/Render deploy + real-device QA။
+
+---
+
+### Previous changes — online booking + MMQR prepayment (Phase 1 server + Phase 2 client web) (2026-12-23)
 
 - **Phase 1 — server foundation** (commit `5cc530c`, pushed to `main`): `Settings` online booking/MMQR fields, `OnlineBooking` model + 15-min hold, public hold/payment/status/cancel endpoints, owner approve/reject/list endpoints, active-hold conflict protection for schedule/manual booking/sync push, `Booking` `source`/`paymentStatus`/`paidAmount`/`cancelledBy`/`onlineBookingId`, paid cancellation no-refund notice + retained income in reports (including paid `pending_review` cancel), payment blocked when owner subscription inactive.
 - **Phase 2 — client public web UI** (`server/public/index.html`, `schedule.css?v=5`, `schedule.js?v=4`): slot selection → team/phone modal → 15-min hold with live countdown → MMQR/account details + no-refund warning → sender/ref (+ optional compressed slip) submit → pending/review polling → confirmed ticket → cancel no-refund notice; my/en + light/dark; active booking restored from `localStorage`; draft inputs preserved on validation/error re-render; terminal no-refund warning shown once.
@@ -357,7 +370,7 @@ settings (my + en).
 | iOS bundle id | ✅ (build အတွက် Xcode/CocoaPods/Apple account လိုအပ်) |
 | CI: server lint/typecheck/test/build + Docker build, app analyze/test/release APK | ✅ latest verified run passed |
 | Server deploy files | ✅ `Dockerfile`, `.dockerignore`, `.env.example` |
-| Full test suite | ✅ app **161** / server **78** (2026-12-23; online booking 11 tests) |
+| Full test suite | ✅ app **175** / server **81** (2026-12-23; online booking 14 tests + Phase 3 owner app 14 tests) |
 | Production server deploy | ✅ Render `https://soccer-7do8.onrender.com` (`/api/v1/health` → db connected); `5a60ab4` new logo + admin `?v=14` + public `?v=3` live (Req ၄–၁၀; `publicOwner` returns `remainingMonths` / `remainingDays` / `remainingDaysTotal`; admin owner badge shows remaining months/days from expiry; Edit modal syncs months↔expiry with live preview; plan `Edit`/add modal auto-save; server rejects duplicate plan duration `400 VALIDATION_ERROR`; admin assets `?v=12`); production smoke PASS for account edit, conflict/validation, custom 5-month payment 200,000 MMK, pending guard 409, pending delete 409, monthly/yearly report shape; QA owners cleaned |
 | Admin panel + pricing/payment info | ✅ `/admin` live; plans editor + light/dark mode + senderName (Requirements ၄–၇) |
 | Public schedule per-owner HTTPS link | ✅ `/schedule/:publicId` live; verified slots/phone/refresh |

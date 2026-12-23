@@ -7,17 +7,20 @@ import 'core/security/biometric_service.dart';
 import 'core/security/credential_store.dart';
 import 'core/security/token_store.dart';
 import 'core/utils/mm_time.dart';
+import 'core/utils/qr_image_picker.dart';
 import 'data/local/app_database.dart';
 import 'data/remote/api_client.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/booking_repository.dart';
 import 'data/repositories/expense_repository.dart';
+import 'data/repositories/online_booking_repository.dart';
 import 'data/repositories/report_repository.dart';
 import 'data/sync/sync_engine.dart';
 import 'domain/models/app_settings.dart';
 import 'domain/models/booking.dart';
 import 'domain/models/expense.dart';
 import 'domain/models/expense_category.dart';
+import 'domain/models/online_booking.dart';
 import 'domain/models/report.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/sync/sync_controller.dart';
@@ -38,6 +41,31 @@ final expenseRepositoryProvider = Provider<ExpenseRepository>((ref) {
 
 final reportRepositoryProvider = Provider<ReportRepository>((ref) {
   return ReportRepository(ref.watch(databaseProvider));
+});
+
+final onlineBookingRepositoryProvider = Provider<OnlineBookingRepository>((
+  ref,
+) {
+  return OnlineBookingRepository(
+    ref.watch(databaseProvider),
+    ref.watch(syncApiProvider),
+  );
+});
+
+/// Local cache of online booking requests, kept fresh by sync pull/refresh.
+final onlineBookingsProvider = StreamProvider<List<OnlineBooking>>((ref) {
+  return ref.watch(onlineBookingRepositoryProvider).watchAll();
+});
+
+/// Requests waiting for the owner's payment review (notification source).
+final pendingOnlineBookingsProvider = Provider<List<OnlineBooking>>((ref) {
+  final all = ref.watch(onlineBookingsProvider).value ?? const <OnlineBooking>[];
+  return all.where((booking) => booking.isPendingReview).toList(growable: false);
+});
+
+/// Image picker used by the MMQR settings; overridable in tests.
+final qrImagePickerProvider = Provider<QrImagePicker>((ref) {
+  return GalleryQrImagePicker();
 });
 
 final credentialStoreProvider = Provider<CredentialStore>((ref) {

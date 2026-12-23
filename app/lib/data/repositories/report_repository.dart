@@ -7,9 +7,9 @@ import '../local/app_database.dart';
 
 /// Read-only report queries derived from bookings + expenses.
 ///
-/// Income includes `completed` booking prices plus retained deposits on
-/// `cancelled` bookings (deposit present and not refunded); the match count
-/// includes `completed` bookings only. Expenses always exclude soft-deleted
+/// Income includes `completed` booking prices plus retained online
+/// prepayments or deposits on `cancelled` bookings; the match count includes
+/// `completed` bookings only. Expenses always exclude soft-deleted
 /// rows (`deletedAt is null`). Date ranges use the stored Myanmar wall-clock
 /// date strings.
 class ReportRepository {
@@ -115,10 +115,14 @@ class ReportRepository {
       if (booking.status == BookingStatus.completed.value) {
         completedCount++;
         income += booking.price;
-      } else if (booking.status == BookingStatus.cancelled.value &&
-          (booking.deposit ?? 0) > 0 &&
-          booking.depositRefunded != true) {
-        income += booking.deposit!;
+      } else if (booking.status == BookingStatus.cancelled.value) {
+        if (booking.paymentStatus == 'paid' && booking.paidAmount > 0) {
+          // Online prepayments are non-refundable once cancelled.
+          income += booking.paidAmount;
+        } else if ((booking.deposit ?? 0) > 0 &&
+            booking.depositRefunded != true) {
+          income += booking.deposit!;
+        }
       }
     }
 

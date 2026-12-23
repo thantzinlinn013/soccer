@@ -1,6 +1,7 @@
 import 'package:soccer/core/security/token_store.dart';
 import 'package:soccer/data/remote/api_client.dart';
 import 'package:soccer/domain/models/billing.dart';
+import 'package:soccer/domain/models/online_booking.dart';
 import 'package:soccer/domain/models/owner_profile.dart';
 
 OwnerProfile testProfile({
@@ -70,6 +71,15 @@ class FakeSyncApi implements SyncApi {
   final List<Map<String, dynamic>> settings = [];
   final List<Map<String, dynamic>> submittedPayments = [];
   final List<String> deletedPayments = [];
+  Map<String, dynamic> remoteSettings = {};
+  final List<OnlineBooking> onlineBookings = [];
+  int fetchSettingsCalls = 0;
+  int fetchOnlineBookingsCalls = 0;
+  int approveOnlineBookingCalls = 0;
+  int rejectOnlineBookingCalls = 0;
+  ApiException? fetchSettingsError;
+  ApiException? onlineBookingsError;
+  ApiException? reviewError;
 
   PullResult pullResult = const PullResult(changes: [], hasMore: false);
   PushResult Function(List<Map<String, dynamic>> changes)? onPush;
@@ -222,6 +232,103 @@ class FakeSyncApi implements SyncApi {
   @override
   Future<void> applySettings(Map<String, dynamic> payload) async {
     settings.add(payload);
+  }
+
+  @override
+  Future<Map<String, dynamic>> fetchSettings() async {
+    fetchSettingsCalls += 1;
+    if (fetchSettingsError != null) throw fetchSettingsError!;
+    return Map<String, dynamic>.of(remoteSettings);
+  }
+
+  @override
+  Future<List<OnlineBooking>> fetchOnlineBookings({
+    String? status,
+    String? date,
+    int page = 1,
+    int limit = 100,
+  }) async {
+    fetchOnlineBookingsCalls += 1;
+    if (onlineBookingsError != null) throw onlineBookingsError!;
+    return onlineBookings
+        .where(
+          (booking) =>
+              (status == null || booking.status == status) &&
+              (date == null || booking.date == date),
+        )
+        .toList();
+  }
+
+  @override
+  Future<OnlineBooking> approveOnlineBooking(
+    String id, {
+    String? reviewNote,
+  }) async {
+    approveOnlineBookingCalls += 1;
+    if (reviewError != null) throw reviewError!;
+    final index = onlineBookings.indexWhere((booking) => booking.id == id);
+    if (index < 0) {
+      throw ApiException(404, 'ONLINE_BOOKING_NOT_FOUND', 'Not found');
+    }
+    final current = onlineBookings[index];
+    final updated = _copyOnline(
+      current,
+      status: 'confirmed',
+      reviewNote: reviewNote ?? current.reviewNote,
+    );
+    onlineBookings[index] = updated;
+    return updated;
+  }
+
+  @override
+  Future<OnlineBooking> rejectOnlineBooking(
+    String id, {
+    String? reviewNote,
+  }) async {
+    rejectOnlineBookingCalls += 1;
+    if (reviewError != null) throw reviewError!;
+    final index = onlineBookings.indexWhere((booking) => booking.id == id);
+    if (index < 0) {
+      throw ApiException(404, 'ONLINE_BOOKING_NOT_FOUND', 'Not found');
+    }
+    final current = onlineBookings[index];
+    final updated = _copyOnline(
+      current,
+      status: 'rejected',
+      reviewNote: reviewNote ?? current.reviewNote,
+    );
+    onlineBookings[index] = updated;
+    return updated;
+  }
+
+  OnlineBooking _copyOnline(
+    OnlineBooking booking, {
+    required String status,
+    String? reviewNote,
+  }) {
+    final now = DateTime.now().toUtc();
+    return OnlineBooking(
+      id: booking.id,
+      teamName: booking.teamName,
+      phone: booking.phone,
+      date: booking.date,
+      startTime: booking.startTime,
+      endTime: booking.endTime,
+      durationMinutes: booking.durationMinutes,
+      price: booking.price,
+      status: status,
+      holdExpiresAt: booking.holdExpiresAt,
+      payment: booking.payment,
+      reviewNote: reviewNote,
+      reviewedAt: now,
+      bookingId: status == 'confirmed' ? 'booking-${booking.id}' : booking.bookingId,
+      cancelledAt: booking.cancelledAt,
+      cancelledBy: booking.cancelledBy,
+      noRefund: booking.noRefund,
+      noRefundNotice: booking.noRefundNotice,
+      createdAt: booking.createdAt,
+      updatedAt: now,
+    );
   }
 
   @override

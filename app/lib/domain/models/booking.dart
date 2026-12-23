@@ -18,6 +18,11 @@ class Booking {
     this.completedAt,
     this.cancelledAt,
     this.note,
+    this.source = 'manual',
+    this.paymentStatus = 'unpaid',
+    this.paidAmount = 0,
+    this.cancelledBy,
+    this.onlineBookingId,
     required this.createdAt,
     required this.updatedAt,
     this.syncStatus = 'pending',
@@ -40,6 +45,22 @@ class Booking {
   final DateTime? completedAt;
   final DateTime? cancelledAt;
   final String? note;
+
+  /// `manual` (entered in the app) or `online` (approved online booking).
+  final String source;
+
+  /// `unpaid` (manual bookings) or `paid` (online prepayment).
+  final String paymentStatus;
+
+  /// Amount prepaid online (MMK). Zero for manual bookings.
+  final int paidAmount;
+
+  /// `owner` or `client` for cancelled online bookings.
+  final String? cancelledBy;
+
+  /// Linked online booking request (server-owned).
+  final String? onlineBookingId;
+
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -51,16 +72,24 @@ class Booking {
 
   bool get isCancelled => status == BookingStatus.cancelled;
 
+  bool get isOnline => source == 'online';
+
+  bool get isPaidOnline => paymentStatus == 'paid' && paidAmount > 0;
+
+  /// True when cancelling this booking forfeits an online prepayment.
+  bool get hasNoRefund => isCancelled && isPaidOnline;
+
   /// Income recognized from this booking:
   /// - `completed` contributes the full field fee;
-  /// - `cancelled` contributes a retained deposit (deposit present and not
-  ///   refunded);
+  /// - `cancelled` contributes a retained online prepayment first, otherwise
+  ///   a retained deposit (deposit present and not refunded);
   /// - `booked` contributes nothing yet.
   int get recognizedIncome {
     switch (status) {
       case BookingStatus.completed:
         return price;
       case BookingStatus.cancelled:
+        if (isPaidOnline) return paidAmount;
         return hasDeposit && depositRefunded != true ? deposit! : 0;
       case BookingStatus.booked:
         return 0;
@@ -81,6 +110,11 @@ class Booking {
     Object? completedAt = _unset,
     Object? cancelledAt = _unset,
     Object? note = _unset,
+    String? source,
+    String? paymentStatus,
+    int? paidAmount,
+    Object? cancelledBy = _unset,
+    Object? onlineBookingId = _unset,
     DateTime? createdAt,
     DateTime? updatedAt,
     String? syncStatus,
@@ -107,6 +141,15 @@ class Booking {
           ? this.cancelledAt
           : cancelledAt as DateTime?,
       note: identical(note, _unset) ? this.note : note as String?,
+      source: source ?? this.source,
+      paymentStatus: paymentStatus ?? this.paymentStatus,
+      paidAmount: paidAmount ?? this.paidAmount,
+      cancelledBy: identical(cancelledBy, _unset)
+          ? this.cancelledBy
+          : cancelledBy as String?,
+      onlineBookingId: identical(onlineBookingId, _unset)
+          ? this.onlineBookingId
+          : onlineBookingId as String?,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       syncStatus: syncStatus ?? this.syncStatus,

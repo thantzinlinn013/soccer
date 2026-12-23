@@ -930,4 +930,237 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountNameInvalid => 'Enter a name (1–100 characters)';
+
+  @override
+  String get onlineBookingSettings => 'Online booking settings';
+
+  @override
+  String get onlineBookingSettingsHint =>
+      'Let customers book and prepay from your public schedule link.';
+
+  @override
+  String get acceptOnlineBookings => 'Accept online bookings';
+
+  @override
+  String get acceptOnlineBookingsHint =>
+      'Customers see bookable slots, pay with your MMQR, then you approve or reject.';
+
+  @override
+  String get onlineBookingPrice => 'Online booking price (MMK)';
+
+  @override
+  String get onlineBookingPriceHint => 'Leave empty for the default 15,000 MMK';
+
+  @override
+  String get onlineBookingDefaultOption => 'Default (15,000 MMK)';
+
+  @override
+  String get onlineBookingPriceInvalid =>
+      'Enter a whole number between 1 and 100,000,000 MMK';
+
+  @override
+  String effectiveOnlineBookingPrice(String price) {
+    return 'Customers will pay $price';
+  }
+
+  @override
+  String get mmqrImage => 'MMQR / payment QR image';
+
+  @override
+  String get mmqrImageHint =>
+      'PNG, JPEG or WebP up to 450 KB. Only shown to the customer holding a slot.';
+
+  @override
+  String get pickQrImage => 'Choose QR image';
+
+  @override
+  String get changeQrImage => 'Change QR image';
+
+  @override
+  String get removeQrImage => 'Remove image';
+
+  @override
+  String get qrImageUnsupported => 'Choose a PNG, JPEG or WebP image.';
+
+  @override
+  String get qrImageTooLarge =>
+      'The image is too large after compression. Choose a smaller QR screenshot.';
+
+  @override
+  String get paymentInstructionsHint =>
+      'Short notes shown under the QR, e.g. transfer the exact amount.';
+
+  @override
+  String get paymentDetailsRequired =>
+      'Add an MMQR image or a payment phone number/account name before turning on online booking.';
+
+  @override
+  String get onlineBookingSaved => 'Online booking settings saved';
+
+  @override
+  String get onlineBookingOn => 'On';
+
+  @override
+  String get onlineBookingOff => 'Off';
+
+  @override
+  String onlineBookingSummary(String status, String price) {
+    return '$status · $price';
+  }
+
+  @override
+  String get onlineBookingRequests => 'Online booking requests';
+
+  @override
+  String get onlineBookingReview => 'Review payment';
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get onlineStatusAwaitingPayment => 'Awaiting payment';
+
+  @override
+  String get onlineStatusPendingReview => 'Pending review';
+
+  @override
+  String get onlineStatusConfirmed => 'Confirmed';
+
+  @override
+  String get onlineStatusRejected => 'Rejected';
+
+  @override
+  String get onlineStatusCancelled => 'Cancelled';
+
+  @override
+  String get onlineStatusExpired => 'Expired';
+
+  @override
+  String get onlineBookingsEmpty => 'No online booking requests';
+
+  @override
+  String onlineBookingNewPayment(String team) {
+    return '$team submitted an online payment';
+  }
+
+  @override
+  String get onlineBookingNewPaymentBody =>
+      'Open the request to approve or reject it.';
+
+  @override
+  String get view => 'View';
+
+  @override
+  String get paymentSlip => 'Payment slip';
+
+  @override
+  String get noPaymentSlip => 'No slip attached';
+
+  @override
+  String get paymentReference => 'Transaction reference';
+
+  @override
+  String get paymentSenderName => 'Sender name';
+
+  @override
+  String get paymentSenderPhone => 'Sender phone';
+
+  @override
+  String get paymentSubmittedAt => 'Submitted at';
+
+  @override
+  String get customerPhone => 'Customer phone';
+
+  @override
+  String get reviewNoteLabel => 'Review note (optional)';
+
+  @override
+  String get approvePayment => 'Approve payment';
+
+  @override
+  String get rejectRequest => 'Reject request';
+
+  @override
+  String get approveRequestQuestion => 'Approve this online booking?';
+
+  @override
+  String approveRequestHint(String team, String price) {
+    return '$team · $price\nThe booking will be confirmed and the slot stays blocked.';
+  }
+
+  @override
+  String get rejectRequestQuestion => 'Reject this request?';
+
+  @override
+  String get rejectRequestHint =>
+      'The slot will be released so the customer can book and pay again.';
+
+  @override
+  String get onlineBookingApproved => 'Booking confirmed';
+
+  @override
+  String get onlineBookingRejected => 'Request rejected';
+
+  @override
+  String get onlineBookingNotFound => 'This request was not found.';
+
+  @override
+  String get paymentNotSubmitted =>
+      'The customer has not submitted payment details yet.';
+
+  @override
+  String get onlineBookingNotPending =>
+      'This request is no longer waiting for review.';
+
+  @override
+  String get slotPast => 'This match time has already passed.';
+
+  @override
+  String get slotAlreadyTaken => 'This slot is already booked or held.';
+
+  @override
+  String get onlineBookingDisabled => 'Online booking is currently disabled.';
+
+  @override
+  String get noRefundNotice =>
+      'ငွေလွှဲပြီးနောက် cancel လုပ်ပါက ငွေပြန်အမ်းမည်မဟုတ်ပါ။ / No refund after payment once cancelled.';
+
+  @override
+  String get cancelPaidBookingHint =>
+      'This online booking was prepaid. Cancelling it will not refund the prepayment.';
+
+  @override
+  String onlineBookingSource(String amount) {
+    return 'Online booking · Paid $amount';
+  }
+
+  @override
+  String get onlineBookingPaidCancelled =>
+      'Cancelled · prepayment retained (no refund)';
+
+  @override
+  String get onlinePaidBadge => 'Online · Paid';
+
+  @override
+  String get onlineBookingCancelledNoRefundTitle =>
+      'Booking cancelled — no refund';
+
+  @override
+  String get qrAccountName => 'Payment account name';
+
+  @override
+  String get qrAccountNameHint => 'Name shown on the receiving account';
+
+  @override
+  String get qrAccountPhone => 'Payment phone number';
+
+  @override
+  String get qrAccountPhoneHint => 'Phone number linked to the payment account';
+
+  @override
+  String get qrInstructions => 'Payment instructions';
+
+  @override
+  String get qrInstructionsHint =>
+      'Short notes shown under the QR, e.g. transfer the exact amount.';
 }

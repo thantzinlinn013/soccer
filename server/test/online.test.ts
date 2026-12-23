@@ -579,4 +579,128 @@ describe('online booking and MMQR prepayment', () => {
     expect(payment.status).toBe(403);
     expect(payment.body.error.code).toBe('ONLINE_BOOKING_DISABLED');
   });
+
+  it('falls back to 15000 by default and accepts a custom online price', async () => {
+    await enableOnlineBooking({ onlineBookingPrice: null });
+    let schedule = await request(app).get(schedulePath());
+    expect(schedule.body.onlineBooking.price).toBe(15000);
+
+    const defaultHold = await createHold('16:00');
+    expect(defaultHold.status).toBe(201);
+    expect(defaultHold.body.onlineBooking.price).toBe(15000);
+
+    const custom = await auth(
+      owner.token,
+      request(app).patch('/api/v1/settings'),
+    ).send({ onlineBookingPrice: 25000 });
+    expect(custom.status).toBe(200);
+    expect(custom.body).toMatchObject({
+      onlineBookingPrice: 25000,
+      effectiveOnlineBookingPrice: 25000,
+    });
+
+    schedule = await request(app).get(schedulePath());
+    expect(schedule.body.onlineBooking.price).toBe(25000);
+
+    const customHold = await createHold('18:00');
+    expect(customHold.status).toBe(201);
+    expect(customHold.body.onlineBooking.price).toBe(25000);
+  });
+
+  it('propagates an owner cancellation from sync push with no-refund notice', async () => {
+    await enableOnlineBooking();
+    const hold = await createHold('16:00');
+    const onlineId = hold.body.onlineBooking.id as string;
+    await pay(onlineId);
+    const approved = await auth(
+      owner.token,
+      request(app).post(`/api/v1/online-bookings/${onlineId}/approve`),
+    ).send({});
+    expect(approved.status).toBe(200);
+    const booking = approved.body.booking as Record<string, unknown>;
+    const bookingId = booking._id as string;
+    const cancelledAt = new Date(Date.now() + 1000).toISOString();
+
+    const pushed = await auth(
+      owner.token,
+      request(app).post('/api/v1/sync/push'),
+    ).send({
+      deviceId: 'test-device',
+      changes: [
+        {
+          collection: 'bookings',
+          op: 'update',
+          id: bookingId,
+          updatedAt: cancelledAt,
+          data: {
+            teamName: booking.teamName,
+            phone: booking.phone,
+            date: booking.date,
+            startTime: booking.startTime,
+            durationMinutes: booking.durationMinutes,
+            price: booking.price,
+            deposit: null,
+            depositRefunded: null,
+            status: 'cancelled',
+            completedAt: null,
+            cancelledAt,
+            note: booking.note,
+            createdAt: booking.createdAt,
+          },
+        },
+      ],
+    });
+    expect(pushed.status).toBe(200);
+    expect(pushed.body.results[0]).toMatchObject({ ok: true });
+
+    const status = await request(app).get(`/api/v1/public/online-bookings/${onlineId}`);
+    expect(status.body.onlineBooking).toMatchObject({
+      status: 'cancelled',
+      cancelledBy: 'owner',
+      noRefund: true,
+      noRefundNotice: expect.stringContaining('No refund'),
+    });
+
+    const schedule = await request(app).get(schedulePath());
+    const slot = schedule.body.slots.find(
+      (item: { startTime: string }) => item.startTime === '16:00',
+    );
+    expect(slot).toMatchObject({ available: true, pending: false });
+
+    const daily = await auth(
+      owner.token,
+      request(app).get(`/api/v1/reports/daily?date=${date}`),
+    );
+    expect(daily.status).toBe(200);
+    expect(daily.body.income).toBe(15000);
+  });
+
+  it('pulls online booking requests through sync with payment details', async () => {
+    await enableOnlineBooking();
+    const hold = await createHold('16:00');
+    const onlineId = hold.body.onlineBooking.id as string;
+    await pay(onlineId, { senderName: 'Payer One', transactionRef: 'TXN-SYNC' });
+
+    const pull = await auth(
+      owner.token,
+      request(app).get('/api/v1/sync/pull?deviceId=test-device'),
+    ).send({});
+    expect(pull.status).toBe(200);
+    const change = pull.body.changes.find(
+      (entry: { collection: string; id: string }) =>
+        entry.collection === 'onlineBookings' && entry.id === onlineId,
+    );
+    expect(change).toBeDefined();
+    expect(change.data).toMatchObject({
+      id: onlineId,
+      status: 'pending_review',
+      phone: '09987654321',
+      price: 15000,
+      payment: {
+        senderName: 'Payer One',
+        senderPhone: '09987654321',
+        transactionRef: 'TXN-SYNC',
+      },
+    });
+  });
 });

@@ -441,7 +441,7 @@
 | Conflict safety | Active holds block schedule slots, manual bookings and sync push (`SLOT_TAKEN`); unique partial index on active holds; expired unpaid holds auto-release |
 | Paid cancellation | Client/owner cancel → `cancelledBy`, `noRefund: true`, bilingual `noRefundNotice`; linked `Booking` retained as cancelled; pending_review paid cancel အတွက်လည်း cancelled `Booking` record ဖန်တီးပြီး retained `paidAmount` ကို report မှာ တွက်; slot freed; payment လုပ်ချိန်တွင် owner expired/suspended ဆိုရင် `403 ONLINE_BOOKING_DISABLED` |
 | Booking fields | `source: manual/online`, `paymentStatus: unpaid/paid`, `paidAmount`, `cancelledBy`, `onlineBookingId`; sync pull includes them |
-| Tests | `server/test/online.test.ts` — 11 tests; total server 78 tests / 10 suites |
+| Tests | `server/test/online.test.ts` — 14 tests (custom price + sync pull + paid cancel); total server 81 tests / 10 suites |
 
 ### Phase 2 — Client public web booking/payment UI (ပြီး)
 
@@ -453,3 +453,16 @@
 | i18n/theme/UX | မြန်မာ/English toggle အပြည့်အစုံ (status, error, confirm copy), blue/white modern card/bottom-sheet modal, light + dark mode; `[hidden]` safe modal/backdrop; current-time slot highlight ဆက်ထိန်း |
 | Payment lock & QR privacy (requirement အသစ်) | Public schedule API တွင် QR/အကောင့်ဖုန်း/ညွှန်ကြားချက် **လုံးဝ မပါ**; hold ဖန်တီးသူ (`POST /online-bookings` response) နှင့် ကိုယ်ပိုင် `awaiting_payment` request status (`GET /online-bookings/:id`) တွင်သာ payment details ပြန်; အခြား client များက ကိုင်ထားသော slot ကို `pending: true` + `ဘွတ်ကင်မရသေးပါ / Booking pending` badge ဖြင့်သာ ပြ၊ click မရ; payment တင်ထားပြီး `pending_review` ဖြစ်နေချိန် slot ဆက်ပိတ်၊ owner **accept/reject** လုပ်ပြီးမှ reject ဖြစ်ရင် slot ပြန်လွတ်ပြီး အခြား/မူလ client က payment + booking ပြန်လုပ်နိုင်သည်; approve ဖြစ်ရင် confirmed booking အဖြစ် ဆက်ပိတ် |
 | Browser smoke | Local memory DB ဖြင့် browser တွင် slot select → form → hold → payment submit → owner approve → ticket → cancel no-refund notice အထိ စမ်းပြီး; အခြား tab တွင် QR မပေါ်/`ဘွတ်ကင်မရသေးပါ` badge နှင့် reload ရင် ကိုယ်ပိုင် hold payment details ပြန်ရကြောင်း စမ်းပြီး; console error မရှိ |
+
+### Phase 3 — Owner app online booking + MMQR settings (ပြီး)
+
+| အပိုင်း | အကောင်အထည်ဖော်မှု |
+| ------- | ------------------- |
+| Online booking settings | Settings screen တွင် on/off switch, **စိတ်ကြိုက် online booking ဈေးနှုန်း** (blank = default `15,000`; 1–100,000,000 MMK; effective price live preview), MMQR/payment QR ပုံ picker (`image_picker` + `image` compression → data URL ≤600k chars; preview/remove), payment account name/phone/instructions; save → local settings + sync outbox (`PATCH /settings`); read-only expired/suspended တွင် disable; offline ဆို queued ပြီး retry |
+| Booking model/sync | Drift schema v7/v8: bookings တွင် `source`, `paymentStatus`, `paidAmount`, `cancelledBy`, `onlineBookingId`; online_bookings cache table; `GET /sync/pull` တွင် `onlineBookings` collection ပါလာ; settings `GET /settings` pull (pending settings မရှိမှ) + queued owner phone/settings merge push |
+| Online booking requests | `/online-bookings` screen: cached list (offline ကြည့်နိုင်; pull-to-refresh/APP refresh), status filter chips (all/pending review/awaiting payment/confirmed/rejected/cancelled/expired), detail bottom sheet တွင် customer phone, sender name/phone/transaction ref/အချိန်, slip preview, review note; **Approve / Reject** (optional review note) → server update → cache update → background sync; error codes (SLOT_TAKEN, SLOT_PAST, PAYMENT_NOT_SUBMITTED, ...) localized |
+| Paid cancellation no-refund | Owner app မှ prepaid online booking cancel လုပ်ရင် confirm dialog တွင် no-refund notice ပြ + cancel ပြီးနောက် `Booking` detail/tile တွင် "prepayment retained (no refund)" ပြ; sync push က linked `OnlineBooking` ကို `cancelled/cancelledBy: owner` သို့ အပ်ဒိတ်လုပ် (client web တွင်လည်း no-refund notice မြင်ရ) |
+| In-app notifications | Home app bar bell + pending-review count badge; pending review ရှိရင် home notification card (`{team} submitted an online payment` + View); 30s refresh + app resume/pull-to-refresh + sync pull; review screen approve/reject ပြီးရင် badge/card update |
+| Retained income | Cancelled paid online bookings ကို `paidAmount` အတိုင်း daily/monthly/yearly report income မှာ တွက် (manual deposit logic နှင့် မရောနှော) |
+| Platform | `image_picker` + `image` dependency; iOS `NSPhotoLibraryUsageDescription`; Android debug APK build verified |
+| Tests | Flutter **175 tests** pass; `flutter analyze` clean; server **81 tests / 10 suites** pass |

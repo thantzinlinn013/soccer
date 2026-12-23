@@ -383,5 +383,115 @@
   "editAccount": "အကောင့် အချက်အလက် ပြင်မည်",
   "editAccountTitle": "အကောင့်အမည်နှင့် ဖုန်းနံပါတ် ပြင်မည်",
   "accountSaved": "အကောင့် အချက်အလက် ပြင်ပြီးပါပြီ",
-  "accountNameInvalid": "အမည်ကို ၁–၁၀၀ စာလုံးအတွင်း ထည့်ပါ"
+  "accountNameInvalid": "အမည်ကို ၁–၁၀၀ စာလုံးအတွင်း ထည့်ပါ",
+  "onlineBookingSettings": "အွန်လိုင်း ဘွတ်ကင် ဆက်တင်",
+  "onlineBookingSettingsHint": "သင့် public schedule link ကနေ customer များ ဘွတ်ကင်တင်ပြီး ငွေကြိုလွှဲနိုင်သည်။",
+  "acceptOnlineBookings": "အွန်လိုင်း ဘွတ်ကင် လက်ခံမည်",
+  "acceptOnlineBookingsHint": "Customer များက အားနေသော slot ရွေးပြီး MMQR ဖြင့် ငွေလွှဲကာ လူကြီးမင်းက အတည်ပြု/ပယ်ချနိုင်သည်။",
+  "onlineBookingPrice": "အွန်လိုင်း ဘွတ်ကင်ခ (ကျပ်)",
+  "onlineBookingPriceHint": "မထည့်ပါက မူလ 15,000 ကျပ်ကို သုံးမည်",
+  "onlineBookingDefaultOption": "မူလ (15,000 ကျပ်)",
+  "onlineBookingPriceInvalid": "၁ မှ ၁၀၀,၀၀၀,၀၀၀ ကျပ်အတွင်း ကိန်းပြည့်ထည့်ပါ",
+  "effectiveOnlineBookingPrice": "Customer များ ပေးရမည့်ငွေ {price}",
+  "@effectiveOnlineBookingPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "mmqrImage": "MMQR / ငွေပေးချေမှု QR ပုံ",
+  "mmqrImageHint": "PNG, JPEG သို့မဟုတ် WebP (450 KB အောက်)။ Slot ကိုင်ထားသူ customer ကိုသာ ပြသည်။",
+  "pickQrImage": "QR ပုံ ရွေးမည်",
+  "changeQrImage": "QR ပုံ ပြောင်းမည်",
+  "removeQrImage": "ပုံ ဖယ်ရှားမည်",
+  "qrImageUnsupported": "PNG, JPEG သို့မဟုတ် WebP ပုံကို ရွေးပါ",
+  "qrImageTooLarge": "ပုံကို ချုံ့ပြီးလည်း ကြီးနေသည်။ ပိုသေးသော QR screenshot ရွေးပါ",
+  "paymentInstructionsHint": "QR အောက်တွင် ပြမည့် အတိုချုပ် ညွှန်ကြားချက်",
+  "paymentDetailsRequired": "အွန်လိုင်း ဘွတ်ကင် ဖွင့်မီ MMQR ပုံ သို့မဟုတ် ငွေလွှဲဖုန်း/အကောင့်အမည် ထည့်ပါ",
+  "onlineBookingSaved": "အွန်လိုင်း ဘွတ်ကင် ဆက်တင် သိမ်းပြီးပါပြီ",
+  "onlineBookingOn": "ဖွင့်ထား",
+  "onlineBookingOff": "ပိတ်ထား",
+  "onlineBookingSummary": "{status} · {price}",
+  "@onlineBookingSummary": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "onlineBookingRequests": "အွန်လိုင်း ဘွတ်ကင် တောင်းဆိုမှုများ",
+  "onlineBookingReview": "ငွေပေးချေမှု စစ်ဆေးရန်",
+  "filterAll": "အားလုံး",
+  "onlineStatusAwaitingPayment": "ငွေလွှဲရန် စောင့်နေသည်",
+  "onlineStatusPendingReview": "စစ်ဆေးရန် စောင့်နေသည်",
+  "onlineStatusConfirmed": "အတည်ပြုပြီး",
+  "onlineStatusRejected": "ပယ်ချပြီး",
+  "onlineStatusCancelled": "ပယ်ဖျက်ပြီး",
+  "onlineStatusExpired": "သက်တမ်းကုန်ပြီး",
+  "onlineBookingsEmpty": "အွန်လိုင်း ဘွတ်ကင် တောင်းဆိုမှု မရှိသေးပါ",
+  "onlineBookingNewPayment": "{team} က အွန်လိုင်း ငွေပေးချေမှု တင်ထားသည်",
+  "@onlineBookingNewPayment": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "onlineBookingNewPaymentBody": "အတည်ပြု/ပယ်ချရန် တောင်းဆိုမှုကို ဖွင့်ပါ",
+  "view": "ကြည့်မည်",
+  "paymentSlip": "ငွေလွှဲ ပြေစာ",
+  "noPaymentSlip": "ပြေစာ မပါ",
+  "paymentReference": "ငွေလွှဲ အမှတ်အသား",
+  "paymentSenderName": "ငွေလွှဲသူ အမည်",
+  "paymentSenderPhone": "ငွေလွှဲသူ ဖုန်း",
+  "paymentSubmittedAt": "တင်သည့်အချိန်",
+  "customerPhone": "Customer ဖုန်း",
+  "reviewNoteLabel": "စစ်ဆေးမှု မှတ်ချက် (မလိုအပ်)",
+  "approvePayment": "ငွေပေးချေမှု အတည်ပြုမည်",
+  "rejectRequest": "တောင်းဆိုမှု ပယ်ချမည်",
+  "approveRequestQuestion": "ဤအွန်လိုင်း ဘွတ်ကင်ကို အတည်ပြုမလား?",
+  "approveRequestHint": "{team} · {price}\nဘွတ်ကင် အတည်ပြုပြီး slot ကို ဆက်ကိုင်ထားမည်။",
+  "@approveRequestHint": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "rejectRequestQuestion": "ဤတောင်းဆိုမှုကို ပယ်ချမလား?",
+  "rejectRequestHint": "Slot ပြန်လွတ်သွားပြီး customer က ဘွတ်ကင်/ငွေလွှဲ ပြန်လုပ်နိုင်မည်။",
+  "onlineBookingApproved": "ဘွတ်ကင် အတည်ပြုပြီးပါပြီ",
+  "onlineBookingRejected": "တောင်းဆိုမှု ပယ်ချပြီးပါပြီ",
+  "onlineBookingNotFound": "ဤတောင်းဆိုမှုကို မတွေ့ပါ",
+  "paymentNotSubmitted": "Customer က ငွေလွှဲအချက်အလက် မတင်ရသေးပါ",
+  "onlineBookingNotPending": "ဤတောင်းဆိုမှုသည် စစ်ဆေးရန် မစောင့်တော့ပါ",
+  "slotPast": "ဤပွဲအချိန် ကျော်သွားပြီ",
+  "slotAlreadyTaken": "ဤအချိန်ကို အခြားသူ ဘွတ်ကင်တင်ထားပြီး သို့မဟုတ် ကိုင်ထားသည်",
+  "onlineBookingDisabled": "အွန်လိုင်း ဘွတ်ကင် ပိတ်ထားသည်",
+  "noRefundNotice": "ငွေလွှဲပြီးနောက် cancel လုပ်ပါက ငွေပြန်အမ်းမည်မဟုတ်ပါ။ / No refund after payment once cancelled.",
+  "cancelPaidBookingHint": "ဤအွန်လိုင်း ဘွတ်ကင်ကို ငွေကြိုလွှဲပြီးဖြစ်သည်။ Cancel လုပ်ပါက ငွေပြန်အမ်းမည်မဟုတ်ပါ။",
+  "onlineBookingSource": "အွန်လိုင်း ဘွတ်ကင် · ပေးပြီး {amount}",
+  "@onlineBookingSource": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "onlineBookingPaidCancelled": "ပယ်ဖျက်ပြီး · ငွေကြိုလွှဲ ပြန်မအမ်း",
+  "onlinePaidBadge": "အွန်လိုင်း · ပေးပြီး",
+  "onlineBookingCancelledNoRefundTitle": "ဘွတ်ကင် ပယ်ဖျက်ပြီး — ငွေပြန်အမ်းမည်မဟုတ်ပါ",
+  "qrAccountName": "ငွေလွှဲ အကောင့်အမည်",
+  "qrAccountNameHint": "ငွေလက်ခံအကောင့် အမည်",
+  "qrAccountPhone": "ငွေလွှဲ ဖုန်းနံပါတ်",
+  "qrAccountPhoneHint": "ငွေပေးချေမှု အကောင့်နှင့် ချိတ်ထားသော ဖုန်းနံပါတ်",
+  "qrInstructions": "ငွေလွှဲ ညွှန်ကြားချက်",
+  "qrInstructionsHint": "QR အောက်တွင် ပြမည့် အတိုချုပ် ညွှန်ကြားချက်"
 }

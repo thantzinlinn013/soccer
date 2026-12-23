@@ -31,11 +31,14 @@ class BookingTile extends StatelessWidget {
       BookingStatus.cancelled => scheme.error,
     };
 
-    final money = [
-      formatMmk(booking.price),
-      if (booking.hasDeposit)
-        '${context.l10n.depositShort} ${formatMmk(booking.deposit!)}',
-    ].join(' · ');
+    final money = booking.hasNoRefund
+        ? context.l10n.onlineBookingPaidCancelled
+        : [
+            formatMmk(booking.price),
+            if (booking.hasDeposit)
+              '${context.l10n.depositShort} ${formatMmk(booking.deposit!)}',
+            if (booking.isPaidOnline) context.l10n.onlinePaidBadge,
+          ].join(' · ');
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),

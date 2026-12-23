@@ -21,7 +21,12 @@ import { autoCompleteExpiredBookings, findConflictingBooking } from '../services
 import {
   expireStaleOnlineHolds,
   findConflictingOnlineHold,
+  ownerOnlineBooking,
 } from '../services/onlineBookings';
+import {
+  OnlineBookingModel,
+  type OnlineBooking,
+} from '../models/onlineBooking';
 import { addMinutes, isValidDate, isValidTime } from '../utils/time';
 import { parse } from '../utils/validation';
 
@@ -313,6 +318,7 @@ async function applyBookingChange(
     }
   }
 
+  const cancelledNow = status === 'cancelled' && existing?.status !== 'cancelled';
   const fields = {
     teamName: data.teamName,
     phone: nullIfBlank(data.phone),
@@ -333,6 +339,7 @@ async function applyBookingChange(
   try {
     if (existing) {
       existing.set(fields);
+      if (cancelledNow) existing.cancelledBy = 'owner';
       await existing.save({ timestamps: false });
     } else {
       const created = new BookingModel({
@@ -342,7 +349,7 @@ async function applyBookingChange(
         source: 'manual',
         paymentStatus: 'unpaid',
         paidAmount: 0,
-        cancelledBy: null,
+        cancelledBy: status === 'cancelled' ? 'owner' : null,
         onlineBookingId: null,
         createdAt: data.createdAt ? new Date(data.createdAt) : incomingUpdatedAt,
       });
@@ -359,6 +366,29 @@ async function applyBookingChange(
       };
     }
     throw error;
+  }
+
+  // Keep the customer-facing online request/ticket in sync with owner edits
+  // and cancellations made from the app (which arrive through sync push).
+  if (existing?.onlineBookingId) {
+    const onlineUpdate: Record<string, unknown> = {
+      teamName: data.teamName,
+      phone: nullIfBlank(data.phone),
+      date: data.date,
+      startTime: data.startTime,
+      durationMinutes: data.durationMinutes,
+      endTime,
+      price: data.price,
+    };
+    if (cancelledNow) {
+      onlineUpdate.status = 'cancelled';
+      onlineUpdate.cancelledAt = fields.cancelledAt ?? new Date();
+      onlineUpdate.cancelledBy = 'owner';
+    }
+    await OnlineBookingModel.updateOne(
+      { _id: existing.onlineBookingId, ownerId },
+      { $set: onlineUpdate },
+    );
   }
 
   return { collection: 'bookings', id: change.id, ok: true, status: 'applied' };
@@ -537,7 +567,7 @@ syncRouter.get('/pull', async (request, response) => {
   await autoCompleteExpiredBookings(new Date(), ownerId);
 
   const since = query.since ? new Date(query.since) : new Date(0);
-  const [bookings, expenses, categories] = await Promise.all([
+  const [bookings, expenses, categories, onlineBookings] = await Promise.all([
     BookingModel.find({ ownerId, updatedAt: { $gt: since } })
       .sort({ updatedAt: 1 })
       .limit(query.limit)
@@ -550,6 +580,10 @@ syncRouter.get('/pull', async (request, response) => {
       .sort({ updatedAt: 1 })
       .limit(query.limit)
       .lean<ExpenseCategory[]>(),
+    OnlineBookingModel.find({ ownerId, updatedAt: { $gt: since } })
+      .sort({ updatedAt: 1 })
+      .limit(query.limit)
+      .lean<OnlineBooking[]>(),
   ]);
 
   const changes = [
@@ -581,6 +615,15 @@ syncRouter.get('/pull', async (request, response) => {
       id: category._id,
       data: expenseCategoryToData(category),
       updatedAt: category.updatedAt.toISOString(),
+    })),
+    ...onlineBookings.map((online) => ({
+      collection: 'onlineBookings' as const,
+      op: online.createdAt > since
+        ? ('create' as const)
+        : ('update' as const),
+      id: online._id,
+      data: ownerOnlineBooking(online),
+      updatedAt: online.updatedAt.toISOString(),
     })),
   ].sort((left, right) => left.updatedAt.localeCompare(right.updatedAt));
 

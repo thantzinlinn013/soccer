@@ -480,4 +480,103 @@ void main() {
     expect(payment.durationMonths, 3);
     expect(payment.senderName, 'Daw Hla');
   });
+
+  test('reads settings, lists online bookings and approves or rejects them', () async {
+    final requests = <String>[];
+    Map<String, dynamic> onlineJson({String status = 'pending_review'}) => {
+      'id': 'online-1',
+      'teamName': 'Client FC',
+      'phone': '09987654321',
+      'date': '2026-12-25',
+      'startTime': '16:00',
+      'endTime': '17:00',
+      'durationMinutes': 60,
+      'price': 25000,
+      'status': status,
+      'holdExpiresAt': '2026-12-23T10:00:00.000Z',
+      'payment': {
+        'senderName': 'Client Payer',
+        'senderPhone': '09987654321',
+        'transactionRef': 'TXN-1',
+        'slipImage': null,
+        'submittedAt': '2026-12-23T09:00:00.000Z',
+      },
+      'reviewNote': null,
+      'reviewedAt': null,
+      'bookingId': null,
+      'cancelledAt': null,
+      'cancelledBy': null,
+      'noRefund': false,
+      'noRefundNotice': null,
+      'createdAt': '2026-12-23T08:00:00.000Z',
+      'updatedAt': '2026-12-23T09:00:00.000Z',
+    };
+    final client = MockClient((request) async {
+      expect(request.headers['Authorization'], 'Bearer token-1');
+      requests.add('${request.method} ${request.url.path}${request.url.hasQuery ? '?${request.url.query}' : ''}');
+      if (request.url.path.endsWith('/settings')) {
+        return http.Response(
+          jsonEncode({
+            'onlineBookingEnabled': true,
+            'onlineBookingPrice': 25000,
+            'effectiveOnlineBookingPrice': 25000,
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      if (request.url.path.endsWith('/online-bookings')) {
+        return http.Response(
+          jsonEncode({'items': [onlineJson()], 'total': 1, 'page': 1, 'limit': 200}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      final body = request.body.isEmpty
+          ? const <String, dynamic>{}
+          : jsonDecode(request.body) as Map<String, dynamic>;
+      if (request.url.path.endsWith('/approve')) {
+        expect(body['reviewNote'], 'Paid');
+        return http.Response(
+          jsonEncode({'onlineBooking': onlineJson(status: 'confirmed')}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      if (request.url.path.endsWith('/reject')) {
+        expect(body['reviewNote'], 'No slip');
+        return http.Response(
+          jsonEncode({'onlineBooking': onlineJson(status: 'rejected')}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      return http.Response('{}', 404);
+    });
+    final api = ApiClient(
+      InMemoryTokenStore(token),
+      client: client,
+      baseUrl: 'http://test/api/v1',
+    );
+
+    final settings = await api.fetchSettings();
+    expect(settings['onlineBookingPrice'], 25000);
+
+    final list = await api.fetchOnlineBookings(status: 'pending_review', limit: 200);
+    expect(list, hasLength(1));
+    expect(list.single.payment!.transactionRef, 'TXN-1');
+    expect(list.single.price, 25000);
+
+    final approved = await api.approveOnlineBooking('online-1', reviewNote: 'Paid');
+    expect(approved.status, 'confirmed');
+    final rejected = await api.rejectOnlineBooking('online-1', reviewNote: 'No slip');
+    expect(rejected.status, 'rejected');
+
+    expect(requests, [
+      'GET /api/v1/settings',
+      'GET /api/v1/online-bookings?status=pending_review&page=1&limit=200',
+      'POST /api/v1/online-bookings/online-1/approve',
+      'POST /api/v1/online-bookings/online-1/reject',
+    ]);
+  });
 }

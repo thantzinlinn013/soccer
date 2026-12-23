@@ -908,4 +908,238 @@ class AppLocalizationsMy extends AppLocalizations {
 
   @override
   String get accountNameInvalid => 'အမည်ကို ၁–၁၀၀ စာလုံးအတွင်း ထည့်ပါ';
+
+  @override
+  String get onlineBookingSettings => 'အွန်လိုင်း ဘွတ်ကင် ဆက်တင်';
+
+  @override
+  String get onlineBookingSettingsHint =>
+      'သင့် public schedule link ကနေ customer များ ဘွတ်ကင်တင်ပြီး ငွေကြိုလွှဲနိုင်သည်။';
+
+  @override
+  String get acceptOnlineBookings => 'အွန်လိုင်း ဘွတ်ကင် လက်ခံမည်';
+
+  @override
+  String get acceptOnlineBookingsHint =>
+      'Customer များက အားနေသော slot ရွေးပြီး MMQR ဖြင့် ငွေလွှဲကာ လူကြီးမင်းက အတည်ပြု/ပယ်ချနိုင်သည်။';
+
+  @override
+  String get onlineBookingPrice => 'အွန်လိုင်း ဘွတ်ကင်ခ (ကျပ်)';
+
+  @override
+  String get onlineBookingPriceHint => 'မထည့်ပါက မူလ 15,000 ကျပ်ကို သုံးမည်';
+
+  @override
+  String get onlineBookingDefaultOption => 'မူလ (15,000 ကျပ်)';
+
+  @override
+  String get onlineBookingPriceInvalid =>
+      '၁ မှ ၁၀၀,၀၀၀,၀၀၀ ကျပ်အတွင်း ကိန်းပြည့်ထည့်ပါ';
+
+  @override
+  String effectiveOnlineBookingPrice(String price) {
+    return 'Customer များ ပေးရမည့်ငွေ $price';
+  }
+
+  @override
+  String get mmqrImage => 'MMQR / ငွေပေးချေမှု QR ပုံ';
+
+  @override
+  String get mmqrImageHint =>
+      'PNG, JPEG သို့မဟုတ် WebP (450 KB အောက်)။ Slot ကိုင်ထားသူ customer ကိုသာ ပြသည်။';
+
+  @override
+  String get pickQrImage => 'QR ပုံ ရွေးမည်';
+
+  @override
+  String get changeQrImage => 'QR ပုံ ပြောင်းမည်';
+
+  @override
+  String get removeQrImage => 'ပုံ ဖယ်ရှားမည်';
+
+  @override
+  String get qrImageUnsupported => 'PNG, JPEG သို့မဟုတ် WebP ပုံကို ရွေးပါ';
+
+  @override
+  String get qrImageTooLarge =>
+      'ပုံကို ချုံ့ပြီးလည်း ကြီးနေသည်။ ပိုသေးသော QR screenshot ရွေးပါ';
+
+  @override
+  String get paymentInstructionsHint =>
+      'QR အောက်တွင် ပြမည့် အတိုချုပ် ညွှန်ကြားချက်';
+
+  @override
+  String get paymentDetailsRequired =>
+      'အွန်လိုင်း ဘွတ်ကင် ဖွင့်မီ MMQR ပုံ သို့မဟုတ် ငွေလွှဲဖုန်း/အကောင့်အမည် ထည့်ပါ';
+
+  @override
+  String get onlineBookingSaved => 'အွန်လိုင်း ဘွတ်ကင် ဆက်တင် သိမ်းပြီးပါပြီ';
+
+  @override
+  String get onlineBookingOn => 'ဖွင့်ထား';
+
+  @override
+  String get onlineBookingOff => 'ပိတ်ထား';
+
+  @override
+  String onlineBookingSummary(String status, String price) {
+    return '$status · $price';
+  }
+
+  @override
+  String get onlineBookingRequests => 'အွန်လိုင်း ဘွတ်ကင် တောင်းဆိုမှုများ';
+
+  @override
+  String get onlineBookingReview => 'ငွေပေးချေမှု စစ်ဆေးရန်';
+
+  @override
+  String get filterAll => 'အားလုံး';
+
+  @override
+  String get onlineStatusAwaitingPayment => 'ငွေလွှဲရန် စောင့်နေသည်';
+
+  @override
+  String get onlineStatusPendingReview => 'စစ်ဆေးရန် စောင့်နေသည်';
+
+  @override
+  String get onlineStatusConfirmed => 'အတည်ပြုပြီး';
+
+  @override
+  String get onlineStatusRejected => 'ပယ်ချပြီး';
+
+  @override
+  String get onlineStatusCancelled => 'ပယ်ဖျက်ပြီး';
+
+  @override
+  String get onlineStatusExpired => 'သက်တမ်းကုန်ပြီး';
+
+  @override
+  String get onlineBookingsEmpty => 'အွန်လိုင်း ဘွတ်ကင် တောင်းဆိုမှု မရှိသေးပါ';
+
+  @override
+  String onlineBookingNewPayment(String team) {
+    return '$team က အွန်လိုင်း ငွေပေးချေမှု တင်ထားသည်';
+  }
+
+  @override
+  String get onlineBookingNewPaymentBody =>
+      'အတည်ပြု/ပယ်ချရန် တောင်းဆိုမှုကို ဖွင့်ပါ';
+
+  @override
+  String get view => 'ကြည့်မည်';
+
+  @override
+  String get paymentSlip => 'ငွေလွှဲ ပြေစာ';
+
+  @override
+  String get noPaymentSlip => 'ပြေစာ မပါ';
+
+  @override
+  String get paymentReference => 'ငွေလွှဲ အမှတ်အသား';
+
+  @override
+  String get paymentSenderName => 'ငွေလွှဲသူ အမည်';
+
+  @override
+  String get paymentSenderPhone => 'ငွေလွှဲသူ ဖုန်း';
+
+  @override
+  String get paymentSubmittedAt => 'တင်သည့်အချိန်';
+
+  @override
+  String get customerPhone => 'Customer ဖုန်း';
+
+  @override
+  String get reviewNoteLabel => 'စစ်ဆေးမှု မှတ်ချက် (မလိုအပ်)';
+
+  @override
+  String get approvePayment => 'ငွေပေးချေမှု အတည်ပြုမည်';
+
+  @override
+  String get rejectRequest => 'တောင်းဆိုမှု ပယ်ချမည်';
+
+  @override
+  String get approveRequestQuestion => 'ဤအွန်လိုင်း ဘွတ်ကင်ကို အတည်ပြုမလား?';
+
+  @override
+  String approveRequestHint(String team, String price) {
+    return '$team · $price\nဘွတ်ကင် အတည်ပြုပြီး slot ကို ဆက်ကိုင်ထားမည်။';
+  }
+
+  @override
+  String get rejectRequestQuestion => 'ဤတောင်းဆိုမှုကို ပယ်ချမလား?';
+
+  @override
+  String get rejectRequestHint =>
+      'Slot ပြန်လွတ်သွားပြီး customer က ဘွတ်ကင်/ငွေလွှဲ ပြန်လုပ်နိုင်မည်။';
+
+  @override
+  String get onlineBookingApproved => 'ဘွတ်ကင် အတည်ပြုပြီးပါပြီ';
+
+  @override
+  String get onlineBookingRejected => 'တောင်းဆိုမှု ပယ်ချပြီးပါပြီ';
+
+  @override
+  String get onlineBookingNotFound => 'ဤတောင်းဆိုမှုကို မတွေ့ပါ';
+
+  @override
+  String get paymentNotSubmitted => 'Customer က ငွေလွှဲအချက်အလက် မတင်ရသေးပါ';
+
+  @override
+  String get onlineBookingNotPending =>
+      'ဤတောင်းဆိုမှုသည် စစ်ဆေးရန် မစောင့်တော့ပါ';
+
+  @override
+  String get slotPast => 'ဤပွဲအချိန် ကျော်သွားပြီ';
+
+  @override
+  String get slotAlreadyTaken =>
+      'ဤအချိန်ကို အခြားသူ ဘွတ်ကင်တင်ထားပြီး သို့မဟုတ် ကိုင်ထားသည်';
+
+  @override
+  String get onlineBookingDisabled => 'အွန်လိုင်း ဘွတ်ကင် ပိတ်ထားသည်';
+
+  @override
+  String get noRefundNotice =>
+      'ငွေလွှဲပြီးနောက် cancel လုပ်ပါက ငွေပြန်အမ်းမည်မဟုတ်ပါ။ / No refund after payment once cancelled.';
+
+  @override
+  String get cancelPaidBookingHint =>
+      'ဤအွန်လိုင်း ဘွတ်ကင်ကို ငွေကြိုလွှဲပြီးဖြစ်သည်။ Cancel လုပ်ပါက ငွေပြန်အမ်းမည်မဟုတ်ပါ။';
+
+  @override
+  String onlineBookingSource(String amount) {
+    return 'အွန်လိုင်း ဘွတ်ကင် · ပေးပြီး $amount';
+  }
+
+  @override
+  String get onlineBookingPaidCancelled =>
+      'ပယ်ဖျက်ပြီး · ငွေကြိုလွှဲ ပြန်မအမ်း';
+
+  @override
+  String get onlinePaidBadge => 'အွန်လိုင်း · ပေးပြီး';
+
+  @override
+  String get onlineBookingCancelledNoRefundTitle =>
+      'ဘွတ်ကင် ပယ်ဖျက်ပြီး — ငွေပြန်အမ်းမည်မဟုတ်ပါ';
+
+  @override
+  String get qrAccountName => 'ငွေလွှဲ အကောင့်အမည်';
+
+  @override
+  String get qrAccountNameHint => 'ငွေလက်ခံအကောင့် အမည်';
+
+  @override
+  String get qrAccountPhone => 'ငွေလွှဲ ဖုန်းနံပါတ်';
+
+  @override
+  String get qrAccountPhoneHint =>
+      'ငွေပေးချေမှု အကောင့်နှင့် ချိတ်ထားသော ဖုန်းနံပါတ်';
+
+  @override
+  String get qrInstructions => 'ငွေလွှဲ ညွှန်ကြားချက်';
+
+  @override
+  String get qrInstructionsHint =>
+      'QR အောက်တွင် ပြမည့် အတိုချုပ် ညွှန်ကြားချက်';
 }

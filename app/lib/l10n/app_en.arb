@@ -383,5 +383,115 @@
   "editAccount": "Edit account",
   "editAccountTitle": "Edit account name & phone",
   "accountSaved": "Account updated",
-  "accountNameInvalid": "Enter a name (1–100 characters)"
+  "accountNameInvalid": "Enter a name (1–100 characters)",
+  "onlineBookingSettings": "Online booking settings",
+  "onlineBookingSettingsHint": "Let customers book and prepay from your public schedule link.",
+  "acceptOnlineBookings": "Accept online bookings",
+  "acceptOnlineBookingsHint": "Customers see bookable slots, pay with your MMQR, then you approve or reject.",
+  "onlineBookingPrice": "Online booking price (MMK)",
+  "onlineBookingPriceHint": "Leave empty for the default 15,000 MMK",
+  "onlineBookingDefaultOption": "Default (15,000 MMK)",
+  "onlineBookingPriceInvalid": "Enter a whole number between 1 and 100,000,000 MMK",
+  "effectiveOnlineBookingPrice": "Customers will pay {price}",
+  "@effectiveOnlineBookingPrice": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "mmqrImage": "MMQR / payment QR image",
+  "mmqrImageHint": "PNG, JPEG or WebP up to 450 KB. Only shown to the customer holding a slot.",
+  "pickQrImage": "Choose QR image",
+  "changeQrImage": "Change QR image",
+  "removeQrImage": "Remove image",
+  "qrImageUnsupported": "Choose a PNG, JPEG or WebP image.",
+  "qrImageTooLarge": "The image is too large after compression. Choose a smaller QR screenshot.",
+  "paymentInstructionsHint": "Short notes shown under the QR, e.g. transfer the exact amount.",
+  "paymentDetailsRequired": "Add an MMQR image or a payment phone number/account name before turning on online booking.",
+  "onlineBookingSaved": "Online booking settings saved",
+  "onlineBookingOn": "On",
+  "onlineBookingOff": "Off",
+  "onlineBookingSummary": "{status} · {price}",
+  "@onlineBookingSummary": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "onlineBookingRequests": "Online booking requests",
+  "onlineBookingReview": "Review payment",
+  "filterAll": "All",
+  "onlineStatusAwaitingPayment": "Awaiting payment",
+  "onlineStatusPendingReview": "Pending review",
+  "onlineStatusConfirmed": "Confirmed",
+  "onlineStatusRejected": "Rejected",
+  "onlineStatusCancelled": "Cancelled",
+  "onlineStatusExpired": "Expired",
+  "onlineBookingsEmpty": "No online booking requests",
+  "onlineBookingNewPayment": "{team} submitted an online payment",
+  "@onlineBookingNewPayment": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      }
+    }
+  },
+  "onlineBookingNewPaymentBody": "Open the request to approve or reject it.",
+  "view": "View",
+  "paymentSlip": "Payment slip",
+  "noPaymentSlip": "No slip attached",
+  "paymentReference": "Transaction reference",
+  "paymentSenderName": "Sender name",
+  "paymentSenderPhone": "Sender phone",
+  "paymentSubmittedAt": "Submitted at",
+  "customerPhone": "Customer phone",
+  "reviewNoteLabel": "Review note (optional)",
+  "approvePayment": "Approve payment",
+  "rejectRequest": "Reject request",
+  "approveRequestQuestion": "Approve this online booking?",
+  "approveRequestHint": "{team} · {price}\nThe booking will be confirmed and the slot stays blocked.",
+  "@approveRequestHint": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      },
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "rejectRequestQuestion": "Reject this request?",
+  "rejectRequestHint": "The slot will be released so the customer can book and pay again.",
+  "onlineBookingApproved": "Booking confirmed",
+  "onlineBookingRejected": "Request rejected",
+  "onlineBookingNotFound": "This request was not found.",
+  "paymentNotSubmitted": "The customer has not submitted payment details yet.",
+  "onlineBookingNotPending": "This request is no longer waiting for review.",
+  "slotPast": "This match time has already passed.",
+  "slotAlreadyTaken": "This slot is already booked or held.",
+  "onlineBookingDisabled": "Online booking is currently disabled.",
+  "noRefundNotice": "ငွေလွှဲပြီးနောက် cancel လုပ်ပါက ငွေပြန်အမ်းမည်မဟုတ်ပါ။ / No refund after payment once cancelled.",
+  "cancelPaidBookingHint": "This online booking was prepaid. Cancelling it will not refund the prepayment.",
+  "onlineBookingSource": "Online booking · Paid {amount}",
+  "@onlineBookingSource": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "onlineBookingPaidCancelled": "Cancelled · prepayment retained (no refund)",
+  "onlinePaidBadge": "Online · Paid",
+  "onlineBookingCancelledNoRefundTitle": "Booking cancelled — no refund",
+  "qrAccountName": "Payment account name",
+  "qrAccountNameHint": "Name shown on the receiving account",
+  "qrAccountPhone": "Payment phone number",
+  "qrAccountPhoneHint": "Phone number linked to the payment account",
+  "qrInstructions": "Payment instructions",
+  "qrInstructionsHint": "Short notes shown under the QR, e.g. transfer the exact amount."
 }

@@ -8,6 +8,7 @@ part 'app_database.g.dart';
 @DriftDatabase(
   tables: [
     Bookings,
+    OnlineBookings,
     Expenses,
     ExpenseCategories,
     Settings,
@@ -20,7 +21,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'soccer'));
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -87,6 +88,26 @@ class AppDatabase extends _$AppDatabase {
           'CREATE INDEX IF NOT EXISTS expense_categories_active_idx '
           'ON expense_categories (name) WHERE deleted_at IS NULL',
         );
+      }
+      if (from < 7) {
+        // Online booking / MMQR settings + booking payment metadata pulled
+        // from the server for approved online bookings.
+        await migrator.addColumn(settings, settings.onlineBookingEnabled);
+        await migrator.addColumn(settings, settings.onlineBookingPrice);
+        await migrator.addColumn(settings, settings.paymentAccountName);
+        await migrator.addColumn(settings, settings.paymentAccountPhone);
+        await migrator.addColumn(settings, settings.paymentQrImage);
+        await migrator.addColumn(settings, settings.paymentInstructions);
+        await migrator.addColumn(bookings, bookings.source);
+        await migrator.addColumn(bookings, bookings.paymentStatus);
+        await migrator.addColumn(bookings, bookings.paidAmount);
+        await migrator.addColumn(bookings, bookings.cancelledBy);
+        await migrator.addColumn(bookings, bookings.onlineBookingId);
+      }
+      if (from < 8) {
+        // Offline cache of online booking requests/MMQR payments pulled
+        // from the server for the owner review screen and notifications.
+        await migrator.createTable(onlineBookings);
       }
     },
   );

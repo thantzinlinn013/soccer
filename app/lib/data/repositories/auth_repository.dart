@@ -302,6 +302,12 @@ class AuthRepository {
               ownerName: const Value(null),
               fieldName: const Value(null),
               publicId: const Value(null),
+              onlineBookingEnabled: const Value(false),
+              onlineBookingPrice: const Value(null),
+              paymentAccountName: const Value(null),
+              paymentAccountPhone: const Value(null),
+              paymentQrImage: const Value(null),
+              paymentInstructions: const Value(null),
               subscriptionPlan: const Value(null),
               subscriptionMonths: const Value(null),
               subscriptionExpiresAt: const Value(null),
@@ -311,6 +317,104 @@ class AuthRepository {
           );
     });
     await _credentials.clear();
+  }
+
+  String? _nullIfBlank(String? value) {
+    final trimmed = value?.trim();
+    return trimmed == null || trimmed.isEmpty ? null : trimmed;
+  }
+
+  /// Saves online booking + MMQR settings locally and queues them for sync.
+  Future<void> saveOnlineBookingSettings({
+    required bool enabled,
+    required int? price,
+    required String? accountName,
+    required String? accountPhone,
+    required String? qrImage,
+    required String? instructions,
+  }) async {
+    final cleanQr = _nullIfBlank(qrImage);
+    final cleanName = _nullIfBlank(accountName);
+    final cleanPhone = _nullIfBlank(accountPhone);
+    final cleanInstructions = _nullIfBlank(instructions);
+
+    await _ensureRow();
+    final now = _clock().toUtc();
+    final payload = <String, dynamic>{
+      'onlineBookingEnabled': enabled,
+      'onlineBookingPrice': price,
+      'paymentAccountName': cleanName,
+      'paymentAccountPhone': cleanPhone,
+      'paymentQrImage': cleanQr,
+      'paymentInstructions': cleanInstructions,
+    };
+
+    await _db.transaction(() async {
+      await (_db.update(_db.settings)
+            ..where((table) => table.id.equals(_settingsId)))
+          .write(
+            SettingsCompanion(
+              onlineBookingEnabled: Value(enabled),
+              onlineBookingPrice: Value(price),
+              paymentAccountName: Value(cleanName),
+              paymentAccountPhone: Value(cleanPhone),
+              paymentQrImage: Value(cleanQr),
+              paymentInstructions: Value(cleanInstructions),
+              updatedAt: Value(now),
+            ),
+          );
+      await _enqueueSettings(payload);
+    });
+  }
+
+  /// Merges settings returned by `GET /settings` into the local row.
+  ///
+  /// If nothing changed, no write happens. Missing keys are left untouched.
+  Future<void> applyServerSettings(Map<String, dynamic> json) async {
+    if (json.isEmpty) return;
+    final knownKeys = [
+      'ownerPhone',
+      'onlineBookingEnabled',
+      'onlineBookingPrice',
+      'paymentAccountName',
+      'paymentAccountPhone',
+      'paymentQrImage',
+      'paymentInstructions',
+    ];
+    if (!knownKeys.any(json.containsKey)) return;
+
+    await _ensureRow();
+    final now = _clock().toUtc();
+    // SettingsCompanion fields are per-column; build conditionally to keep
+    // untouched columns as-is.
+    await (_db.update(_db.settings)
+          ..where((table) => table.id.equals(_settingsId)))
+        .write(
+          SettingsCompanion(
+            ownerPhone: json.containsKey('ownerPhone')
+                ? Value(_nullIfBlank(json['ownerPhone'] as String?))
+                : const Value.absent(),
+            onlineBookingEnabled: json.containsKey('onlineBookingEnabled')
+                ? Value(json['onlineBookingEnabled'] == true)
+                : const Value.absent(),
+            onlineBookingPrice: json.containsKey('onlineBookingPrice')
+                ? Value((json['onlineBookingPrice'] as num?)?.toInt())
+                : const Value.absent(),
+            paymentAccountName: json.containsKey('paymentAccountName')
+                ? Value(_nullIfBlank(json['paymentAccountName'] as String?))
+                : const Value.absent(),
+            paymentAccountPhone: json.containsKey('paymentAccountPhone')
+                ? Value(_nullIfBlank(json['paymentAccountPhone'] as String?))
+                : const Value.absent(),
+            paymentQrImage: json.containsKey('paymentQrImage')
+                ? Value(_nullIfBlank(json['paymentQrImage'] as String?))
+                : const Value.absent(),
+            paymentInstructions: json.containsKey('paymentInstructions')
+                ? Value(_nullIfBlank(json['paymentInstructions'] as String?))
+                : const Value.absent(),
+            updatedAt: Value(now),
+          ),
+        );
   }
 
   /// Saves the owner contact number and queues it for the public schedule.
@@ -434,6 +538,12 @@ class AuthRepository {
       ownerName: row.ownerName,
       fieldName: row.fieldName,
       publicId: row.publicId,
+      onlineBookingEnabled: row.onlineBookingEnabled,
+      onlineBookingPrice: row.onlineBookingPrice,
+      paymentAccountName: row.paymentAccountName,
+      paymentAccountPhone: row.paymentAccountPhone,
+      paymentQrImage: row.paymentQrImage,
+      paymentInstructions: row.paymentInstructions,
       subscriptionPlan: row.subscriptionPlan,
       subscriptionMonths: row.subscriptionMonths,
       subscriptionExpiresAt: row.subscriptionExpiresAt,
@@ -460,6 +570,7 @@ class AuthRepository {
       slotMinutes: 60,
       language: 'my',
       themeMode: 'system',
+      onlineBookingEnabled: false,
       schemaVersion: 1,
       updatedAt: now,
     );

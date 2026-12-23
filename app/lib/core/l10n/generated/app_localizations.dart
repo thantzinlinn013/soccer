@@ -1778,6 +1778,420 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a name (1–100 characters)'**
   String get accountNameInvalid;
+
+  /// No description provided for @onlineBookingSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Online booking settings'**
+  String get onlineBookingSettings;
+
+  /// No description provided for @onlineBookingSettingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Let customers book and prepay from your public schedule link.'**
+  String get onlineBookingSettingsHint;
+
+  /// No description provided for @acceptOnlineBookings.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept online bookings'**
+  String get acceptOnlineBookings;
+
+  /// No description provided for @acceptOnlineBookingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers see bookable slots, pay with your MMQR, then you approve or reject.'**
+  String get acceptOnlineBookingsHint;
+
+  /// No description provided for @onlineBookingPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Online booking price (MMK)'**
+  String get onlineBookingPrice;
+
+  /// No description provided for @onlineBookingPriceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty for the default 15,000 MMK'**
+  String get onlineBookingPriceHint;
+
+  /// No description provided for @onlineBookingDefaultOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Default (15,000 MMK)'**
+  String get onlineBookingDefaultOption;
+
+  /// No description provided for @onlineBookingPriceInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a whole number between 1 and 100,000,000 MMK'**
+  String get onlineBookingPriceInvalid;
+
+  /// No description provided for @effectiveOnlineBookingPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers will pay {price}'**
+  String effectiveOnlineBookingPrice(String price);
+
+  /// No description provided for @mmqrImage.
+  ///
+  /// In en, this message translates to:
+  /// **'MMQR / payment QR image'**
+  String get mmqrImage;
+
+  /// No description provided for @mmqrImageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'PNG, JPEG or WebP up to 450 KB. Only shown to the customer holding a slot.'**
+  String get mmqrImageHint;
+
+  /// No description provided for @pickQrImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose QR image'**
+  String get pickQrImage;
+
+  /// No description provided for @changeQrImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Change QR image'**
+  String get changeQrImage;
+
+  /// No description provided for @removeQrImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove image'**
+  String get removeQrImage;
+
+  /// No description provided for @qrImageUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a PNG, JPEG or WebP image.'**
+  String get qrImageUnsupported;
+
+  /// No description provided for @qrImageTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The image is too large after compression. Choose a smaller QR screenshot.'**
+  String get qrImageTooLarge;
+
+  /// No description provided for @paymentInstructionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Short notes shown under the QR, e.g. transfer the exact amount.'**
+  String get paymentInstructionsHint;
+
+  /// No description provided for @paymentDetailsRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an MMQR image or a payment phone number/account name before turning on online booking.'**
+  String get paymentDetailsRequired;
+
+  /// No description provided for @onlineBookingSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Online booking settings saved'**
+  String get onlineBookingSaved;
+
+  /// No description provided for @onlineBookingOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get onlineBookingOn;
+
+  /// No description provided for @onlineBookingOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get onlineBookingOff;
+
+  /// No description provided for @onlineBookingSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{status} · {price}'**
+  String onlineBookingSummary(String status, String price);
+
+  /// No description provided for @onlineBookingRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Online booking requests'**
+  String get onlineBookingRequests;
+
+  /// No description provided for @onlineBookingReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review payment'**
+  String get onlineBookingReview;
+
+  /// No description provided for @filterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get filterAll;
+
+  /// No description provided for @onlineStatusAwaitingPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting payment'**
+  String get onlineStatusAwaitingPayment;
+
+  /// No description provided for @onlineStatusPendingReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending review'**
+  String get onlineStatusPendingReview;
+
+  /// No description provided for @onlineStatusConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get onlineStatusConfirmed;
+
+  /// No description provided for @onlineStatusRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get onlineStatusRejected;
+
+  /// No description provided for @onlineStatusCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get onlineStatusCancelled;
+
+  /// No description provided for @onlineStatusExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get onlineStatusExpired;
+
+  /// No description provided for @onlineBookingsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No online booking requests'**
+  String get onlineBookingsEmpty;
+
+  /// No description provided for @onlineBookingNewPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'{team} submitted an online payment'**
+  String onlineBookingNewPayment(String team);
+
+  /// No description provided for @onlineBookingNewPaymentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the request to approve or reject it.'**
+  String get onlineBookingNewPaymentBody;
+
+  /// No description provided for @view.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get view;
+
+  /// No description provided for @paymentSlip.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment slip'**
+  String get paymentSlip;
+
+  /// No description provided for @noPaymentSlip.
+  ///
+  /// In en, this message translates to:
+  /// **'No slip attached'**
+  String get noPaymentSlip;
+
+  /// No description provided for @paymentReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction reference'**
+  String get paymentReference;
+
+  /// No description provided for @paymentSenderName.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender name'**
+  String get paymentSenderName;
+
+  /// No description provided for @paymentSenderPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Sender phone'**
+  String get paymentSenderPhone;
+
+  /// No description provided for @paymentSubmittedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted at'**
+  String get paymentSubmittedAt;
+
+  /// No description provided for @customerPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer phone'**
+  String get customerPhone;
+
+  /// No description provided for @reviewNoteLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Review note (optional)'**
+  String get reviewNoteLabel;
+
+  /// No description provided for @approvePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve payment'**
+  String get approvePayment;
+
+  /// No description provided for @rejectRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject request'**
+  String get rejectRequest;
+
+  /// No description provided for @approveRequestQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve this online booking?'**
+  String get approveRequestQuestion;
+
+  /// No description provided for @approveRequestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{team} · {price}\nThe booking will be confirmed and the slot stays blocked.'**
+  String approveRequestHint(String team, String price);
+
+  /// No description provided for @rejectRequestQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject this request?'**
+  String get rejectRequestQuestion;
+
+  /// No description provided for @rejectRequestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The slot will be released so the customer can book and pay again.'**
+  String get rejectRequestHint;
+
+  /// No description provided for @onlineBookingApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking confirmed'**
+  String get onlineBookingApproved;
+
+  /// No description provided for @onlineBookingRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Request rejected'**
+  String get onlineBookingRejected;
+
+  /// No description provided for @onlineBookingNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This request was not found.'**
+  String get onlineBookingNotFound;
+
+  /// No description provided for @paymentNotSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer has not submitted payment details yet.'**
+  String get paymentNotSubmitted;
+
+  /// No description provided for @onlineBookingNotPending.
+  ///
+  /// In en, this message translates to:
+  /// **'This request is no longer waiting for review.'**
+  String get onlineBookingNotPending;
+
+  /// No description provided for @slotPast.
+  ///
+  /// In en, this message translates to:
+  /// **'This match time has already passed.'**
+  String get slotPast;
+
+  /// No description provided for @slotAlreadyTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This slot is already booked or held.'**
+  String get slotAlreadyTaken;
+
+  /// No description provided for @onlineBookingDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Online booking is currently disabled.'**
+  String get onlineBookingDisabled;
+
+  /// No description provided for @noRefundNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'ငွေလွှဲပြီးနောက် cancel လုပ်ပါက ငွေပြန်အမ်းမည်မဟုတ်ပါ။ / No refund after payment once cancelled.'**
+  String get noRefundNotice;
+
+  /// No description provided for @cancelPaidBookingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This online booking was prepaid. Cancelling it will not refund the prepayment.'**
+  String get cancelPaidBookingHint;
+
+  /// No description provided for @onlineBookingSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Online booking · Paid {amount}'**
+  String onlineBookingSource(String amount);
+
+  /// No description provided for @onlineBookingPaidCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled · prepayment retained (no refund)'**
+  String get onlineBookingPaidCancelled;
+
+  /// No description provided for @onlinePaidBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Online · Paid'**
+  String get onlinePaidBadge;
+
+  /// No description provided for @onlineBookingCancelledNoRefundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking cancelled — no refund'**
+  String get onlineBookingCancelledNoRefundTitle;
+
+  /// No description provided for @qrAccountName.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment account name'**
+  String get qrAccountName;
+
+  /// No description provided for @qrAccountNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name shown on the receiving account'**
+  String get qrAccountNameHint;
+
+  /// No description provided for @qrAccountPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment phone number'**
+  String get qrAccountPhone;
+
+  /// No description provided for @qrAccountPhoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number linked to the payment account'**
+  String get qrAccountPhoneHint;
+
+  /// No description provided for @qrInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment instructions'**
+  String get qrInstructions;
+
+  /// No description provided for @qrInstructionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Short notes shown under the QR, e.g. transfer the exact amount.'**
+  String get qrInstructionsHint;
 }
 
 class _AppLocalizationsDelegate
