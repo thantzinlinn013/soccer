@@ -78,6 +78,12 @@ export interface PublicOwner {
   planExpiresAt: string;
   access: OwnerAccess;
   trial: boolean;
+  /** Remaining whole months until expiry (30-day months, Myanmar calendar dates). */
+  remainingMonths: number;
+  /** Remaining days after `remainingMonths` (0-29). */
+  remainingDays: number;
+  /** Total calendar days from today in Myanmar to expiry date (0 when expired). */
+  remainingDaysTotal: number;
 }
 
 /** Total months granted (0 for trial); legacy monthly/yearly fallbacks included. */
@@ -88,8 +94,41 @@ export function effectivePlanMonths(owner: Pick<Owner, 'plan' | 'planMonths'>): 
   return plan === 'yearly' ? 12 : 1;
 }
 
+const MYANMAR_OFFSET_MS = (6 * 60 + 30) * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export interface RemainingDuration {
+  months: number;
+  days: number;
+  totalDays: number;
+}
+
+/**
+ * Remaining plan duration from the current Myanmar date to the expiry date.
+ * Uses date-level calculation (UTC+6:30 calendar days) so a plan whose expiry
+ * is 150 days away shows as 5 months 0 days under the 30-day month convention.
+ * Returns zeros once the expiry timestamp has passed.
+ */
+export function remainingPlanDuration(
+  expiresAt: Date,
+  now = new Date(),
+): RemainingDuration {
+  if (expiresAt.getTime() <= now.getTime()) {
+    return { months: 0, days: 0, totalDays: 0 };
+  }
+  const expiryDay = Math.floor((expiresAt.getTime() + MYANMAR_OFFSET_MS) / DAY_MS);
+  const today = Math.floor((now.getTime() + MYANMAR_OFFSET_MS) / DAY_MS);
+  const totalDays = Math.max(0, expiryDay - today);
+  return {
+    months: Math.floor(totalDays / MONTHLY_DAYS),
+    days: totalDays % MONTHLY_DAYS,
+    totalDays,
+  };
+}
+
 export function publicOwner(owner: Owner, now = new Date()): PublicOwner {
   const plan = owner.plan ?? 'trial';
+  const remaining = remainingPlanDuration(owner.planExpiresAt, now);
   return {
     id: owner._id,
     phone: owner.phone,
@@ -102,6 +141,9 @@ export function publicOwner(owner: Owner, now = new Date()): PublicOwner {
     planExpiresAt: owner.planExpiresAt.toISOString(),
     access: ownerAccess(owner, now),
     trial: plan === 'trial',
+    remainingMonths: remaining.months,
+    remainingDays: remaining.days,
+    remainingDaysTotal: remaining.totalDays,
   };
 }
 

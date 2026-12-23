@@ -313,10 +313,10 @@
 
 ---
 
-## 11. Admin cumulative plan months + edit months (2026-12-23 အသစ်)
+## 11. Admin expiry-matched plan months + edit months (2026-12-23 အသစ်)
 
-1. Admin → owner card → `+1 month` / configured plan button ကို နှစ်ခါနှိပ်ပါ → badge က `1 month` → `2 months` သို့ ချက်ချင်းပြောင်းလား? Expiry က ၃၀ ရက်စီ တိုးလား?
-2. Owner app မှာ refresh/login ပြီး Settings → Subscription ကို ကြည့်ပါ → စုစုပေါင်းလ (`2 လ` / `2 months`) ပြလား?
-3. Admin owner card → active/month badge ဘေးက `Edit` → modal တွင် 4 ထည့်ပါ → Save → badge `4 months` နှင့် expiry ချက်ချင်း update ဖြစ်လား?
-4. မှားပြီးတိုးထားတဲ့ owner ကို `Edit` → လျှော့မယ့်လ ထည့် → `Set expiry from today (months × 30 days)` → Save → expiry ယနေ့ကနေ သတ်မှတ်လအတိုင်း ပြန်လျော့သွားလား?
+1. Admin owner card တွင် expiry နှင့် active ဘေးက badge ကိုက်ညီလား? ဥပမာ expiry `May 22, 2027` (ယနေ့ Dec 23, 2026) ဆိုရင် badge က `5 months` (150 ရက်) ဖြစ်လား? ရက်ပိုရှိရင် `X months Y days` ပြလား?
+2. `+1 month` / configured plan button နှိပ်ပါ → expiry ၃၀ ရက်တိုးပြီး badge လည်း (`5 months` → `6 months`) ချက်ချင်းလိုက်ပြောင်းလား?
+3. Admin owner card → active/month badge ဘေးက `Edit` → modal တွင် လက်ရှိကျန်လ prefill ဖြစ်ပြီး badge preview ပြလား? လ 3 ထည့်ပါ → expiry field က ယနေ့ကနေ ၉၀ ရက်အလိုလိုပြောင်းလား? Save → expiry နှင့် badge `3 months` ကိုက်ညီလား?
+4. `Edit` → expiry ကို ကိုယ်တိုင်ရွေးပါ → months field နှင့် badge preview update ဖြစ်လား? Save → badge နှင့် expiry ကိုက်ညီလား?
 5. လ 0 သို့မဟုတ် 121 ထည့်ပါ → error ပြပြီး မပြောင်းလဲဘူးလား?

@@ -8,7 +8,7 @@
     <link rel="icon" type="image/png" href="/public/logo.png" />
     <link rel="apple-touch-icon" href="/public/logo.png" />
     <script src="/admin-assets/theme.js"></script>
-    <link rel="stylesheet" href="/admin-assets/admin.css?v=11" />
+    <link rel="stylesheet" href="/admin-assets/admin.css?v=12" />
   </head>
   <body>
     <main id="login-view" class="login-shell">
@@ -228,7 +228,7 @@
         </div>
         <form id="edit-months-form" class="stack">
           <label>
-            <span>Total months (1–120)</span>
+            <span>Months from today (1–120)</span>
             <input id="edit-months-input" type="number" min="1" max="120" step="1" required />
           </label>
           <label>
@@ -237,14 +237,16 @@
           </label>
           <div>
             <button id="edit-months-from-today" class="btn ghost small" type="button">
-              Set expiry from today (months × 30 days)
+              Recalculate expiry from today (months × 30 days)
             </button>
           </div>
           <p class="muted small-text">
-            If expiry was over-extended by mistake, set the months then use
-            “Set expiry from today”, or edit the expiry directly. 12 months = 365 days;
-            other months = 30 days each.
+            The badge shows remaining months and days from today to expiry
+            (30-day months, Myanmar date). Changing months updates expiry
+            automatically; editing expiry updates the months and badge preview.
+            12 months = 365 days; other months = 30 days each.
           </p>
+          <p id="edit-months-preview" class="muted small-text" role="status"></p>
           <p id="edit-months-error" class="error" role="alert" hidden></p>
           <div class="modal-actions">
             <button id="edit-months-cancel" class="btn" type="button">Cancel</button>
@@ -255,6 +257,6 @@
     </div>
 
     <div id="toast" class="toast" role="status" hidden></div>
-    <script src="/admin-assets/admin.js?v=11" defer></script>
+    <script src="/admin-assets/admin.js?v=12" defer></script>
   </body>
 </html>

@@ -212,9 +212,10 @@
 
 **Acceptance Criteria**
 
-- Admin က ၁ လ တိုးပြီး နောက်တစ်ခါ ၁ လ တိုးရင် admin owner card တွင် `1 month` → `2 months` ဟု စုစုပေါင်းလ ချက်ချင်းပြောင်း (payment approve နဲ့ manual extend နှစ်မျိုးလုံး)
-- Owner app Settings subscription တွင် plan `monthly` ဖြစ်သော်လည်း `planMonths > 1` ဆိုရင် `2 months / 2 လ` စသည်ဖြင့် စုစုပေါင်းလ ပြ
-- Admin owner card တွင် active/month badge ဘေးမှာ `Edit` — dialog ထဲမှာ စုစုပေါင်းလ (1–120) နှင့် expiry ရက်/အချိန် ကို တိုက်ရိုက်ပြင်နိုင်သည်; `Set expiry from today (months × 30 days)` ဖြင့် မှားတိုးထားတဲ့ expiry ကို ပြန်လျှော့နိုင်သည်; Save လုပ်ပြီးတာနဲ့ badge/expiry ချက်ချင်း update
+- Admin owner card ရဲ့ active ဘေးက months badge သည် **expiry မှ ယနေ့အထိ ကျန်လ/ရက်** ကို ပြသည် (Myanmar date UTC+6:30၊ ၁ လ = ရက် ၃၀) — ဥပမာ Dec 23, 2026 မှ May 22, 2027 ဆိုရင် `5 months` (150 ရက်); expiry နှင့် badge အမြဲကိုက်ညီသည်
+- Admin က ၁ လ တိုးရင် expiry ၃၀ ရက်တိုးပြီး badge လည်း ချက်ချင်းလိုက်ပြောင်း (payment approve နှင့် manual extend နှစ်မျိုးလုံး); ကျန်ရက် ရှိရင် `X months Y days` ပြ
+- Owner app Settings subscription တွင် plan `monthly` ဖြစ်သော်လည်း `planMonths > 1` ဆိုရင် `2 months / 2 လ` စသည်ဖြင့် စုစုပေါင်းလ ပြ (stored cumulative `planMonths`)
+- Admin owner card တွင် active/month badge ဘေးမှာ `Edit` — dialog ထဲမှာ **Months from today (1–120)** နှင့် **Expiry date & time** ကို ပြင်နိုင်သည်; လပြောင်းလိုက်ရင် expiry ကို ယနေ့ကနေ `durationDays(months)` (12 လ = 365 ရက်၊ အခြား = months × 30 ရက်) ဖြင့် အလိုအလျောက်ချိန်ပြီး expiry ကိုပြင်ရင် လနှင့် badge preview ကို update လုပ်သည်; Save လုပ်ပြီးတာနဲ့ badge/expiry ချက်ချင်း update
 - Active owner ကို လျှော့လျှင် expiry လျော့; expired owner ကို လတိုးလျှင် ယနေ့ကနေ သက်တမ်းအသစ်စ; invalid months → `400 VALIDATION_ERROR`
 
 ### US-16 — Account Name & Phone Edit
@@ -299,7 +300,7 @@
 | FR-37  | Owner can delete reviewed payment history record; admin audit retained | Must |
 | FR-38  | Monthly/yearly report shows only expense categories with expenses (hide zero categories) | Must |
 | FR-39  | Owner can edit account name and login phone after signing in | Must |
-| FR-40  | Admin owner card shows cumulative total plan months and lets admin edit total months + expiry beside the badge | Must |
+| FR-40  | Admin owner card badge shows remaining months/days computed from expiry to today (Myanmar date, 30-day months); admin can edit months + expiry beside the badge and both stay in sync | Must |
 
 ---
 
@@ -336,7 +337,7 @@
 | BR-33 | Owner က reviewed (approved/rejected) payment ကို history မှ ဖျက်နိုင်သည် — soft delete `deletedByOwnerAt`; owner GET list မှ မပြ၊ admin audit list တွင် ဆက်ရှိ။ pending ကို ဖျက်ရင် `409 PAYMENT_REVIEW_PENDING`။ |
 | BR-34 | Report UI သည် လစဉ်/နှစ်စဉ် expense breakdown တွင် ထွက်ငွေ > 0 ရှိသော category များကိုသာ ပြသည် (0 category များ ဖြင်; လုံးဝမရှိရင် "ထွက်ငွေ မရှိသေးပါ")။ |
 | BR-35 | Owner account name/phone ကို `PATCH /account/me` ဖြင့် ပြင်နိုင်သည်; phone ကို normalize လုပ်ပြီး unique စစ် (`PHONE_TAKEN` 409); token `sub` မပြောင်းလို့ current session ဆက်ရ။ |
-| BR-36 | `planMonths` သည် စုစုပေါင်းခွင့်ပြုလ (cumulative); extend/approve တစ်ခါတိုင်း `planMonths = ယခင် planMonths + durationMonths`။ Admin `POST /admin/owners/:id/plan-months` ဖြင့် စုစုပေါင်းလ (1–120) နှင့် optional `planExpiresAt` ကို ပြန်ပြင်နိုင်သည်; `planExpiresAt` မပါရင် expiry ကို `(new − old) × 30 ရက်` ချိန်ညှိ (expired owner ကို တိုးလျှင် ယနေ့ကနေ `durationDays(months)`); trial/custom ကို `custom-Nm`။ |
+| BR-36 | `planMonths` သည် သိမ်းထားသော စုစုပေါင်းခွင့်ပြုလ (cumulative); extend/approve တစ်ခါတိုင်း `planMonths = ယခင် planMonths + durationMonths`။ `publicOwner` တွင် expiry မှ ယနေ့ (Myanmar date UTC+6:30) အထိ ကျန်လ/ရက် `remainingMonths` / `remainingDays` / `remainingDaysTotal` ကို ၁ လ = ၃၀ ရက်ဖြင့် တွက်ပြီး ပြန်ပေးသည် (expired ဆိုရင် ၀)။ Admin badge သည် remaining ကို ပြပြီး expiry နှင့် အမြဲကိုက်ညီသည်; Admin `POST /admin/owners/:id/plan-months` ဖြင့် လ (1–120) နှင့် optional `planExpiresAt` ကို ပြန်ပြင်နိုင်သည်; admin UI တွင် လပြောင်းရင် expiry ကို ယနေ့ကနေ `durationDays(months)` ဖြင့် auto-sync၊ expiry ပြောင်းရင် လ/badge preview auto-sync; `planExpiresAt` မပါရင် server က expiry ကို `(new − old) × 30 ရက်` ချိန်ညှိ (expired owner ကို တိုးလျှင် ယနေ့ကနေ `durationDays(months)`); trial/custom ကို `custom-Nm`။ |
 | BR-37 | Plan catalog တွင် `durationMonths` 1–120 နှင့် `price` > 0 ဖြစ်ရမည်; duration ထပ်မရ (server `400 VALIDATION_ERROR`)။ Admin က existing plan ရဲ့ လနှင့် ကျသင့်ငွေကို `Edit` modal မှ ပြင်ပြီး `PUT /admin/platform-settings` ဖြင့် ချက်ချင်း save လုပ်သည်; 1-month plan price ပြောင်းရင် owner custom months rate ချက်ချင်းပြောင်းသည်။ |
 | BR-26 | Public schedule link က owner ရဲ့ unique `publicId` (၁၀ လုံး hex) နဲ့ `/schedule/:publicId`; JSON `/api/v1/public/schedule/:publicId`။ |
 | BR-27 | Booking အချိန်မရောက်သေးဘဲ cancel လုပ်ထားတဲ့ record ကို day view မှာ free slot အဖြစ်ပြ (ပြန်ဘွတ်ကင်လုပ်နိုင်); အချိန်ကျော်သွားပြီးမှ cancel လုပ်ထားတာကို cancelled အဖြစ်ပြ။ Record ကို မဖျက်ဘဲ သိမ်းထား။ |

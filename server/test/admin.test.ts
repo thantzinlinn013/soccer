@@ -1,7 +1,7 @@
 import type { Express } from 'express';
 import request from 'supertest';
 import { createApp } from '../src/app';
-import { OwnerModel } from '../src/models/owner';
+import { OwnerModel, remainingPlanDuration } from '../src/models/owner';
 import {
   closeTestDb,
   connectTestDb,
@@ -139,6 +139,23 @@ describe('platform admin', () => {
   });
 
   it('lets the admin edit total plan months and adjusts expiry', async () => {
+    const exampleNow = new Date('2026-12-23T04:00:00.000Z');
+    expect(
+      remainingPlanDuration(
+        new Date('2027-05-22T08:22:24.535Z'),
+        exampleNow,
+      ),
+    ).toEqual({ months: 5, days: 0, totalDays: 150 });
+    expect(
+      remainingPlanDuration(
+        new Date('2027-02-03T04:05:06.000Z'),
+        exampleNow,
+      ),
+    ).toEqual({ months: 1, days: 12, totalDays: 42 });
+    expect(
+      remainingPlanDuration(new Date('2026-12-20T00:00:00.000Z'), exampleNow),
+    ).toEqual({ months: 0, days: 0, totalDays: 0 });
+
     const owner = await provisionOwner(app);
     const token = await adminToken();
 
@@ -186,6 +203,9 @@ describe('platform admin', () => {
     expect(exact.body.owner.planMonths).toBe(3);
     expect(exact.body.owner.plan).toBe('monthly');
     expect(exact.body.owner.planExpiresAt).toBe(exactExpiry);
+    expect(typeof exact.body.owner.remainingMonths).toBe('number');
+    expect(typeof exact.body.owner.remainingDays).toBe('number');
+    expect(typeof exact.body.owner.remainingDaysTotal).toBe('number');
     const persistedExact = await OwnerModel.findById(owner.owner.id);
     expect(persistedExact?.planExpiresAt.toISOString()).toBe(exactExpiry);
     expect(persistedExact?.planMonths).toBe(3);

@@ -372,8 +372,8 @@ Tabs:
   ├── Owners
   │     search (phone/owner/field/publicId) + status + access filter + paging
   │     card: owner/field/phone/plan duration/expiry/access/public link
-  │     badge: cumulative months (e.g. 1 month → 2 months after another +1 month); extend response updates badge + expiry immediately
-  │     `Edit` beside month badge → modal (total months 1–120 + expiry datetime; `Set expiry from today` button; Save updates card immediately)
+  │     badge: remaining months/days from today to expiry (Myanmar date, 30-day months; e.g. Dec 23, 2026 → May 22, 2027 = 5 months; leftover days show as `X months Y days`); extend response updates badge + expiry immediately
+  │     `Edit` beside month badge → modal (Months from today 1–120 + expiry datetime; changing months auto-sets expiry = today + durationDays(months); editing expiry auto-updates months + live badge preview; `Recalculate expiry from today` button; Save sends both and updates card immediately)
   │     actions: Suspend / Activate, configured plan extend buttons (+1 month / +3 months / …) + Custom months…
   ├── Payments
   │     filter (pending default / all / approved / rejected) + paging

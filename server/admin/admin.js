@@ -59,6 +59,7 @@
     editMonthsForm: document.getElementById('edit-months-form'),
     editMonthsInput: document.getElementById('edit-months-input'),
     editExpiryInput: document.getElementById('edit-expiry-input'),
+    editMonthsPreview: document.getElementById('edit-months-preview'),
     editMonthsFromToday: document.getElementById('edit-months-from-today'),
     editMonthsError: document.getElementById('edit-months-error'),
     editMonthsCancel: document.getElementById('edit-months-cancel'),
@@ -184,6 +185,81 @@
     });
   }
 
+  var MYANMAR_OFFSET_MS = (6 * 60 + 30) * 60 * 1000;
+  var DAY_MS = 24 * 60 * 60 * 1000;
+
+  function pluralCount(count, unit) {
+    return count === 1 ? unit : unit + 's';
+  }
+
+  function remainingFromExpiry(value, now) {
+    var date = value instanceof Date ? value : new Date(value);
+    var current = now instanceof Date ? now : new Date();
+    if (Number.isNaN(date.getTime())) return null;
+    if (date.getTime() <= current.getTime()) {
+      return { totalDays: 0, months: 0, days: 0, expired: true };
+    }
+    var expiryDay = Math.floor((date.getTime() + MYANMAR_OFFSET_MS) / DAY_MS);
+    var today = Math.floor((current.getTime() + MYANMAR_OFFSET_MS) / DAY_MS);
+    var totalDays = Math.max(0, expiryDay - today);
+    return {
+      totalDays: totalDays,
+      months: Math.floor(totalDays / 30),
+      days: totalDays % 30,
+      expired: false,
+    };
+  }
+
+  function formatRemaining(months, days, expired) {
+    if (expired) return 'expired';
+    var monthCount = Math.max(0, Number(months) || 0);
+    var dayCount = Math.max(0, Number(days) || 0);
+    if (monthCount === 0) {
+      return dayCount + ' ' + pluralCount(dayCount, 'day');
+    }
+    if (dayCount === 0) {
+      return monthCount + ' ' + pluralCount(monthCount, 'month');
+    }
+    return (
+      monthCount +
+      ' ' +
+      pluralCount(monthCount, 'month') +
+      ' ' +
+      dayCount +
+      ' ' +
+      pluralCount(dayCount, 'day')
+    );
+  }
+
+  function ownerRemaining(owner) {
+    var fallback = remainingFromExpiry(owner.planExpiresAt);
+    var expired =
+      owner.access === 'expired' ||
+      (fallback ? fallback.expired : false) ||
+      new Date(owner.planExpiresAt).getTime() <= Date.now();
+    if (
+      typeof owner.remainingMonths === 'number' &&
+      typeof owner.remainingDays === 'number'
+    ) {
+      return {
+        months: owner.remainingMonths,
+        days: owner.remainingDays,
+        totalDays:
+          typeof owner.remainingDaysTotal === 'number'
+            ? owner.remainingDaysTotal
+            : owner.remainingMonths * 30 + owner.remainingDays,
+        expired: expired,
+      };
+    }
+    return fallback || { months: 0, days: 0, totalDays: 0, expired: true };
+  }
+
+  function ownerRemainingLabel(owner) {
+    if (owner.plan === 'trial') return 'trial';
+    var remaining = ownerRemaining(owner);
+    return formatRemaining(remaining.months, remaining.days, remaining.expired);
+  }
+
   function showError(node, message) {
     if (!message) {
       node.hidden = true;
@@ -290,6 +366,11 @@
   function ownerCard(owner) {
     var suspended = owner.status === 'suspended';
     var publicPath = '/schedule/' + encodeURIComponent(owner.publicId);
+    var remaining = ownerRemaining(owner);
+    var remainingLabel =
+      owner.plan === 'trial'
+        ? 'trial'
+        : formatRemaining(remaining.months, remaining.days, remaining.expired);
     return (
       '<article class="card" data-owner-id="' +
       escapeHtml(owner.id) +
@@ -312,13 +393,13 @@
       '<span class="badge ' +
       (owner.plan === 'trial' ? 'trial' : 'neutral') +
       '" data-role="plan-months" data-plan-months="' +
+      escapeHtml(remaining.months) +
+      '" data-plan-days="' +
+      escapeHtml(remaining.days) +
+      '" title="Remaining until expiry · ' +
       escapeHtml(owner.planMonths || 0) +
-      '" title="Total plan months">' +
-      escapeHtml(
-        owner.plan === 'trial'
-          ? 'trial'
-          : planText(owner.plan, owner.planMonths)
-      ) +
+      ' months granted">' +
+      escapeHtml(remainingLabel) +
       '</span>' +
       '<button class="btn small" data-action="edit-months" type="button">Edit</button>' +
       '</div>' +
@@ -420,14 +501,15 @@
     }
     if (!owner || !nodes.editMonthsModal) return;
     state.editingOwnerId = ownerId;
-    var months = Number(owner.planMonths || 0);
-    if (!months || months < 1) months = 1;
+    var remaining = ownerRemaining(owner);
+    var months = Math.max(1, Number(remaining.months || 0));
     nodes.editMonthsOwner.textContent =
       (owner.ownerName || '') + ' · ' + (owner.phone || '');
     nodes.editMonthsInput.value = String(months);
     nodes.editExpiryInput.value = toDateTimeLocal(owner.planExpiresAt);
     nodes.editMonthsError.hidden = true;
     nodes.editMonthsError.textContent = '';
+    updateEditMonthsPreview();
     nodes.editMonthsModal.hidden = false;
     nodes.editMonthsInput.focus();
   }
@@ -441,6 +523,51 @@
   function showEditMonthsError(message) {
     nodes.editMonthsError.textContent = message;
     nodes.editMonthsError.hidden = false;
+  }
+
+  function updateEditMonthsPreview() {
+    if (!nodes.editMonthsPreview) return;
+    var expiry = new Date(nodes.editExpiryInput.value);
+    var remaining = remainingFromExpiry(expiry);
+    if (!remaining) {
+      nodes.editMonthsPreview.textContent =
+        'Enter a valid expiry date and time to preview the badge.';
+      return;
+    }
+    if (remaining.expired) {
+      nodes.editMonthsPreview.textContent =
+        'Expiry is in the past — owner will show as expired.';
+      return;
+    }
+    nodes.editMonthsPreview.textContent =
+      'Badge preview: ' +
+      formatRemaining(remaining.months, remaining.days, false) +
+      ' remaining · expires ' +
+      formatDate(expiry);
+  }
+
+  function setExpiryFromMonths() {
+    var months = parseInt(nodes.editMonthsInput.value, 10);
+    if (!months || months < 1 || months > 120) {
+      showEditMonthsError('Enter a number of months between 1 and 120.');
+      return false;
+    }
+    nodes.editMonthsError.hidden = true;
+    var expiry = new Date(Date.now() + monthsToDays(months) * DAY_MS);
+    nodes.editExpiryInput.value = toDateTimeLocal(expiry);
+    updateEditMonthsPreview();
+    return true;
+  }
+
+  function syncMonthsFromExpiry() {
+    var expiry = new Date(nodes.editExpiryInput.value);
+    var remaining = remainingFromExpiry(expiry);
+    if (remaining && !remaining.expired && remaining.totalDays > 0) {
+      var months = Math.max(1, remaining.months);
+      nodes.editMonthsInput.value = String(months);
+    }
+    nodes.editMonthsError.hidden = true;
+    updateEditMonthsPreview();
   }
 
   async function saveEditMonths(event) {
@@ -464,9 +591,14 @@
         '/owners/' + encodeURIComponent(state.editingOwnerId) + '/plan-months',
         { months: months, planExpiresAt: expiryDate.toISOString() }
       );
+      var updatedOwner = result && result.owner ? result.owner : null;
       closeEditMonths();
-      toast('Plan updated (' + planDurationText(months) + ')');
-      if (result && result.owner) updateOwnerCard(result.owner);
+      toast(
+        'Plan updated (' +
+          (updatedOwner ? ownerRemainingLabel(updatedOwner) : planDurationText(months)) +
+          ')'
+      );
+      if (updatedOwner) updateOwnerCard(updatedOwner);
       await loadOwners();
     } catch (error) {
       if (error.message !== 'Unauthorized') {
@@ -1116,16 +1248,19 @@
   if (nodes.editMonthsCancel) {
     nodes.editMonthsCancel.addEventListener('click', closeEditMonths);
   }
+  if (nodes.editMonthsInput) {
+    nodes.editMonthsInput.addEventListener('input', function () {
+      setExpiryFromMonths();
+    });
+  }
+  if (nodes.editExpiryInput) {
+    nodes.editExpiryInput.addEventListener('input', function () {
+      syncMonthsFromExpiry();
+    });
+  }
   if (nodes.editMonthsFromToday) {
     nodes.editMonthsFromToday.addEventListener('click', function () {
-      var months = parseInt(nodes.editMonthsInput.value, 10);
-      if (!months || months < 1 || months > 120) {
-        showEditMonthsError('Enter a number of months between 1 and 120.');
-        return;
-      }
-      nodes.editMonthsError.hidden = true;
-      var expiry = new Date(Date.now() + monthsToDays(months) * 86400000);
-      nodes.editExpiryInput.value = toDateTimeLocal(expiry);
+      setExpiryFromMonths();
     });
   }
   if (nodes.editMonthsModal) {

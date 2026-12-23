@@ -153,7 +153,7 @@ Auth required။ လက်ရှိ owner profile + derived `access` (`active`/`
 **Response 200**
 
 ```json
-{ "owner": { "id": "...", "phone": "...", "ownerName": "...", "fieldName": "...", "publicId": "...", "status": "active", "plan": "monthly", "planMonths": 1, "planExpiresAt": "2027-01-19T10:00:00Z", "access": "active", "trial": false } }
+{ "owner": { "id": "...", "phone": "...", "ownerName": "...", "fieldName": "...", "publicId": "...", "status": "active", "plan": "monthly", "planMonths": 1, "planExpiresAt": "2027-01-19T10:00:00Z", "access": "active", "trial": false, "remainingMonths": 0, "remainingDays": 27, "remainingDaysTotal": 27 } }
 ```
 
 > App ရဲ့ sync engine က ဒီ endpoint ကို အရင် fetch ပြီး profile/subscription cache ကို local မှာ သိမ်းသည်။ `access != active` ဆို read-only mode ဝင်သည်။
@@ -711,7 +711,7 @@ Auth required။ Token revoke → `{ "ok": true }`။
 **Response 200**
 
 ```json
-{ "items": [ { "id": "...", "phone": "...", "ownerName": "...", "fieldName": "...", "publicId": "...", "status": "active", "plan": "trial", "planMonths": 0, "planExpiresAt": "...", "access": "active", "trial": true } ], "total": 1, "page": 1, "limit": 50 }
+{ "items": [ { "id": "...", "phone": "...", "ownerName": "...", "fieldName": "...", "publicId": "...", "status": "active", "plan": "trial", "planMonths": 0, "planExpiresAt": "...", "access": "active", "trial": true, "remainingMonths": 0, "remainingDays": 7, "remainingDaysTotal": 7 } ], "total": 1, "page": 1, "limit": 50 }
 ```
 
 ### GET `/admin/owners/:id`
@@ -741,6 +741,7 @@ Admin က ရွေးထားသော စုစုပေါင်းလနှ
 - `planExpiresAt` ပါလာရင် expiry ကို အတိအကျ အဲဒီအချိန်သတ်မှတ် (မှားပြီး ပိုတိုးထားတဲ့ expiry ကို တိုက်ရိုက်ပြန်လျှော့နိုင်)
 - `planExpiresAt` မပါရင် — Active owner: `planExpiresAt += (newMonths − oldMonths) × 30 days`; Expired owner တွင် လတိုးလျှင် `now + durationDays(months)`
 - `planMonths = months`; trial/custom owner ကို `plan = custom-{months}m` သတ်မှတ်
+- Response ရဲ့ `publicOwner` တွင် expiry မှ ယနေ့ (Myanmar date UTC+6:30၊ 30-day months) အထိ ကျန်လ/ရက် `remainingMonths`, `remainingDays`, `remainingDaysTotal` ပါသည် (expired ဆိုရင် ၀); admin owner card badge သည် ဒီတန်ဖိုးကို ပြသည်။ Admin Edit modal သည် လပြောင်းလျှင် expiry ကို `now + durationDays(months)` ဖြင့် auto-update လုပ်ပြီး expiry ပြောင်းလျှင် လ/badge preview ကို auto-update လုပ်ကာ Save တွင် `{months, planExpiresAt}` နှစ်ခုလုံး ပို့သည်။
 - 1–120 ပြင်ပ၊ invalid ISO date သို့မဟုတ် body မမှန်ရင် `400 VALIDATION_ERROR`
 
 ### GET `/admin/payments`

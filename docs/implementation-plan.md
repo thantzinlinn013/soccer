@@ -413,7 +413,8 @@ soccer/
 - [x] Admin owner card adds compact `Edit` button beside month badge → modal with months + expiry datetime + `Set expiry from today (months × 30 days)`; extend/save responses update card badge + expiry immediately (DOM replace before reload); admin assets cache-busted `?v=10`
 - [x] Admin plan catalog rows show duration + price with `Edit`; Edit/Add modal sets months (1–120) + monthly fee/price and auto-saves via `PUT /admin/platform-settings`; Remove confirms and auto-saves; client + server reject duplicate duration (`400 VALIDATION_ERROR`); admin assets cache-busted `?v=11`
 - [x] Owner app `_planLabel` shows cumulative months for monthly/yearly plans when `planMonths` > base
-- [x] Tests: server **64 pass / 9 suites** (cumulative extend + edit months + validation); app **157 pass** (settings cumulative months widget test)
+- [x] Expiry-matched admin badge: `remainingPlanDuration` (`remainingMonths` / `remainingDays` / `remainingDaysTotal` on `publicOwner`, Myanmar date UTC+6:30, 30-day months) — Dec 23, 2026 → May 22, 2027 = 5 months; owner card badge derives from expiry; Edit modal syncs months↔expiry with live preview; assets `?v=12`
+- [x] Tests: server **64 pass / 9 suites** (cumulative extend + edit months + validation + remaining duration examples); app **157 pass** (settings cumulative months widget test)
 - [x] Docs updated
 
 ### Requirements ၉ — Report category filter + account name/phone edit (✅ code + tests)
