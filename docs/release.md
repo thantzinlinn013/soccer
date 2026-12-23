@@ -1,6 +1,6 @@
 # Release Guide — Soccer Field Ledger
 
-> **Status:** Release candidate v0.9 — Phase 0–10 + Requirements ၄–၁၀ + ၁–၃ + blue/white UI/UX redesign + online booking/MMQR (Phase 1 server live, Phase 2 client web live, Phase 3 owner app pushed/deployed) + Phase 4 pending; production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: real-device QA, Atlas backup/monitoring, legacy data decision
+> **Status:** Release candidate v0.9 — Phase 0–10 + Requirements ၄–၁၀ + ၁–၃ + blue/white UI/UX redesign + online booking/MMQR (Phase 1 server live, Phase 2 client web live, Phase 3 owner app pushed/deployed + signed APK/AAB rebuilt) + Phase 4 pending; production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: real-device QA, Atlas backup/monitoring, legacy data decision
 > **Last updated:** 2026-12-23
 >
 > **Related guides:** `docs/device-testing.md` (real Android device အဆင့်ဆင့် စမ်းသပ်ရန်) နှင့်
@@ -97,12 +97,13 @@ flutter build apk --release \
 ```
 
 Output: `app/build/app/outputs/bundle/release/app-release.aab` နှင့်
-`app/build/app/outputs/flutter-apk/app-release.apk`။ နောက်ဆုံး build (`a762322`၊
-Requirements ၄–၁၀ + latest ၁–၃ + new logo + PIN unlock logo၊ Render dart-defines): AAB 65.0MB (`1dabd2b8…3dd8`) / APK 66.1MB
-(`8e6df0d1…e4c6`, SHA-256)။ APK copy များ — `~/Desktop/SoccerFieldLedger-v1.0.0-release.apk`
-နှင့် AAB `~/Desktop/SoccerFieldLedger-v1.0.0-release.aab`။ GitHub prerelease:
-`v1.0.0-rc12` (GitHub asset upload ကို `uploads.github.com` TLS timeout ကြောင့် မတင်နိုင်သေးသဖြင့် APK mirror
-`https://files.catbox.moe/gsmtpo.apk`, SHA-256 `8e6df0d1…e4c6`; local copies Desktop မှာ)။
+`app/build/app/outputs/flutter-apk/app-release.apk`။ နောက်ဆုံး build (`0059ce5`၊ Phase 3 owner app online booking settings + requests + sync၊ Render dart-defines၊ 2026-12-23):
+AAB 69.1MB (`f5c708b2…02e6`, SHA-256) / APK 71.1MB (`cec0a581…abeb`, SHA-256)။
+APK/AAB copy များ — `~/Desktop/SoccerFieldLedger-v1.0.0-phase3-release.apk` နှင့်
+`~/Desktop/SoccerFieldLedger-v1.0.0-phase3-release.aab`။ Signing certificate verify:
+`CN=Soccer Field Ledger`၊ SHA-256 `41fec8b9ac37983b4257b629a55f199ba84f921a2de7da784ebda7dfec1a387a`။
+ယခင် rc12 build (`a762322`) — AAB 65.0MB / APK 66.1MB (`8e6df0d1…e4c6`);
+GitHub prerelease `v1.0.0-rc12` APK mirror `https://files.catbox.moe/gsmtpo.apk`။
 
 လိုအပ်ချက်: Android SDK **cmdline-tools** (Flutter က AAB ထဲမှာ debug symbols
 ကျန်မကျန် စစ်ရန် `apkanalyzer` ကို ရှာသည်)။ မရှိလျှင် build ပြီးသော်လည်း
@@ -320,7 +321,7 @@ settings (my + en).
 - **Online booking requests screen** (`/online-bookings`): cached list with pull-to-refresh, status filter chips, detail sheet (customer phone, sender name/phone/transaction ref/time, slip preview, review note) and Approve / Reject with optional review note; calls `POST /online-bookings/:id/approve|reject`, updates local cache, triggers background sync so the new booking appears. Localized API error messages (SLOT_TAKEN/SLOT_PAST/PAYMENT_NOT_SUBMITTED/...).
 - **Paid-cancellation no-refund notice in owner app**: cancelling a prepaid online booking shows `cancelPaidBookingHint` + bilingual no-refund notice in the confirm dialog; booking tile/detail show "prepayment retained (no refund)"; retained `paidAmount` counted in daily/monthly/yearly reports/local day stats.
 - **In-app notifications**: Home bell with pending-review count badge + notification card (`{team} submitted an online payment` + View); refreshed every 30s, on app resume, pull-to-refresh and sync pull.
-- **Tests/verification:** Flutter **175 tests** pass + `flutter analyze` clean; server **81 tests / 10 suites** pass + lint/typecheck/build clean; Android debug APK build succeeded (release APK/AAB not rebuilt yet); iOS `NSPhotoLibraryUsageDescription` added.
+- **Tests/verification:** Flutter **175 tests** pass + `flutter analyze` clean; server **81 tests / 10 suites** pass + lint/typecheck/build clean; Android debug + **signed release APK (71.1MB) / AAB (69.1MB)** rebuilt with Render dart-defines (`0059ce5`), `apksigner` cert verified; iOS `NSPhotoLibraryUsageDescription` added.
 - **Docs:** `docs/api.md` §9b/sync pull, `docs/requirements.md` §11 Phase 3, `docs/device-testing.md` §13.2.
 - **Deploy:** commit `0059ce5` pushed to `main` (2026-12-23) → Render auto-deploy; production smoke `/api/v1/health` 200 `db: connected`, `/admin` 200, `/privacy` 200, owner endpoints 401 without token; real-device QA ကျန်ရှိ။
 
