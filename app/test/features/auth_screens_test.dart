@@ -176,6 +176,15 @@ void main() {
 
     expect(find.text(_my.unlockTitle), findsOneWidget);
     expect(find.text(_my.forgotPin), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName == 'assets/images/logo.png',
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.text(_my.forgotPin));
     await tester.pump();

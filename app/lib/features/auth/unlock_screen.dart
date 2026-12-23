@@ -156,13 +156,13 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
             children: [
               Center(
-                child: CircleAvatar(
-                  radius: 38,
-                  backgroundColor: scheme.primaryContainer,
-                  child: Icon(
-                    Icons.lock_outline,
-                    size: 34,
-                    color: scheme.onPrimaryContainer,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: Image.asset(
+                    'assets/images/logo.png',
+                    width: 104,
+                    height: 104,
+                    fit: BoxFit.cover,
                   ),
                 ),
               ),
