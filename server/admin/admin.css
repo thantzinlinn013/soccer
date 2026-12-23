@@ -270,18 +270,28 @@ textarea:focus {
 }
 
 .plan-row {
-  display: grid;
-  grid-template-columns: minmax(120px, 1fr) minmax(140px, 1fr) auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 10px;
-  align-items: end;
-  padding: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--field);
 }
 
-.plan-row .btn {
-  margin-bottom: 2px;
+.plan-summary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.plan-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .tabs {

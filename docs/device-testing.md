@@ -276,6 +276,7 @@
 
 ### 8.4 Plans + senderName + admin dark mode (Requirements ၅b, ၇)
 1. Admin → Pricing & payment info → 1/3/6/12 months preset နှင့် Custom months ထည့်၊ ဈေးနှုန်းသတ်မှတ် → Save။
+   - ရှိပြီးသား plan တစ်ခုရဲ့ **Edit** → လအရေအတွက်နှင့် ကျသင့်ငွေ (MMK) ပြောင်း → Save plan → row နှင့် owner app Billing plan chip ချက်ချင်း update ဖြစ်လား? လတူတူ plan ထပ်ထည့်ရင် error ပြလား?
 2. Owner app Billing → plan chips အားလုံး ပေါ်လား? Plan ရွေးလျှင် duration/price ပြောင်းလား?
 3. Payment notice တွင် **ငွေလွှဲအကောင့် အမည်** + ဖုန်းနံပါတ် ထည့် → submit → history တွင် ပြလား?
 4. Admin → Payments → ခုနက payment card တွင် **Transfer account name** နှင့် duration ပြလား?

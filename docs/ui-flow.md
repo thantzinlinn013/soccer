@@ -380,7 +380,8 @@ Tabs:
   │     card: owner, plan duration, amount, method, Transfer account name (senderName), sender phone, reference, note, createdAt
   │     actions: Approve (extends by payment duration) / Reject — optional reviewNote
   └── Pricing & payment info
-        Plan catalog editor: preset buttons 1 / 3 / 6 / 12 months + Custom months; rows duration (months) + price (MMK) + Remove
+        Plan catalog editor: preset buttons 1 / 3 / 6 / 12 months + Custom months; rows show duration (months) + price (MMK) + Edit + Remove
+        Edit / Add modal: duration months (1–120) + monthly fee / plan price (MMK) → Save persists immediately (PUT /admin/platform-settings); duplicate duration rejected
         KBZPay/WavePay/Bank fields; instructions
         Save → PUT /admin/platform-settings → app/billing/public platform မှာ ချက်ချင်းထင်ဟပ်
   ▼

@@ -14,6 +14,9 @@
     owners: { page: 1, limit: 20, total: 0, items: [] },
     payments: { page: 1, limit: 20, total: 0, items: [] },
     editingOwnerId: null,
+    editingPlanIndex: null,
+    editingPlanIsNew: false,
+    editingPlanMonths: 1,
   };
 
   var nodes = {
@@ -60,6 +63,15 @@
     editMonthsError: document.getElementById('edit-months-error'),
     editMonthsCancel: document.getElementById('edit-months-cancel'),
     editMonthsSave: document.getElementById('edit-months-save'),
+    editPlanModal: document.getElementById('edit-plan-modal'),
+    editPlanTitle: document.getElementById('edit-plan-title'),
+    editPlanSubtitle: document.getElementById('edit-plan-subtitle'),
+    editPlanForm: document.getElementById('edit-plan-form'),
+    editPlanMonths: document.getElementById('edit-plan-months'),
+    editPlanPrice: document.getElementById('edit-plan-price'),
+    editPlanError: document.getElementById('edit-plan-error'),
+    editPlanCancel: document.getElementById('edit-plan-cancel'),
+    editPlanSave: document.getElementById('edit-plan-save'),
   };
 
   function loadToken() {
@@ -710,24 +722,195 @@
           '<div class="plan-row" data-index="' +
           index +
           '">' +
-          '<label><span>Duration (months)</span>' +
-          '<input type="number" min="1" max="120" step="1" data-plan-field="durationMonths" value="' +
-          escapeHtml(plan.durationMonths) +
-          '" /></label>' +
-          '<label><span>Price (MMK)</span>' +
-          '<input type="number" min="0" step="1" data-plan-field="price" value="' +
-          escapeHtml(plan.price) +
-          '" /></label>' +
-          '<button class="btn danger" type="button" data-remove-plan="' +
+          '<div class="plan-summary">' +
+          '<strong>' +
+          escapeHtml(planDurationText(plan.durationMonths)) +
+          '</strong>' +
+          '<span>' +
+          escapeHtml(money(plan.price)) +
+          '</span>' +
+          (Number(plan.durationMonths) === 1
+            ? '<span class="muted small-text">1-month rate for custom months</span>'
+            : '') +
+          '</div>' +
+          '<div class="plan-actions">' +
+          '<button class="btn small" type="button" data-edit-plan="' +
+          index +
+          '">Edit</button>' +
+          '<button class="btn danger small" type="button" data-remove-plan="' +
           index +
           '">Remove</button>' +
+          '</div>' +
           '</div>'
         );
       })
       .join('');
   }
 
-  function addPlan(durationMonths, price) {
+  function validatePlans(plans) {
+    var seenMonths = {};
+    var payload = [];
+    for (var i = 0; i < plans.length; i += 1) {
+      var months = parseInt(plans[i].durationMonths, 10) || 0;
+      var price = parseInt(plans[i].price, 10) || 0;
+      if (months < 1 || months > 120) {
+        throw new Error('Plan duration must be between 1 and 120 months.');
+      }
+      if (price <= 0) {
+        throw new Error('Each plan price must be greater than zero.');
+      }
+      if (seenMonths[months]) {
+        throw new Error('A ' + planDurationText(months) + ' plan already exists.');
+      }
+      seenMonths[months] = true;
+      var entry = { durationMonths: months, price: price };
+      if (plans[i].id) entry.id = plans[i].id;
+      payload.push(entry);
+    }
+    return payload;
+  }
+
+  async function persistPlans(plans, successMessage) {
+    var saved = await api('PUT', '/platform-settings', {
+      plans: validatePlans(plans),
+    });
+    state.plans = normalizePlans(saved);
+    state.plansLoaded = true;
+    renderPlans();
+    nodes.settingsSaved.hidden = false;
+    if (successMessage) toast(successMessage);
+  }
+
+  function availablePlanId(months, plans, skipIndex) {
+    var preferred = months === 1 ? 'monthly' : months === 12 ? 'yearly' : '';
+    if (!preferred) return '';
+    for (var i = 0; i < plans.length; i += 1) {
+      if (i !== skipIndex && plans[i].id === preferred) return '';
+    }
+    return preferred;
+  }
+
+  function openEditPlan(index, presetMonths) {
+    if (!nodes.editPlanModal) return;
+    var plan = null;
+    if (index !== null && index !== undefined) {
+      plan = state.plans[index];
+      if (!plan) return;
+    }
+    state.editingPlanIndex = plan ? index : null;
+    state.editingPlanIsNew = !plan;
+    state.editingPlanMonths = plan
+      ? Number(plan.durationMonths)
+      : Number(presetMonths || 1);
+    if (nodes.editPlanTitle) {
+      nodes.editPlanTitle.textContent = plan
+        ? 'Edit subscription plan'
+        : 'Add subscription plan';
+    }
+    nodes.editPlanSubtitle.textContent = plan
+      ? 'Edit ' +
+        planDurationText(plan.durationMonths) +
+        ' plan · ' +
+        money(plan.price)
+      : 'New plan · enter months and price';
+    nodes.editPlanMonths.value = String(state.editingPlanMonths);
+    nodes.editPlanPrice.value =
+      plan && Number(plan.price) > 0 ? String(plan.price) : '';
+    nodes.editPlanError.hidden = true;
+    nodes.editPlanError.textContent = '';
+    nodes.editPlanModal.hidden = false;
+    if (plan && Number(plan.price) > 0) nodes.editPlanMonths.focus();
+    else nodes.editPlanPrice.focus();
+  }
+
+  function closeEditPlan() {
+    if (!nodes.editPlanModal) return;
+    nodes.editPlanModal.hidden = true;
+    state.editingPlanIndex = null;
+    state.editingPlanIsNew = false;
+  }
+
+  function showEditPlanError(message) {
+    nodes.editPlanError.textContent = message;
+    nodes.editPlanError.hidden = false;
+  }
+
+  async function saveEditPlan(event) {
+    event.preventDefault();
+    nodes.editPlanError.hidden = true;
+    var months = parseInt(nodes.editPlanMonths.value, 10);
+    if (!months || months < 1 || months > 120) {
+      showEditPlanError('Enter a number of months between 1 and 120.');
+      return;
+    }
+    var price = parseInt(nodes.editPlanPrice.value, 10);
+    if (!price || price < 1) {
+      showEditPlanError('Enter a plan price greater than zero (MMK).');
+      return;
+    }
+    var index = state.editingPlanIndex;
+    var isNew = state.editingPlanIsNew || index === null;
+    var candidate = state.plans.slice();
+    for (var i = 0; i < candidate.length; i += 1) {
+      if (i !== index && Number(candidate[i].durationMonths) === months) {
+        showEditPlanError(
+          'A ' + planDurationText(months) + ' plan already exists.'
+        );
+        return;
+      }
+    }
+    var id = '';
+    if (!isNew && state.plans[index]) {
+      var oldPlan = state.plans[index];
+      if (Number(oldPlan.durationMonths) === months) id = oldPlan.id || '';
+      else id = availablePlanId(months, candidate, index);
+    } else {
+      id = availablePlanId(months, candidate, -1);
+    }
+    var updated = { id: id, durationMonths: months, price: price };
+    if (isNew) candidate.push(updated);
+    else candidate[index] = updated;
+    candidate.sort(function (left, right) {
+      return left.durationMonths - right.durationMonths;
+    });
+    nodes.editPlanSave.disabled = true;
+    try {
+      await persistPlans(candidate, isNew ? 'Plan added' : 'Plan updated');
+      closeEditPlan();
+    } catch (error) {
+      if (error.message !== 'Unauthorized') {
+        showEditPlanError(error.message);
+      }
+    } finally {
+      nodes.editPlanSave.disabled = false;
+    }
+  }
+
+  async function removePlan(index) {
+    var plan = state.plans[index];
+    if (!plan) return;
+    if (
+      !window.confirm(
+        'Remove the ' +
+          planDurationText(plan.durationMonths) +
+          ' plan (' +
+          money(plan.price) +
+          ')?'
+      )
+    ) {
+      return;
+    }
+    var remaining = state.plans.filter(function (_plan, planIndex) {
+      return planIndex !== index;
+    });
+    try {
+      await persistPlans(remaining, 'Plan removed');
+    } catch (error) {
+      if (error.message !== 'Unauthorized') toast(error.message);
+    }
+  }
+
+  function addPlan(durationMonths) {
     var months = Number(durationMonths);
     if (!months || months < 1 || months > 120) {
       toast('Enter a number of months between 1 and 120');
@@ -740,15 +923,7 @@
       toast('A ' + planDurationText(months) + ' plan already exists');
       return;
     }
-    state.plans.push({
-      id: months === 1 ? 'monthly' : months === 12 ? 'yearly' : '',
-      durationMonths: months,
-      price: price || 0,
-    });
-    state.plans.sort(function (left, right) {
-      return left.durationMonths - right.durationMonths;
-    });
-    renderPlans();
+    openEditPlan(null, months);
   }
 
   async function loadPlans() {
@@ -786,20 +961,11 @@
     nodes.settingsSaved.hidden = true;
 
     var plans = [];
-    for (var i = 0; i < state.plans.length; i += 1) {
-      var months = parseInt(state.plans[i].durationMonths, 10) || 0;
-      var price = parseInt(state.plans[i].price, 10) || 0;
-      if (months < 1 || months > 120) {
-        showError(nodes.settingsError, 'Plan duration must be between 1 and 120 months.');
-        return;
-      }
-      if (price <= 0) {
-        showError(nodes.settingsError, 'Each plan price must be greater than zero.');
-        return;
-      }
-      var entry = { durationMonths: months, price: price };
-      if (state.plans[i].id) entry.id = state.plans[i].id;
-      plans.push(entry);
+    try {
+      plans = validatePlans(state.plans);
+    } catch (error) {
+      showError(nodes.settingsError, error.message);
+      return;
     }
 
     var payload = {
@@ -967,12 +1133,24 @@
       if (event.target === nodes.editMonthsModal) closeEditMonths();
     });
   }
+  if (nodes.editPlanForm) {
+    nodes.editPlanForm.addEventListener('submit', saveEditPlan);
+  }
+  if (nodes.editPlanCancel) {
+    nodes.editPlanCancel.addEventListener('click', closeEditPlan);
+  }
+  if (nodes.editPlanModal) {
+    nodes.editPlanModal.addEventListener('click', function (event) {
+      if (event.target === nodes.editPlanModal) closeEditPlan();
+    });
+  }
   document.addEventListener('keydown', function (event) {
-    if (
-      event.key === 'Escape' &&
-      nodes.editMonthsModal &&
-      !nodes.editMonthsModal.hidden
-    ) {
+    if (event.key !== 'Escape') return;
+    if (nodes.editPlanModal && !nodes.editPlanModal.hidden) {
+      closeEditPlan();
+      return;
+    }
+    if (nodes.editMonthsModal && !nodes.editMonthsModal.hidden) {
       closeEditMonths();
     }
   });
@@ -987,34 +1165,32 @@
 
   for (var p = 0; p < nodes.addPlanButtons.length; p += 1) {
     nodes.addPlanButtons[p].addEventListener('click', function (event) {
-      addPlan(event.currentTarget.getAttribute('data-add-plan'), 0);
+      addPlan(event.currentTarget.getAttribute('data-add-plan'));
     });
   }
   if (nodes.addCustomPlan) {
     nodes.addCustomPlan.addEventListener('click', function () {
       var answer = window.prompt('How many months? (1-120)', '2');
       if (answer === null) return;
-      addPlan(parseInt(answer, 10), 0);
+      addPlan(parseInt(answer, 10));
     });
   }
   if (nodes.plansList) {
-    nodes.plansList.addEventListener('input', function (event) {
-      var input = event.target.closest('[data-plan-field]');
-      if (!input) return;
-      var row = input.closest('.plan-row');
-      if (!row) return;
-      var index = parseInt(row.getAttribute('data-index'), 10);
-      if (Number.isNaN(index) || !state.plans[index]) return;
-      var field = input.getAttribute('data-plan-field');
-      state.plans[index][field] = parseInt(input.value, 10) || 0;
-    });
     nodes.plansList.addEventListener('click', function (event) {
-      var button = event.target.closest('[data-remove-plan]');
-      if (!button) return;
-      var index = parseInt(button.getAttribute('data-remove-plan'), 10);
-      if (Number.isNaN(index)) return;
-      state.plans.splice(index, 1);
-      renderPlans();
+      var editButton = event.target.closest('[data-edit-plan]');
+      if (editButton) {
+        var editIndex = parseInt(editButton.getAttribute('data-edit-plan'), 10);
+        if (!Number.isNaN(editIndex)) openEditPlan(editIndex);
+        return;
+      }
+      var removeButton = event.target.closest('[data-remove-plan]');
+      if (!removeButton) return;
+      var removeIndex = parseInt(
+        removeButton.getAttribute('data-remove-plan'),
+        10
+      );
+      if (Number.isNaN(removeIndex)) return;
+      removePlan(removeIndex);
     });
   }
 

@@ -569,6 +569,52 @@ describe('platform admin', () => {
     const publicInfo = await request(app).get('/api/v1/public/platform');
     expect(publicInfo.body.plans).toHaveLength(5);
 
+    const duplicateDuration = await request(app)
+      .put('/api/v1/admin/platform-settings')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        plans: [
+          { id: 'a', durationMonths: 3, price: 80000 },
+          { id: 'b', durationMonths: 3, price: 90000 },
+        ],
+      });
+    expect(duplicateDuration.status).toBe(400);
+    expect(duplicateDuration.body.error.code).toBe('VALIDATION_ERROR');
+
+    const editedPlans = await request(app)
+      .put('/api/v1/admin/platform-settings')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        plans: [
+          { id: '1m', durationMonths: 1, price: 35000 },
+          { id: '3m', durationMonths: 2, price: 65000 },
+          { id: '6m', durationMonths: 6, price: 160000 },
+        ],
+      });
+    expect(editedPlans.status).toBe(200);
+    expect(editedPlans.body.monthlyPrice).toBe(35000);
+    expect(editedPlans.body.plans).toEqual(
+      expect.arrayContaining([
+        { id: '1m', durationMonths: 1, price: 35000 },
+        { id: '3m', durationMonths: 2, price: 65000 },
+        { id: '6m', durationMonths: 6, price: 160000 },
+      ]),
+    );
+
+    // Restore the original five-plan catalog for the remaining assertions.
+    await request(app)
+      .put('/api/v1/admin/platform-settings')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        plans: [
+          { id: '1m', durationMonths: 1, price: 30000 },
+          { id: '3m', durationMonths: 3, price: 80000 },
+          { id: '6m', durationMonths: 6, price: 150000 },
+          { id: '12m', durationMonths: 12, price: 300000 },
+          { id: 'custom-2m', durationMonths: 2, price: 55000 },
+        ],
+      });
+
     const missingName = await request(app)
       .post('/api/v1/account/payments')
       .set('Authorization', `Bearer ${owner.token}`)

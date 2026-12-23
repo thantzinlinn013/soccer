@@ -250,7 +250,7 @@
 - Owners list + search (phone/owner/field/publicId) + filter status/access + paging; card မှာ plan/expiry/access/public link
 - Owner card: activate/suspend၊ configured plan များအတိုင်း extend (ဥပမာ +1 month/+3 months/+6 months/+1 year) သို့မဟုတ် custom months ထည့်၊ `Edit months…` ဖြင့် စုစုပေါင်းလ ပြန်ပြင်
 - Payments list (status filter + paging): approve (သက်တမ်းတိုး) / reject — review note ထည့်နိုင်; reviewed ကို repeat ရင် 409; card မှာ senderName (Transfer account name) နှင့် durationMonths ပြ; owner ဖျက်ထားသော record ကို audit အဖြစ် ဆက်ပြ (Deleted by owner marker)
-- Pricing & payment info edit: subscription plans (1/3/6/12 months preset + custom months + ဈေးနှုန်း)၊ KBZPay/WavePay/bank အချက်အလက်, instructions — /public/platform မှာ ချက်ချင်းထင်ဟပ်; custom months rate = 1-month plan price
+- Pricing & payment info edit: subscription plans (1/3/6/12 months preset + custom months + ဈေးနှုန်း; ရှိပြီးသား plan ကို `Edit` ဖြင့် လအရေအတွက်နှင့် ကျသင့်ငွေ ပြန်ပြင်နိုင်ပြီး ချက်ချင်း save)၊ KBZPay/WavePay/bank အချက်အလက်, instructions — /public/platform မှာ ချက်ချင်းထင်ဟပ်; custom months rate = 1-month plan price
 - Web panel light & dark mode toggle (login နှင့် app topbar); localStorage မှတ်ထား; first load တွင် system preference လိုက်
 - CDN မသုံး၊ responsive၊ CSP-safe (external JS/CSS self-hosted)
 
@@ -291,7 +291,7 @@
 | FR-29  | Platform pricing/payment info configurable; `PRICING_NOT_SET` ကာကွယ် | Must |
 | FR-30  | Custom expense categories (add / soft delete / sync / report) | Must |
 | FR-31  | App theme System / Light / Dark (Settings) | Must |
-| FR-32  | Admin plan catalog: 1/3/6/12m presets + custom duration months | Must |
+| FR-32  | Admin plan catalog: 1/3/6/12m presets + custom duration months; existing plans editable (months + price) | Must |
 | FR-33  | Booking form default field fee 15,000 MMK (editable) | Must |
 | FR-34  | Payment notice `senderName` required; admin web dark mode | Must |
 | FR-35  | Owner custom payment months (1–120); amount = 1-month plan price × months; breakdown shown | Must |
@@ -337,6 +337,7 @@
 | BR-34 | Report UI သည် လစဉ်/နှစ်စဉ် expense breakdown တွင် ထွက်ငွေ > 0 ရှိသော category များကိုသာ ပြသည် (0 category များ ဖြင်; လုံးဝမရှိရင် "ထွက်ငွေ မရှိသေးပါ")။ |
 | BR-35 | Owner account name/phone ကို `PATCH /account/me` ဖြင့် ပြင်နိုင်သည်; phone ကို normalize လုပ်ပြီး unique စစ် (`PHONE_TAKEN` 409); token `sub` မပြောင်းလို့ current session ဆက်ရ။ |
 | BR-36 | `planMonths` သည် စုစုပေါင်းခွင့်ပြုလ (cumulative); extend/approve တစ်ခါတိုင်း `planMonths = ယခင် planMonths + durationMonths`။ Admin `POST /admin/owners/:id/plan-months` ဖြင့် စုစုပေါင်းလ (1–120) နှင့် optional `planExpiresAt` ကို ပြန်ပြင်နိုင်သည်; `planExpiresAt` မပါရင် expiry ကို `(new − old) × 30 ရက်` ချိန်ညှိ (expired owner ကို တိုးလျှင် ယနေ့ကနေ `durationDays(months)`); trial/custom ကို `custom-Nm`။ |
+| BR-37 | Plan catalog တွင် `durationMonths` 1–120 နှင့် `price` > 0 ဖြစ်ရမည်; duration ထပ်မရ (server `400 VALIDATION_ERROR`)။ Admin က existing plan ရဲ့ လနှင့် ကျသင့်ငွေကို `Edit` modal မှ ပြင်ပြီး `PUT /admin/platform-settings` ဖြင့် ချက်ချင်း save လုပ်သည်; 1-month plan price ပြောင်းရင် owner custom months rate ချက်ချင်းပြောင်းသည်။ |
 | BR-26 | Public schedule link က owner ရဲ့ unique `publicId` (၁၀ လုံး hex) နဲ့ `/schedule/:publicId`; JSON `/api/v1/public/schedule/:publicId`။ |
 | BR-27 | Booking အချိန်မရောက်သေးဘဲ cancel လုပ်ထားတဲ့ record ကို day view မှာ free slot အဖြစ်ပြ (ပြန်ဘွတ်ကင်လုပ်နိုင်); အချိန်ကျော်သွားပြီးမှ cancel လုပ်ထားတာကို cancelled အဖြစ်ပြ။ Record ကို မဖျက်ဘဲ သိမ်းထား။ |
 | BR-28 | Past slot ကို အသစ်မှတ်တမ်းတင်ရင် "အချိန်ကျော်သွားပါပြီ" confirm ပြီးမှ `completed` / `cancelled` ၂ မျိုးသာ ခွင့်ပြု။ |

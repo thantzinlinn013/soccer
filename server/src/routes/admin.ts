@@ -337,6 +337,7 @@ adminRouter.put('/platform-settings', async (request, response) => {
 
   if (rawPlans !== undefined) {
     const seen = new Set<string>();
+    const seenMonths = new Set<number>();
     plans = rawPlans.map((plan) => {
       const id = plan.id && plan.id.trim().length > 0 ? plan.id.trim() : randomUUID();
       if (seen.has(id)) {
@@ -344,7 +345,16 @@ adminRouter.put('/platform-settings', async (request, response) => {
           { field: 'plans', message: 'Plan ids must be unique' },
         ]);
       }
+      if (seenMonths.has(plan.durationMonths)) {
+        throw new ApiError(
+          400,
+          'VALIDATION_ERROR',
+          `Duplicate plan duration: ${plan.durationMonths} months`,
+          [{ field: 'plans', message: 'Plan durations must be unique' }],
+        );
+      }
       seen.add(id);
+      seenMonths.add(plan.durationMonths);
       return { id, durationMonths: plan.durationMonths, price: plan.price };
     });
     // Keep legacy fields aligned for older app builds.

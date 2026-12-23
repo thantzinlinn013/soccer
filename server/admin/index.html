@@ -8,7 +8,7 @@
     <link rel="icon" type="image/png" href="/public/logo.png" />
     <link rel="apple-touch-icon" href="/public/logo.png" />
     <script src="/admin-assets/theme.js"></script>
-    <link rel="stylesheet" href="/admin-assets/admin.css?v=10" />
+    <link rel="stylesheet" href="/admin-assets/admin.css?v=11" />
   </head>
   <body>
     <main id="login-view" class="login-shell">
@@ -133,12 +133,16 @@
               Leave no plans to show "pricing not set".
             </p>
             <div class="preset-row">
-              <button class="btn" type="button" data-add-plan="1">1 month</button>
-              <button class="btn" type="button" data-add-plan="3">3 months</button>
-              <button class="btn" type="button" data-add-plan="6">6 months</button>
-              <button class="btn" type="button" data-add-plan="12">1 year</button>
-              <button class="btn" id="add-custom-plan" type="button">Custom months</button>
+              <button class="btn" type="button" data-add-plan="1">+ 1 month</button>
+              <button class="btn" type="button" data-add-plan="3">+ 3 months</button>
+              <button class="btn" type="button" data-add-plan="6">+ 6 months</button>
+              <button class="btn" type="button" data-add-plan="12">+ 1 year</button>
+              <button class="btn" id="add-custom-plan" type="button">+ Custom months</button>
             </div>
+            <p class="muted small-text">
+              Current plans — click Edit to change the months or price (MMK).
+              Plan edits are saved automatically.
+            </p>
             <div id="plans-list" class="plans-list"></div>
           </fieldset>
 
@@ -173,6 +177,39 @@
           <p id="settings-saved" class="success wide" role="status" hidden>Saved</p>
           <div class="wide">
             <button class="btn primary" type="submit">Save settings</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div id="edit-plan-modal" class="modal-backdrop" hidden>
+      <section
+        class="modal-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-plan-title"
+      >
+        <div>
+          <h2 id="edit-plan-title">Edit subscription plan</h2>
+          <p id="edit-plan-subtitle" class="muted small-text"></p>
+        </div>
+        <form id="edit-plan-form" class="stack">
+          <label>
+            <span>Duration (months, 1–120)</span>
+            <input id="edit-plan-months" type="number" min="1" max="120" step="1" required />
+          </label>
+          <label>
+            <span>Monthly fee / plan price (MMK)</span>
+            <input id="edit-plan-price" type="number" min="1" step="1" required />
+          </label>
+          <p class="muted small-text">
+            The 1-month plan price is also used to calculate owner-entered custom
+            months. Keep a 1-month plan with a price above zero for custom months.
+          </p>
+          <p id="edit-plan-error" class="error" role="alert" hidden></p>
+          <div class="modal-actions">
+            <button id="edit-plan-cancel" class="btn" type="button">Cancel</button>
+            <button id="edit-plan-save" class="btn primary" type="submit">Save plan</button>
           </div>
         </form>
       </section>
@@ -218,6 +255,6 @@
     </div>
 
     <div id="toast" class="toast" role="status" hidden></div>
-    <script src="/admin-assets/admin.js?v=10" defer></script>
+    <script src="/admin-assets/admin.js?v=11" defer></script>
   </body>
 </html>

@@ -779,9 +779,9 @@ Admin က ရွေးထားသော စုစုပေါင်းလနှ
 
 ### PUT `/admin/platform-settings`
 
-**Request:** `publicPlatformInfo` fields (partial) — `plans: [{ "id"?: string, "durationMonths": 1..120, "price": 1..100000000 }]`, KBZPay/WavePay/bank fields, `instructions`; legacy `monthlyPrice`/`yearlyPrice` int ≥ 0 (client က `plans` မပို့ဘဲ legacy fields ပို့ရင် `plans` ရှင်းပြီး legacy pricing mode ပြန်သုံး။ `plans` ပို့ရင် 1m/12m price ကို `monthlyPrice`/`yearlyPrice` သို့ auto derive လုပ်။ `id` မပါရင် server က UUID generate လုပ်; id ထပ်ရင် `400 VALIDATION_ERROR`။)
+**Request:** `publicPlatformInfo` fields (partial) — `plans: [{ "id"?: string, "durationMonths": 1..120, "price": 1..100000000 }]`, KBZPay/WavePay/bank fields, `instructions`; legacy `monthlyPrice`/`yearlyPrice` int ≥ 0 (client က `plans` မပို့ဘဲ legacy fields ပို့ရင် `plans` ရှင်းပြီး legacy pricing mode ပြန်သုံး။ `plans` ပို့ရင် 1m/12m price ကို `monthlyPrice`/`yearlyPrice` သို့ auto derive လုပ်။ `id` မပါရင် server က UUID generate လုပ်; id ထပ်ရင် သို့မဟုတ် `durationMonths` ထပ်ရင် `400 VALIDATION_ERROR`။)
 
-**Response 200:** updated `publicPlatformInfo` — `/api/v1/public/platform` မှာ ချက်ချင်းထင်ဟပ်။ /admin UI တွင် presets (1/3/6/12 months) + custom months/price rows ဖြင့် ပြင်နိုင်သည်။ Owner custom months ဈေးနှုန်းသည် 1-month plan price ကို အခြေခံသည်။
+**Response 200:** updated `publicPlatformInfo` — `/api/v1/public/platform` မှာ ချက်ချင်းထင်ဟပ်။ /admin UI တွင် presets (1/3/6/12 months) + custom months ထည့်နိုင်ပြီး plan တစ်ခုစီကို `Edit` modal (လအရေအတွက် + ကျသင့်ငွေ) ဖြင့် ပြင်နိုင်သည်; Edit/Add/Remove လုပ်ရင် `PUT /admin/platform-settings` ဖြင့် ချက်ချင်း save ဖြစ်သည်။ Owner custom months ဈေးနှုန်းသည် 1-month plan price ကို အခြေခံသည်။
 
 ---
 
