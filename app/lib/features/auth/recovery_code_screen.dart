@@ -42,16 +42,31 @@ class _RecoveryCodeScreenState extends ConsumerState<RecoveryCodeScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
           children: [
-            Icon(Icons.key, size: 44, color: scheme.primary),
-            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(
+                  Icons.key_rounded,
+                  size: 26,
+                  color: scheme.primary,
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
             Text(l10n.recoveryShownOnce, style: theme.textTheme.bodyMedium),
             const SizedBox(height: 20),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
               decoration: BoxDecoration(
-                color: scheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: scheme.outlineVariant),
+                color: scheme.primaryContainer.withValues(alpha: 0.65),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: scheme.primary.withValues(alpha: 0.3)),
               ),
               child: SelectableText(
                 widget.code,

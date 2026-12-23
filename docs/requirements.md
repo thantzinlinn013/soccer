@@ -418,3 +418,14 @@
 | 1 | **Current-time display + ongoing highlight** — App နှင့် public schedule တွင် လက်ရှိ Myanmar အချိန်ကို ပြပြီး လက်ရှိအချိန်ကျရောက်နေသော booking/slot ကို အရောင်တစ်မျိုးဖြင့် ပြ | App: `DayViewScreen`/`HomeScreen` တွင် 10s ticker + `Now 7:30 AM` chip; `BookingTile`/free slot highlight + `Now` badge; `slot_schedule.dart` တွင် `isOngoingAt`/`isOngoingBooking`; ARB `now`/`currentTime` (my/en). Public: `index.html` clock, `schedule.css` `.is-now` + legend, `schedule.js` 15s clock + current slot highlight (my/en); `GET /public/schedule/:publicId` returns `nowTime`. |
 | 2 | **Advance cancellation not counted/listed** — လက်ရှိအချိန်မရောက်သေးခင် cancel သွားတဲ့ ပွဲများကို နေ့စဉ် cancelled စာရင်း/count ထဲ မပေါင်းရန်၊ ဘွတ်ကင်ပြန်တင်လို့ရအောင် လွတ်စေရန် | Server `isReleasedCancellation` (`cancelledAt` < scheduled start, Myanmar wall clock); `GET /reports/daily` filters `bookings` array + `cancelledCount` (income still includes retained deposit). App `DayStats.fromBookings(now:)`, `bookingAtSlot` hides released cancellations + slot rebookable; cancelled record retained (no delete). |
 | 3 | **Admin delete unused owner account** — Admin မှ `Edit` button/modal ကနေ delete လုပ်လို့ရအောင် | `DELETE /admin/owners/:id` hard-cascades bookings/expenses/expenseCategories/settings + owner; payments retained for audit (`owner: null`, admin card shows `Deleted owner` + audit note); owner auth rejects deleted owner (`401`); admin Edit modal danger zone with two-step confirm; assets `?v=14`; new logo across app/admin/public. |
+
+---
+
+## 10. Requirement အသစ် (UI/UX) — Production-level modern blue/white design
+
+| အပိုင်း | အကောင်အထည်ဖော်မှု |
+| ------- | ------------------- |
+| Color | အပြာနှင့် အဖြူ တွဲစပ်ထားသော palette — primary `#2563EB`, deep `#1D4ED8`, dark `#1E40AF`, soft `#EFF6FF`, container `#DBEAFE`, sky tertiary `#0EA5E9`, ink `#0F172A`, muted `#64748B`, line `#E2E8F0`, page `#F5F8FF`; dark mode navy `#070D1A`/`#0F172A`/primary `#60A5FA`။ |
+| App | `AppTheme` အသစ် + shared `design_system.dart` widgets; Home gradient income hero + quick actions; modern Day view/slots/stats pills/Now badge; booking/expense tiles; expense hero; report summary + net card; billing subscription hero + payment cards; grouped settings; gradient auth hero/splash; logo PIN unlock card။ |
+| Web | Admin `admin.css?v=15`; public schedule `schedule.css?v=4`; privacy `privacy.css?v=3`; `theme-color=#2563eb`; modern cards/buttons/tabs/badges/modals/call bar; light + dark mode။ |
+| Compatibility | လက်ရှိ function/keys/text/labels/i18n (my/en), 12h AM/PM, current-time highlight, offline/sync, read-only rules အားလုံး မပြောင်းဘဲ ထိန်းသိမ်းထားသည်။ |

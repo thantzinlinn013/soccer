@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/mm_time.dart';
+import '../../core/widgets/design_system.dart';
 import '../../core/widgets/error_state.dart';
 import '../../data/repositories/expense_repository.dart';
 import '../../domain/models/expense.dart';
@@ -85,7 +86,6 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
     final expenses = expensesAsync.value ?? const <Expense>[];
     final total = expenses.fold<int>(0, (sum, expense) => sum + expense.amount);
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final l10n = context.l10n;
     final readOnly = ref.watch(readOnlyProvider);
 
@@ -101,67 +101,103 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(
-              children: [
-                IconButton(
-                  tooltip: l10n.previousMonth,
-                  onPressed: () => _shiftMonth(-1),
-                  icon: const Icon(Icons.chevron_left),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 6,
                 ),
-                Expanded(
-                  child: TextButton.icon(
-                    onPressed: _pickMonth,
-                    icon: const Icon(Icons.calendar_month),
-                    label: Text(
-                      formatMonthLabel(
-                        _month,
-                        locale: Localizations.localeOf(context).languageCode,
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: l10n.previousMonth,
+                      onPressed: () => _shiftMonth(-1),
+                      icon: const Icon(Icons.chevron_left_rounded),
+                    ),
+                    Expanded(
+                      child: TextButton.icon(
+                        onPressed: _pickMonth,
+                        icon: const Icon(
+                          Icons.calendar_month_rounded,
+                          size: 20,
+                        ),
+                        label: Text(
+                          formatMonthLabel(
+                            _month,
+                            locale: Localizations.localeOf(
+                              context,
+                            ).languageCode,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
-                  ),
+                    IconButton(
+                      tooltip: l10n.nextMonth,
+                      onPressed: () => _shiftMonth(1),
+                      icon: const Icon(Icons.chevron_right_rounded),
+                    ),
+                  ],
                 ),
-                IconButton(
-                  tooltip: l10n.nextMonth,
-                  onPressed: () => _shiftMonth(1),
-                  icon: const Icon(Icons.chevron_right),
-                ),
-              ],
+              ),
             ),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Card(
-              elevation: 0,
-              color: scheme.errorContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l10n.totalExpense,
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: scheme.onErrorContainer,
+            child: AppGradientCard(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.totalExpense,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: Colors.white.withValues(alpha: 0.84),
+                            letterSpacing: 0.3,
+                          ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      formatMmk(total),
-                      style: theme.textTheme.headlineMedium?.copyWith(
-                        color: scheme.onErrorContainer,
-                        fontWeight: FontWeight.bold,
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.receipt_long_rounded,
+                          color: Colors.white,
+                          size: 21,
+                        ),
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    formatMmk(total),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.4,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      l10n.recordCount(expenses.length),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onErrorContainer,
-                      ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    l10n.recordCount(expenses.length),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: Colors.white.withValues(alpha: 0.8),
+                      fontWeight: FontWeight.w500,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -183,26 +219,16 @@ class _ExpenseListScreenState extends ConsumerState<ExpenseListScreen> {
                   )
                 : expenses.isEmpty
                 ? ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 104),
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(24),
-                        decoration: BoxDecoration(
-                          color: scheme.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(Icons.receipt_long, color: scheme.outline),
-                            const SizedBox(width: 12),
-                            Expanded(child: Text(l10n.noExpenses)),
-                          ],
-                        ),
+                      AppEmptyState(
+                        icon: Icons.receipt_long_outlined,
+                        message: l10n.noExpenses,
                       ),
                     ],
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 104),
                     itemCount: expenses.length,
                     itemBuilder: (context, index) {
                       final expense = expenses[index];

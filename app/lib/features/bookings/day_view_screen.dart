@@ -136,65 +136,78 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(
-              children: [
-                IconButton(
-                  tooltip: l10n.previousDay,
-                  onPressed: () => _openDate(shiftDate(widget.date, -1)),
-                  icon: const Icon(Icons.chevron_left),
-                ),
-                Expanded(
-                  child: TextButton.icon(
-                    onPressed: _pickDate,
-                    icon: const Icon(Icons.calendar_month),
-                    label: Text(formatDayLabel(widget.date, locale: locale)),
-                  ),
-                ),
-                IconButton(
-                  tooltip: l10n.nextDay,
-                  onPressed: () => _openDate(shiftDate(widget.date, 1)),
-                  icon: const Icon(Icons.chevron_right),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+            child: Card(
+              child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
+                  horizontal: 6,
                   vertical: 6,
                 ),
-                decoration: BoxDecoration(
-                  color: scheme.tertiaryContainer,
-                  borderRadius: BorderRadius.circular(999),
-                ),
                 child: Row(
-                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: scheme.tertiary,
-                        shape: BoxShape.circle,
+                    IconButton(
+                      tooltip: l10n.previousDay,
+                      onPressed: () => _openDate(shiftDate(widget.date, -1)),
+                      icon: const Icon(Icons.chevron_left_rounded),
+                    ),
+                    Expanded(
+                      child: TextButton.icon(
+                        onPressed: _pickDate,
+                        icon: const Icon(Icons.calendar_month_rounded, size: 20),
+                        label: Text(
+                          formatDayLabel(widget.date, locale: locale),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      l10n.currentTime(currentTimeLabel),
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: scheme.onTertiaryContainer,
-                        fontWeight: FontWeight.w700,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
+                    IconButton(
+                      tooltip: l10n.nextDay,
+                      onPressed: () => _openDate(shiftDate(widget.date, 1)),
+                      icon: const Icon(Icons.chevron_right_rounded),
                     ),
                   ],
                 ),
               ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: scheme.tertiaryContainer,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: scheme.tertiary,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        l10n.currentTime(currentTimeLabel),
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: scheme.onTertiaryContainer,
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
           Padding(
@@ -221,7 +234,7 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
                     ),
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 104),
                     itemCount: slots.length,
                     itemBuilder: (context, index) {
                       final slot = slots[index];
@@ -243,58 +256,122 @@ class _DayViewScreenState extends ConsumerState<DayViewScreen> {
                         );
                       }
 
+                      final past = _isPastSlot(slot);
                       return Card(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        elevation: isNow ? 2 : 0,
+                        margin: const EdgeInsets.only(bottom: 10),
+                        elevation: 0,
                         color: isNow
                             ? scheme.tertiaryContainer
-                            : scheme.surfaceContainerHighest.withValues(
-                                alpha: 0.4,
-                              ),
-                        shape: isNow
-                            ? RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                side: BorderSide(
-                                  color: scheme.tertiary,
-                                  width: 2,
-                                ),
-                              )
-                            : null,
-                        child: ListTile(
-                          onTap: readOnly ? null : () => _openNewBooking(slot),
-                          leading: SizedBox(
-                            width: 82,
-                            child: Text(
-                              formatClockTime(slot),
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                color: isNow
-                                    ? scheme.onTertiaryContainer
-                                    : scheme.outline,
-                                fontWeight: isNow ? FontWeight.w700 : null,
-                              ),
-                            ),
+                            : scheme.surface,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                          side: BorderSide(
+                            color: isNow
+                                ? scheme.tertiary
+                                : scheme.outlineVariant,
+                            width: isNow ? 1.6 : 1,
                           ),
-                          title: Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  l10n.free,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
+                        ),
+                        child: InkWell(
+                          onTap: readOnly ? null : () => _openNewBooking(slot),
+                          borderRadius: BorderRadius.circular(18),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 68,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
                                     color: isNow
-                                        ? scheme.onTertiaryContainer
-                                        : scheme.outline,
+                                        ? scheme.tertiary.withValues(
+                                            alpha: 0.14,
+                                          )
+                                        : scheme.surfaceContainerHighest,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        formatClockTime(slot),
+                                        maxLines: 1,
+                                        style: theme.textTheme.labelLarge
+                                            ?.copyWith(
+                                              color: isNow
+                                                  ? scheme.tertiary
+                                                  : scheme.onSurface,
+                                              fontWeight: FontWeight.w800,
+                                              fontFeatures: const [
+                                                FontFeature.tabularFigures(),
+                                              ],
+                                            ),
+                                      ),
+                                      const SizedBox(height: 1),
+                                      Text(
+                                        formatClockTime(slotEnd),
+                                        maxLines: 1,
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                              color: scheme.onSurfaceVariant,
+                                              fontWeight: FontWeight.w600,
+                                              fontFeatures: const [
+                                                FontFeature.tabularFigures(),
+                                              ],
+                                            ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                              ),
-                              if (isNow) ...[
-                                const SizedBox(width: 8),
-                                const NowBadge(),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          l10n.free,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.textTheme.bodyMedium
+                                              ?.copyWith(
+                                                color: isNow
+                                                    ? scheme
+                                                          .onTertiaryContainer
+                                                    : past
+                                                    ? scheme.onSurfaceVariant
+                                                    : scheme.onSurface,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                        ),
+                                      ),
+                                      if (isNow) ...[
+                                        const SizedBox(width: 8),
+                                        const NowBadge(),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                                if (isNow)
+                                  Icon(
+                                    Icons.arrow_forward_rounded,
+                                    size: 18,
+                                    color: scheme.tertiary,
+                                  )
+                                else
+                                  Icon(
+                                    Icons.add_circle_outline_rounded,
+                                    size: 22,
+                                    color: past
+                                        ? scheme.outline
+                                        : scheme.primary,
+                                  ),
                               ],
-                            ],
-                          ),
-                          trailing: Icon(
-                            Icons.add_circle_outline,
-                            color: isNow ? scheme.tertiary : null,
+                            ),
                           ),
                         ),
                       );

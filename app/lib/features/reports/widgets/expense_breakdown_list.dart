@@ -45,45 +45,74 @@ class ExpenseBreakdownList extends StatelessWidget {
 
     if (activeCategories.isEmpty) {
       return Card(
-        margin: EdgeInsets.zero,
         child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Text(
-            context.l10n.noExpenses,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
+          padding: const EdgeInsets.all(18),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.receipt_long_outlined,
+                  color: scheme.onSurfaceVariant,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  context.l10n.noExpenses,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       );
     }
 
     return Card(
-      margin: EdgeInsets.zero,
       child: Column(
         children: [
           for (var index = 0; index < activeCategories.length; index++) ...[
             if (index > 0) const Divider(height: 1),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
               child: Row(
                 children: [
-                  Icon(
-                    activeCategories[index].icon,
-                    size: 20,
-                    color: scheme.primary,
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Icon(
+                      activeCategories[index].icon,
+                      size: 18,
+                      color: scheme.primary,
+                    ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 11),
                   Expanded(
                     child: Text(
                       activeCategories[index].label(context),
-                      style: theme.textTheme.bodyMedium,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                   Text(
                     formatMmk(totals.expenseFor(activeCategories[index])),
                     style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
@@ -92,21 +121,23 @@ class ExpenseBreakdownList extends StatelessWidget {
           ],
           const Divider(height: 1),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
             child: Row(
               children: [
-                const SizedBox(width: 30),
                 Expanded(
                   child: Text(
                     context.l10n.totalExpense,
-                    style: theme.textTheme.titleSmall,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
                 Text(
                   formatMmk(totals.totalExpense),
                   style: theme.textTheme.titleSmall?.copyWith(
                     color: scheme.error,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ],

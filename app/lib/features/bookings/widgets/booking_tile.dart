@@ -25,6 +25,11 @@ class BookingTile extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final cancelled = booking.status == BookingStatus.cancelled;
+    final accent = switch (booking.status) {
+      BookingStatus.booked => scheme.primary,
+      BookingStatus.completed => const Color(0xFF16A34A),
+      BookingStatus.cancelled => scheme.error,
+    };
 
     final money = [
       formatMmk(booking.price),
@@ -33,43 +38,113 @@ class BookingTile extends StatelessWidget {
     ].join(' · ');
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      elevation: isNow ? 2 : null,
-      color: isNow ? scheme.tertiaryContainer : null,
-      shape: isNow
-          ? RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: scheme.tertiary, width: 2),
-            )
-          : null,
-      child: ListTile(
+      margin: const EdgeInsets.only(bottom: 10),
+      elevation: 0,
+      color: isNow ? scheme.tertiaryContainer : scheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(
+          color: isNow ? scheme.tertiary : scheme.outlineVariant,
+          width: isNow ? 1.6 : 1,
+        ),
+      ),
+      child: InkWell(
         onTap: onTap,
-        isThreeLine: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-        title: Text(
-          booking.teamName,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: cancelled
-              ? TextStyle(
-                  decoration: TextDecoration.lineThrough,
-                  color: scheme.outline,
-                )
-              : null,
-        ),
-        subtitle: Text(
-          '${formatTimeRange(booking.startTime, booking.endTime)}\n$money',
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: cancelled ? scheme.outline : null),
-        ),
-        trailing: Column(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            StatusChip(status: booking.status),
-            if (isNow) ...[const SizedBox(height: 4), const NowBadge()],
-          ],
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 4,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: isNow ? scheme.tertiary : accent,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      booking.teamName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        decoration: cancelled
+                            ? TextDecoration.lineThrough
+                            : null,
+                        color: cancelled ? scheme.outline : null,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.schedule_rounded,
+                          size: 14,
+                          color: isNow
+                              ? scheme.onTertiaryContainer
+                              : scheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            formatTimeRange(
+                              booking.startTime,
+                              booking.endTime,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: isNow
+                                  ? scheme.onTertiaryContainer
+                                  : scheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      money,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: cancelled
+                            ? scheme.outline
+                            : (isNow
+                                  ? scheme.onTertiaryContainer
+                                  : scheme.primary),
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  StatusChip(status: booking.status),
+                  if (isNow) ...[
+                    const SizedBox(height: 5),
+                    const NowBadge(),
+                  ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -84,7 +159,7 @@ class NowBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
         color: scheme.tertiary,
         borderRadius: BorderRadius.circular(999),
@@ -94,7 +169,7 @@ class NowBadge extends StatelessWidget {
         style: TextStyle(
           color: scheme.onTertiary,
           fontSize: 10,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w800,
         ),
       ),
     );

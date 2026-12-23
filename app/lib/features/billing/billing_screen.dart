@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/l10n.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/widgets/design_system.dart';
 import '../../data/remote/api_client.dart';
 import '../../domain/models/billing.dart';
 import '../../providers.dart';
@@ -321,47 +322,66 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
               children: [
-                Card(
-                  elevation: 0,
-                  color: scheme.surfaceContainerHighest,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.subscriptionStatus,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: scheme.primary,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        _InfoRow(
-                          label: l10n.currentPlan,
-                          value: _planLabel(l10n, settings?.subscriptionPlan),
-                        ),
-                        _InfoRow(
-                          label: l10n.subscriptionStatus,
-                          value: switch (settings?.accessMode) {
-                            'suspended' => l10n.accessSuspended,
-                            'expired' => l10n.accessExpired,
-                            _ =>
-                              (settings?.isExpired ?? false)
-                                  ? l10n.accessExpired
-                                  : l10n.accessActive,
-                          },
-                        ),
-                        if (settings?.subscriptionExpiresAt != null)
-                          _InfoRow(
-                            label: l10n.subscriptionExpires,
-                            value: formatSyncTimestamp(
-                              settings!.subscriptionExpiresAt!,
-                              locale: Localizations.localeOf(context)
-                                  .languageCode,
+                AppGradientCard(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              l10n.subscriptionStatus,
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color: Colors.white.withValues(alpha: 0.84),
+                                letterSpacing: 0.3,
+                              ),
                             ),
                           ),
-                      ],
-                    ),
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(
+                              Icons.workspace_premium_outlined,
+                              color: Colors.white,
+                              size: 21,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      _InfoRow(
+                        label: l10n.currentPlan,
+                        value: _planLabel(l10n, settings?.subscriptionPlan),
+                        onDark: true,
+                      ),
+                      _InfoRow(
+                        label: l10n.subscriptionStatus,
+                        value: switch (settings?.accessMode) {
+                          'suspended' => l10n.accessSuspended,
+                          'expired' => l10n.accessExpired,
+                          _ =>
+                            (settings?.isExpired ?? false)
+                                ? l10n.accessExpired
+                                : l10n.accessActive,
+                        },
+                        onDark: true,
+                      ),
+                      if (settings?.subscriptionExpiresAt != null)
+                        _InfoRow(
+                          label: l10n.subscriptionExpires,
+                          value: formatSyncTimestamp(
+                            settings!.subscriptionExpiresAt!,
+                            locale: Localizations.localeOf(context)
+                                .languageCode,
+                          ),
+                          onDark: true,
+                        ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -404,67 +424,125 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                 else
                   ..._payments.map(
                     (payment) => Card(
-                      elevation: 0,
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        title: Text(
-                          '${_planLabel(l10n, payment.plan, durationMonths: payment.durationMonths > 0 ? payment.durationMonths : null)} · ${formatMmk(payment.amount)}',
-                        ),
-                        subtitle: Column(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
+                        child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              '${_methodLabel(l10n, payment.method)} · '
-                              '${formatSyncTimestamp(payment.createdAt, locale: Localizations.localeOf(context).languageCode)}',
+                            AppIconBadge(
+                              icon: Icons.receipt_long_rounded,
+                              size: 40,
+                              backgroundColor: scheme.primaryContainer,
+                              foregroundColor: scheme.primary,
+                              borderRadius: 12,
                             ),
-                            if (payment.senderName.isNotEmpty)
-                              Text(
-                                '${l10n.senderName}: ${payment.senderName} · ${payment.senderPhone}',
-                              ),
-                            if (payment.reference != null &&
-                                payment.reference!.isNotEmpty)
-                              Text('${l10n.reference}: ${payment.reference}'),
-                            if (payment.reviewNote != null &&
-                                payment.reviewNote!.isNotEmpty)
-                              Text(l10n.paymentReviewNote(payment.reviewNote!)),
-                          ],
-                        ),
-                        trailing: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              _paymentStatusLabel(l10n, payment.status),
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: switch (payment.status) {
-                                  'approved' => scheme.primary,
-                                  'rejected' => scheme.error,
-                                  _ => scheme.tertiary,
-                                },
-                              ),
-                            ),
-                            if (payment.status != 'pending')
-                              IconButton(
-                                key: Key('deletePayment_${payment.id}'),
-                                tooltip: l10n.paymentDelete,
-                                visualDensity: VisualDensity.compact,
-                                onPressed: _deletingId == payment.id
-                                    ? null
-                                    : () => _deletePayment(payment),
-                                icon: _deletingId == payment.id
-                                    ? const SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : Icon(
-                                        Icons.delete_outline,
-                                        color: scheme.error,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${_planLabel(l10n, payment.plan, durationMonths: payment.durationMonths > 0 ? payment.durationMonths : null)} · ${formatMmk(payment.amount)}',
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '${_methodLabel(l10n, payment.method)} · '
+                                    '${formatSyncTimestamp(payment.createdAt, locale: Localizations.localeOf(context).languageCode)}',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                  if (payment.senderName.isNotEmpty) ...[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '${l10n.senderName}: ${payment.senderName} · ${payment.senderPhone}',
+                                      style: theme.textTheme.bodySmall?.copyWith(
+                                        color: scheme.onSurfaceVariant,
                                       ),
+                                    ),
+                                  ],
+                                  if (payment.reference != null &&
+                                      payment.reference!.isNotEmpty) ...[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '${l10n.reference}: ${payment.reference}',
+                                      style: theme.textTheme.bodySmall?.copyWith(
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                  if (payment.reviewNote != null &&
+                                      payment.reviewNote!.isNotEmpty) ...[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      l10n.paymentReviewNote(
+                                        payment.reviewNote!,
+                                      ),
+                                      style: theme.textTheme.bodySmall?.copyWith(
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ],
                               ),
+                            ),
+                            const SizedBox(width: 6),
+                            Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: switch (payment.status) {
+                                      'approved' => scheme.primaryContainer,
+                                      'rejected' => scheme.errorContainer,
+                                      _ => scheme.tertiaryContainer,
+                                    },
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    _paymentStatusLabel(l10n, payment.status),
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      color: switch (payment.status) {
+                                        'approved' => scheme.primary,
+                                        'rejected' => scheme.error,
+                                        _ => scheme.onTertiaryContainer,
+                                      },
+                                    ),
+                                  ),
+                                ),
+                                if (payment.status != 'pending')
+                                  IconButton(
+                                    key: Key('deletePayment_${payment.id}'),
+                                    tooltip: l10n.paymentDelete,
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: _deletingId == payment.id
+                                        ? null
+                                        : () => _deletePayment(payment),
+                                    icon: _deletingId == payment.id
+                                        ? const SizedBox(
+                                            width: 18,
+                                            height: 18,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          )
+                                        : Icon(
+                                            Icons.delete_outline_rounded,
+                                            color: scheme.error,
+                                          ),
+                                  ),
+                              ],
+                            ),
                           ],
                         ),
                       ),
@@ -671,7 +749,6 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                   decoration: InputDecoration(
                     labelText: l10n.customMonthsLabel,
                     prefixIcon: const Icon(Icons.calendar_month_outlined),
-                    border: const OutlineInputBorder(),
                   ),
                   validator: (value) {
                     final months = int.tryParse((value ?? '').trim());
@@ -712,7 +789,6 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                 initialValue: _method,
                 decoration: InputDecoration(
                   labelText: l10n.paymentMethod,
-                  border: const OutlineInputBorder(),
                 ),
                 items: [
                   DropdownMenuItem(value: 'kbzpay', child: Text(l10n.kbzpay)),
@@ -736,7 +812,6 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                 decoration: InputDecoration(
                   labelText: l10n.senderName,
                   prefixIcon: const Icon(Icons.badge_outlined),
-                  border: const OutlineInputBorder(),
                 ),
                 validator: (value) {
                   final name = (value ?? '').trim();
@@ -753,7 +828,6 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                 decoration: InputDecoration(
                   labelText: l10n.senderPhone,
                   prefixIcon: const Icon(Icons.phone_outlined),
-                  border: const OutlineInputBorder(),
                 ),
                 validator: (value) {
                   final phone = (value ?? '').trim();
@@ -768,7 +842,6 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                 controller: _referenceController,
                 decoration: InputDecoration(
                   labelText: l10n.reference,
-                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 12),
@@ -777,7 +850,6 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                 maxLines: 2,
                 decoration: InputDecoration(
                   labelText: l10n.paymentNote,
-                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 16),
@@ -801,30 +873,43 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
 }
 
 class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value});
+  const _InfoRow({
+    required this.label,
+    required this.value,
+    this.onDark = false,
+  });
 
   final String label;
   final String value;
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         children: [
           Expanded(
             child: Text(
               label,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+                color: onDark
+                    ? Colors.white.withValues(alpha: 0.78)
+                    : scheme.onSurfaceVariant,
               ),
             ),
           ),
-          Text(
-            value,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w600,
+          const SizedBox(width: 10),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: onDark ? Colors.white : scheme.onSurface,
+              ),
             ),
           ),
         ],
@@ -843,22 +928,26 @@ class _MethodBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Card(
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               title,
               style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 5),
             for (final line in lines)
-              SelectableText(line, style: theme.textTheme.bodyMedium),
+              SelectableText(
+                line,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
           ],
         ),
       ),

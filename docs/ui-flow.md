@@ -403,7 +403,8 @@ Sign out → POST /admin/logout → token revoke + sessionStorage clear
 - Dark mode က CSS variables (`[data-theme="dark"]`) + `color-scheme` ဖြင့် login, cards, forms, badges, toast အားလုံး လိုက်ပြောင်း; accent button text contrast ကို dark အတွက် သီးသန့် သတ်မှတ်။
 - Reviewed payment ကို ထပ် approve/reject လုပ်ရင် "already reviewed" error ပြ။
 - Owner account ဖျက်ထားသော payment ကို approve/reject မပြတော့ဘဲ "Owner account was deleted; this payment record is kept for audit." note ပြသည်။
-- Admin assets cache version: `?v=14` (owner delete UI + new logo styling); public schedule assets `?v=3` (current-time highlight + new logo styling); logo `?v=2`။
+- Admin assets cache version: `?v=15` (blue/white production UI + owner delete UI); public schedule CSS `?v=4` / JS `?v=3`; privacy CSS `?v=3`; logo `?v=2`။
+- **Blue/White Design System (production UI/UX)** — App, admin, public schedule နှင့် privacy အားလုံးတွင် primary blue `#2563EB` / deep `#1D4ED8` / dark `#1E40AF`, soft `#EFF6FF`, container `#DBEAFE`, sky tertiary `#0EA5E9`, ink `#0F172A`, muted `#64748B`, line `#E2E8F0`, page `#F5F8FF`; dark mode navy `#070D1A`/`#0F172A`/primary `#60A5FA`။ Rounded 14–24 cards/inputs/buttons/dialogs, gradient hero cards, modern tabs/chips/segmented controls, elevated blue FAB။ Theme colors ကို app `AppTheme` နှင့် web CSS variables များမှ ဗဟိုချုပ်ထိန်းသည်။
 
 ---
 

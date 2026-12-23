@@ -109,7 +109,6 @@ class _ForgotPinScreenState extends ConsumerState<ForgotPinScreen> {
                 decoration: InputDecoration(
                   counterText: '',
                   hintText: 'ABCD-EFGH-JKLM',
-                  border: const OutlineInputBorder(),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {

@@ -10,19 +10,19 @@ class StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final (background, foreground) = switch (status) {
       BookingStatus.booked => (
-        scheme.secondaryContainer,
-        scheme.onSecondaryContainer,
+        isDark ? const Color(0xFF1E3A8A) : const Color(0xFFDBEAFE),
+        isDark ? const Color(0xFFBFDBFE) : const Color(0xFF1D4ED8),
       ),
       BookingStatus.completed => (
-        scheme.primaryContainer,
-        scheme.onPrimaryContainer,
+        isDark ? const Color(0xFF14532D) : const Color(0xFFDCFCE7),
+        isDark ? const Color(0xFF86EFAC) : const Color(0xFF15803D),
       ),
       BookingStatus.cancelled => (
-        scheme.errorContainer,
-        scheme.onErrorContainer,
+        isDark ? const Color(0xFF450A0A) : const Color(0xFFFEE2E2),
+        isDark ? const Color(0xFFFCA5A5) : const Color(0xFFB91C1C),
       ),
     };
 
@@ -36,8 +36,9 @@ class StatusChip extends StatelessWidget {
         status.label(context),
         style: TextStyle(
           color: foreground,
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.1,
         ),
       ),
     );

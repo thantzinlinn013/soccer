@@ -58,7 +58,7 @@ class SyncStatusBanner extends ConsumerWidget {
         color: isProblem
             ? scheme.errorContainer
             : scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
         children: [

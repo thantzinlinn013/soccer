@@ -1,6 +1,6 @@
 # Release Guide — Soccer Field Ledger
 
-> **Status:** Release candidate v0.8 — Phase 0–10 + Requirements ၄–၁၀ + latest ၁–၃ (current-time highlight in app/public schedule, advance cancellation hidden from daily cancelled list/count + rebookable slot, admin delete unused owner account from Edit modal); production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: real-device QA, Atlas backup/monitoring, legacy data decision
+> **Status:** Release candidate v0.8 — Phase 0–10 + Requirements ၄–၁၀ + ၁–၃ + production-level blue/white UI/UX redesign (app + admin + public schedule/privacy); production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: real-device QA, Atlas backup/monitoring, legacy data decision
 > **Last updated:** 2026-12-23
 >
 > **Related guides:** `docs/device-testing.md` (real Android device အဆင့်ဆင့် စမ်းသပ်ရန်) နှင့်
@@ -22,7 +22,7 @@ Real device QA နဲ့ Atlas cluster ဖန်တီးခြင်းကိ�
 | Render config | Root Directory `server`, Runtime Docker, Health check `/api/v1/health` |
 | Render env (names only) | `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` |
 
-> Latest assets: admin `?v=14` (owner delete UI + new logo styling), public schedule `?v=3` (live Myanmar clock + current-slot highlight + new logo styling), logo `?v=2`။ Owner delete လုပ်ရင် owner + bookings/expenses/expenseCategories/settings ဖျက်ပြီး payments audit ဆက်ရှိသည်; old owner token `401 UNAUTHORIZED`။
+> Latest assets: admin `?v=15` (blue/white production UI + owner delete UI + new logo styling), public schedule CSS `?v=4` / JS `?v=3` (blue/white redesign + live Myanmar clock + current-slot highlight), privacy CSS `?v=3`, logo `?v=2`။ Owner delete လုပ်ရင် owner + bookings/expenses/expenseCategories/settings ဖျက်ပြီး payments audit ဆက်ရှိသည်; old owner token `401 UNAUTHORIZED`။
 >
 > Render free plan သည် idle ပြီးနောက် ပထမ request မှာ ~၆၀–၇၀ စက္ကန့် cold start ရှိသည်။
 > Owner များ နေ့စဉ်သုံးမည်ဆိုလျှင် paid instance သို့ upgrade လုပ်ပါ။
@@ -310,6 +310,17 @@ settings (my + en).
 - PIN/recovery code က device မှာပဲ — server မပို့
 - Public link က per-owner ဖြစ်ပြီး customer များအတွက် view-only သာ
 ```
+
+---
+
+### Latest changes — v1.0.0-rc13 (2026-12-23)
+
+- **Production-level blue/white UI/UX redesign** — App တစ်ခုလုံးကို blue (`#2563EB`/`#1D4ED8`) + white palette ဖြင့် modern design system အဖြစ် ပြန်လုပ်သည်; dark mode ကို navy surface (`#070D1A`/`#0F172A`) ဖြင့် လိုက်ဖက်သည်။
+  - `AppTheme` အသစ်: rounded 14–24 inputs/buttons/cards/dialogs, elevated blue FAB, modern tabs/chips/segmented controls, date picker, snackbars, switches, list tiles။
+  - Shared widgets: `AppGradientCard`, `AppIconBadge`, `AppSectionHeader`, `AppEmptyState` (`core/widgets/design_system.dart`).
+  - Screens: Home (blue gradient income hero + quick action grid + modern upcoming list), Day view (modern date navigator, current-time chip, stats pills, slot cards), booking/expense tiles, expense list (blue total hero + month navigator), reports (summary cards + blue net card + breakdowns), billing (blue subscription hero + payment history cards), settings (grouped section headers), auth (blue gradient hero login/register card, blue gradient splash, logo card PIN unlock, modern setup/recovery screens).
+  - Web: admin panel `admin.css?v=15`, public schedule `schedule.css?v=4`, privacy `privacy.css?v=3`, `theme-color` `#2563eb` — blue/white light + navy dark mode, modern buttons/tabs/cards/badges/modals/call bar။
+- **Tests:** Flutter 161 widget/unit tests + `flutter analyze` clean; server 67 tests/9 suites + lint/typecheck clean; JS `node --check` clean။
 
 ---
 

@@ -350,3 +350,5 @@ flutter test
 5. `server/.env` ထဲ `MONGODB_URI` အနေနဲ့ ထည့်
 
 > App package id က `com.soccerfieldledger.app` ဖြစ်ပြီး release signing အတွက် `app/android/key.properties` လိုအပ်သည် — `docs/release.md` ကြည့်ပါ။
+
+> **UI/UX (blue/white):** App, admin panel, public schedule နှင့် privacy page များကို production-level modern blue/white design (primary `#2563EB`, light/dark mode) ဖြင့် ပြန်လုပ်ထားသည်။ Admin assets `?v=15`, schedule CSS `?v=4`, privacy CSS `?v=3`။

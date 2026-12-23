@@ -149,93 +149,150 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
     final message = lockSeconds > 0 ? l10n.lockedOut(lockSeconds) : _error;
 
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-            children: [
-              Center(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(24),
-                  child: Image.asset(
-                    'assets/images/logo.png',
-                    width: 104,
-                    height: 104,
-                    fit: BoxFit.cover,
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              scheme.primaryContainer.withValues(alpha: 0.55),
+              Theme.of(context).scaffoldBackgroundColor,
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 24,
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+                  decoration: BoxDecoration(
+                    color: scheme.surface,
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(color: scheme.outlineVariant),
+                    boxShadow: [
+                      BoxShadow(
+                        color: scheme.shadow.withValues(alpha: 0.08),
+                        blurRadius: 28,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(24),
+                            boxShadow: [
+                              BoxShadow(
+                                color: scheme.primary.withValues(alpha: 0.22),
+                                blurRadius: 20,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(24),
+                            child: Image.asset(
+                              'assets/images/logo.png',
+                              width: 96,
+                              height: 96,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        l10n.appTitle,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        l10n.unlockTitle,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      Form(
+                        key: _formKey,
+                        child: PinField(
+                          controller: _pinController,
+                          label: l10n.enterPin,
+                          textInputAction: TextInputAction.done,
+                          enabled: !_busy && lockSeconds == 0,
+                          autofocus: true,
+                          onSubmitted: (_) => _unlock(),
+                          onChanged: (_) {
+                            if (_error != null) setState(() => _error = null);
+                          },
+                          validator: (value) {
+                            if (!RegExp(r'^\d{6}$').hasMatch(value ?? '')) {
+                              return l10n.pinFormat;
+                            }
+                            return null;
+                          },
+                        ),
+                      ),
+                      if (message != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          message,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: scheme.error,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 18),
+                      FilledButton(
+                        onPressed: _busy || lockSeconds > 0 ? null : _unlock,
+                        child: _busy
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Text(l10n.unlock),
+                      ),
+                      if (auth.biometricAvailable &&
+                          auth.biometricEnabled) ...[
+                        const SizedBox(height: 8),
+                        OutlinedButton.icon(
+                          onPressed: _busy ? null : _unlockWithBiometric,
+                          icon: const Icon(Icons.fingerprint_rounded),
+                          label: Text(l10n.unlockWithBiometric),
+                        ),
+                      ],
+                      const SizedBox(height: 6),
+                      TextButton(
+                        onPressed: _busy
+                            ? null
+                            : () => setState(() => _forgotPin = true),
+                        child: Text(l10n.forgotPin),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
-              Text(
-                l10n.appTitle,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleMedium,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                l10n.unlockTitle,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 24),
-              Form(
-                key: _formKey,
-                child: PinField(
-                  controller: _pinController,
-                  label: l10n.enterPin,
-                  textInputAction: TextInputAction.done,
-                  enabled: !_busy && lockSeconds == 0,
-                  autofocus: true,
-                  onSubmitted: (_) => _unlock(),
-                  onChanged: (_) {
-                    if (_error != null) setState(() => _error = null);
-                  },
-                  validator: (value) {
-                    if (!RegExp(r'^\d{6}$').hasMatch(value ?? '')) {
-                      return l10n.pinFormat;
-                    }
-                    return null;
-                  },
-                ),
-              ),
-              if (message != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: scheme.error),
-                ),
-              ],
-              const SizedBox(height: 20),
-              FilledButton(
-                onPressed: _busy || lockSeconds > 0 ? null : _unlock,
-                child: _busy
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(l10n.unlock),
-              ),
-              if (auth.biometricAvailable && auth.biometricEnabled) ...[
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: _busy ? null : _unlockWithBiometric,
-                  icon: const Icon(Icons.fingerprint),
-                  label: Text(l10n.unlockWithBiometric),
-                ),
-              ],
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: _busy
-                    ? null
-                    : () => setState(() => _forgotPin = true),
-                child: Text(l10n.forgotPin),
-              ),
-            ],
+            ),
           ),
         ),
       ),

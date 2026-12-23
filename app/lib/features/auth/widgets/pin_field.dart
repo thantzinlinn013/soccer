@@ -45,7 +45,6 @@ class PinField extends StatelessWidget {
       decoration: InputDecoration(
         labelText: label,
         counterText: '',
-        border: const OutlineInputBorder(),
       ),
       validator: validator,
       onFieldSubmitted: onSubmitted,

@@ -460,7 +460,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 labelText: l10n.ownerPhone,
                 helperText: l10n.ownerPhoneHint,
                 helperMaxLines: 3,
-                border: const OutlineInputBorder(),
                 prefixIcon: const Icon(Icons.phone_outlined),
               ),
             ),
@@ -600,13 +599,29 @@ class _SectionHeader extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-      child: Text(
-        title,
-        style: theme.textTheme.labelLarge?.copyWith(
-          color: theme.colorScheme.primary,
-          fontWeight: FontWeight.bold,
-        ),
+      padding: const EdgeInsets.fromLTRB(16, 22, 16, 6),
+      child: Row(
+        children: [
+          Container(
+            width: 4,
+            height: 16,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primary,
+              borderRadius: BorderRadius.circular(999),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              title,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: theme.colorScheme.onSurface,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.2,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -670,7 +685,6 @@ class _EditAccountDialogState extends State<_EditAccountDialog> {
                 decoration: InputDecoration(
                   labelText: l10n.ownerName,
                   prefixIcon: const Icon(Icons.person_outline),
-                  border: const OutlineInputBorder(),
                 ),
                 validator: (value) {
                   final text = (value ?? '').trim();
@@ -689,7 +703,6 @@ class _EditAccountDialogState extends State<_EditAccountDialog> {
                 decoration: InputDecoration(
                   labelText: l10n.phoneNumber,
                   prefixIcon: const Icon(Icons.phone_outlined),
-                  border: const OutlineInputBorder(),
                 ),
                 validator: (value) {
                   final phone = (value ?? '').trim();

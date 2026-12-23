@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/mm_time.dart';
+import '../../core/widgets/design_system.dart';
 import '../../core/widgets/error_state.dart';
 import '../../domain/models/booking.dart';
 import '../../domain/models/booking_status.dart';
@@ -77,31 +78,54 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         .where((booking) => booking.status == BookingStatus.booked)
         .toList();
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final readOnly = ref.watch(readOnlyProvider);
     final currentTimeLabel = formatClockTime(MmtTime.timeString(_now));
 
     return Scaffold(
       appBar: AppBar(
+        leadingWidth: 64,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 16),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(11),
+            child: Image.asset(
+              'assets/images/logo.png',
+              width: 38,
+              height: 38,
+              fit: BoxFit.cover,
+            ),
+          ),
+        ),
+        titleSpacing: 10,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(context.l10n.appTitle),
+            Text(
+              context.l10n.appTitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
             Text(
               '${formatDayLabel(_today, locale: Localizations.localeOf(context).languageCode)} · ${context.l10n.currentTime(currentTimeLabel)}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.outline,
+                color: scheme.onSurfaceVariant,
+                fontWeight: FontWeight.w500,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ],
         ),
         actions: [
-          IconButton(
-            tooltip: context.l10n.settings,
-            onPressed: () => context.push('/settings'),
-            icon: const Icon(Icons.settings_outlined),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: IconButton.filledTonal(
+              tooltip: context.l10n.settings,
+              onPressed: () => context.push('/settings'),
+              icon: const Icon(Icons.settings_outlined),
+            ),
           ),
         ],
       ),
@@ -116,32 +140,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         onRefresh: _refresh,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 104),
           children: [
             _IncomeCard(stats: stats),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             const ReadOnlyBanner(),
             const SyncStatusBanner(),
-            OutlinedButton.icon(
-              onPressed: () => context.push('/day/$_today'),
-              icon: const Icon(Icons.calendar_view_day),
-              label: Text(context.l10n.daySchedule),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: () => context.push('/expenses'),
-              icon: const Icon(Icons.receipt_long),
-              label: Text(context.l10n.expenseList),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: () => context.push('/reports'),
-              icon: const Icon(Icons.bar_chart),
-              label: Text(context.l10n.reports),
-            ),
+            _QuickActions(today: _today),
             const SizedBox(height: 24),
-            Text(context.l10n.upcoming, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
+            AppSectionHeader(
+              title: context.l10n.upcoming,
+              trailing: upcoming.isEmpty
+                  ? null
+                  : Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '${upcoming.length}',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: scheme.onPrimaryContainer,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+            ),
+            const SizedBox(height: 12),
             if (bookingsAsync.isLoading && !bookingsAsync.hasValue)
               const Padding(
                 padding: EdgeInsets.all(24),
@@ -155,22 +184,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 },
               )
             else if (upcoming.isEmpty)
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.event_available,
-                      color: theme.colorScheme.outline,
-                    ),
-                    const SizedBox(width: 12),
-                    Text(context.l10n.noMatches),
-                  ],
-                ),
+              AppEmptyState(
+                icon: Icons.event_available_outlined,
+                message: context.l10n.noMatches,
               )
             else
               ...upcoming.map(
@@ -195,64 +211,82 @@ class _IncomeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final l10n = context.l10n;
 
-    return Card(
-      elevation: 0,
-      color: scheme.primaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              l10n.income,
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: scheme.onPrimaryContainer,
+    return AppGradientCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.income,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: Colors.white.withValues(alpha: 0.82),
+                    letterSpacing: 0.4,
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              formatMmk(stats.income),
-              style: theme.textTheme.headlineMedium?.copyWith(
-                color: scheme.onPrimaryContainer,
-                fontWeight: FontWeight.bold,
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: const Icon(
+                  Icons.account_balance_wallet_outlined,
+                  color: Colors.white,
+                  size: 22,
+                ),
               ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            formatMmk(stats.income),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.headlineMedium?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.4,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
-            const SizedBox(height: 16),
-            Row(
+          ),
+          const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.13),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
               children: [
                 _Stat(
                   label: l10n.completed,
                   value: stats.completedCount.toString(),
-                  color: scheme.onPrimaryContainer,
                 ),
-                _Stat(
-                  label: l10n.booked,
-                  value: stats.bookedCount.toString(),
-                  color: scheme.onPrimaryContainer,
-                ),
+                _Stat(label: l10n.booked, value: stats.bookedCount.toString()),
                 _Stat(
                   label: l10n.cancelled,
                   value: stats.cancelledCount.toString(),
-                  color: scheme.onPrimaryContainer,
                 ),
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat({required this.label, required this.value, required this.color});
+  const _Stat({required this.label, required this.value});
 
   final String label;
   final String value;
-  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -265,17 +299,110 @@ class _Stat extends StatelessWidget {
           Text(
             value,
             style: theme.textTheme.titleLarge?.copyWith(
-              color: color,
-              fontWeight: FontWeight.bold,
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
+          const SizedBox(height: 1),
           Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodySmall?.copyWith(
-              color: color.withValues(alpha: 0.75),
+              color: Colors.white.withValues(alpha: 0.78),
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _QuickActions extends StatelessWidget {
+  const _QuickActions({required this.today});
+
+  final String today;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Row(
+      children: [
+        Expanded(
+          child: _QuickAction(
+            icon: Icons.calendar_view_day_rounded,
+            label: l10n.daySchedule,
+            onTap: () => context.push('/day/$today'),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _QuickAction(
+            icon: Icons.receipt_long_rounded,
+            label: l10n.expenseList,
+            onTap: () => context.push('/expenses'),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _QuickAction(
+            icon: Icons.insights_rounded,
+            label: l10n.reports,
+            onTap: () => context.push('/reports'),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Material(
+      color: scheme.surface,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: scheme.outlineVariant),
+          ),
+          child: Column(
+            children: [
+              AppIconBadge(icon: icon, size: 44),
+              const SizedBox(height: 9),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  height: 1.2,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

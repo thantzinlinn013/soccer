@@ -613,3 +613,11 @@ Synced
 4. **App build:** `--dart-define=API_BASE_URL=https://<host>/api/v1` (optional `PUBLIC_BASE_URL`) ဖြင့် build။
 5. **Keystore + real device QA:** release keystore ဖန်တီး၊ register/login → PIN setup → booking sync → billing submit → admin approve → expiry တိုး → sign out → login ပြန် → expired/suspended read-only စမ်း။
 6. **Store:** AAB upload + iOS archive၊ release notes ထုတ်။
+
+### Latest — Production-level blue/white UI/UX redesign (✅ code + tests)
+
+- [x] Flutter `AppTheme` rewritten (blue/white light + navy dark; rounded 14–24 inputs/buttons/cards/dialogs; modern tabs/chips/segmented buttons/FAB/date picker/snackbars)
+- [x] Shared widgets `AppGradientCard`, `AppIconBadge`, `AppSectionHeader`, `AppEmptyState` (`app/lib/core/widgets/design_system.dart`)
+- [x] Home, Day view + booking tile/stats pills/status chip, expense list/tile, booking/expense forms, reports summary/breakdowns/monthly, billing, settings, auth screens (account/setup/unlock/splash/recovery/forgot PIN/PIN field), sync/error widgets modernized
+- [x] Admin CSS `?v=15`, public schedule CSS `?v=4`, privacy CSS `?v=3`, `theme-color=#2563eb`; light/dark blue palette
+- [x] Tests: Flutter 161 passed + analyze clean; server 67 passed + lint/typecheck; JS syntax check clean

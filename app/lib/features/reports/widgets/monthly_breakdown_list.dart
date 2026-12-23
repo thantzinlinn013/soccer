@@ -16,7 +16,6 @@ class MonthlyBreakdownList extends StatelessWidget {
     final scheme = theme.colorScheme;
 
     return Card(
-      margin: EdgeInsets.zero,
       child: Column(
         children: [
           for (var index = 0; index < months.length; index++) ...[
@@ -47,23 +46,29 @@ class _MonthRow extends StatelessWidget {
     final l10n = context.l10n;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 44,
+          Container(
+            width: 42,
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            alignment: Alignment.center,
             child: Text(
               formatShortMonthLabel(
                 report.month,
                 locale: Localizations.localeOf(context).languageCode,
               ),
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.bold,
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w800,
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               '${l10n.matchCountValue(totals.completedCount)}'
@@ -71,6 +76,7 @@ class _MonthRow extends StatelessWidget {
               ' · ${l10n.expenses} ${formatMmk(totals.totalExpense)}',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,
+                height: 1.4,
               ),
             ),
           ),
@@ -79,7 +85,8 @@ class _MonthRow extends StatelessWidget {
             formatMmk(totals.net),
             style: theme.textTheme.titleSmall?.copyWith(
               color: netColor,
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w800,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],
