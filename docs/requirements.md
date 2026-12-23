@@ -1,6 +1,6 @@
 # Requirements — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** မူကြမ်း (Draft v1.0 — Phase 10 SaaS + Requirements ၄–၉)
+> **Status:** မူကြမ်း (Draft v1.1 — Phase 10 SaaS + Requirements ၄–၁၀)
 > **Last updated:** 2026-12-23
 
 ---
@@ -206,6 +206,17 @@
 - Admin approve → current expiry နဲ့ ယနေ့ထဲက ပိုနောက်ကျတဲ့အချိန်ကနေ payment ရဲ့ durationMonths အတိုင်း ဆက်တိုး; reject → status rejected only
 - My payment notices list — pending/approved/rejected + plan duration + senderName + admin note
 
+### US-17 — Cumulative Plan Months & Admin Month Correction
+
+**As an** admin, **I want to** owner ကို လစဉ်တိုးတိုင်း စုစုပေါင်းလ ပြည့်ပြီး ရွေးထားတဲ့လကို ပြန်ပြင်နိုင်ချင်တယ် **so that** admin panel နဲ့ owner app မှာ သတ်မှတ်ထားတဲ့လ မှန်ကန်စွာ ပြမယ်။
+
+**Acceptance Criteria**
+
+- Admin က ၁ လ တိုးပြီး နောက်တစ်ခါ ၁ လ တိုးရင် admin owner card တွင် `1 month` → `2 months` ဟု စုစုပေါင်းလ ချက်ချင်းပြောင်း (payment approve နဲ့ manual extend နှစ်မျိုးလုံး)
+- Owner app Settings subscription တွင် plan `monthly` ဖြစ်သော်လည်း `planMonths > 1` ဆိုရင် `2 months / 2 လ` စသည်ဖြင့် စုစုပေါင်းလ ပြ
+- Admin owner card တွင် `Edit months…` — စုစုပေါင်းလ (1–120) ကို ပြန်ပြင်နိုင်ပြီး expiry ကို လကွာခြားချက်အတိုင်း (1 လ = 30 ရက်) ချိန်ညှိ
+- Active owner ကို လျှော့လျှင် expiry လျော့; expired owner ကို လတိုးလျှင် ယနေ့ကနေ သက်တမ်းအသစ်စ; invalid months → `400 VALIDATION_ERROR`
+
 ### US-16 — Account Name & Phone Edit
 
 **As an** owner, **I want to** အကောင့်ဝင်ပြီးနောက် အကောင့်အမည်နှင့် ဖုန်းနံပါတ်ကို ပြင်နိုင်ချင်တယ် **so that** အချက်အလက် ပြောင်းလဲမှုကို ကိုယ်တိုင်ညှိနိုင်မယ်။
@@ -237,7 +248,7 @@
 
 - `/admin` login (username/password — env `ADMIN_USERNAME`/`ADMIN_PASSWORD`); token ကို `sessionStorage` မှာ သိမ်း; sign out
 - Owners list + search (phone/owner/field/publicId) + filter status/access + paging; card မှာ plan/expiry/access/public link
-- Owner card: activate/suspend၊ configured plan များအတိုင်း extend (ဥပမာ +1 month/+3 months/+6 months/+1 year) သို့မဟုတ် custom months ထည့်
+- Owner card: activate/suspend၊ configured plan များအတိုင်း extend (ဥပမာ +1 month/+3 months/+6 months/+1 year) သို့မဟုတ် custom months ထည့်၊ `Edit months…` ဖြင့် စုစုပေါင်းလ ပြန်ပြင်
 - Payments list (status filter + paging): approve (သက်တမ်းတိုး) / reject — review note ထည့်နိုင်; reviewed ကို repeat ရင် 409; card မှာ senderName (Transfer account name) နှင့် durationMonths ပြ; owner ဖျက်ထားသော record ကို audit အဖြစ် ဆက်ပြ (Deleted by owner marker)
 - Pricing & payment info edit: subscription plans (1/3/6/12 months preset + custom months + ဈေးနှုန်း)၊ KBZPay/WavePay/bank အချက်အလက်, instructions — /public/platform မှာ ချက်ချင်းထင်ဟပ်; custom months rate = 1-month plan price
 - Web panel light & dark mode toggle (login နှင့် app topbar); localStorage မှတ်ထား; first load တွင် system preference လိုက်
@@ -288,6 +299,7 @@
 | FR-37  | Owner can delete reviewed payment history record; admin audit retained | Must |
 | FR-38  | Monthly/yearly report shows only expense categories with expenses (hide zero categories) | Must |
 | FR-39  | Owner can edit account name and login phone after signing in | Must |
+| FR-40  | Admin owner card shows cumulative total plan months and can edit total months after extending | Must |
 
 ---
 
@@ -324,6 +336,7 @@
 | BR-33 | Owner က reviewed (approved/rejected) payment ကို history မှ ဖျက်နိုင်သည် — soft delete `deletedByOwnerAt`; owner GET list မှ မပြ၊ admin audit list တွင် ဆက်ရှိ။ pending ကို ဖျက်ရင် `409 PAYMENT_REVIEW_PENDING`။ |
 | BR-34 | Report UI သည် လစဉ်/နှစ်စဉ် expense breakdown တွင် ထွက်ငွေ > 0 ရှိသော category များကိုသာ ပြသည် (0 category များ ဖြင်; လုံးဝမရှိရင် "ထွက်ငွေ မရှိသေးပါ")။ |
 | BR-35 | Owner account name/phone ကို `PATCH /account/me` ဖြင့် ပြင်နိုင်သည်; phone ကို normalize လုပ်ပြီး unique စစ် (`PHONE_TAKEN` 409); token `sub` မပြောင်းလို့ current session ဆက်ရ။ |
+| BR-36 | `planMonths` သည် စုစုပေါင်းခွင့်ပြုလ (cumulative); extend/approve တစ်ခါတိုင်း `planMonths = ယခင် planMonths + durationMonths`။ Admin `POST /admin/owners/:id/plan-months` ဖြင့် စုစုပေါင်းလ (1–120) ပြန်ပြင်နိုင်ပြီး expiry ကို `(new − old) × 30 ရက်` ချိန်ညှိသည် (expired owner ကို တိုးလျှင် ယနေ့ကနေ `durationDays(months)`); trial မှ ပြင်လျှင် plan = `custom-Nm`။ |
 | BR-26 | Public schedule link က owner ရဲ့ unique `publicId` (၁၀ လုံး hex) နဲ့ `/schedule/:publicId`; JSON `/api/v1/public/schedule/:publicId`။ |
 | BR-27 | Booking အချိန်မရောက်သေးဘဲ cancel လုပ်ထားတဲ့ record ကို day view မှာ free slot အဖြစ်ပြ (ပြန်ဘွတ်ကင်လုပ်နိုင်); အချိန်ကျော်သွားပြီးမှ cancel လုပ်ထားတာကို cancelled အဖြစ်ပြ။ Record ကို မဖျက်ဘဲ သိမ်းထား။ |
 | BR-28 | Past slot ကို အသစ်မှတ်တမ်းတင်ရင် "အချိန်ကျော်သွားပါပြီ" confirm ပြီးမှ `completed` / `cancelled` ၂ မျိုးသာ ခွင့်ပြု။ |

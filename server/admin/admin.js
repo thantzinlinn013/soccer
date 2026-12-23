@@ -266,6 +266,8 @@
       accessBadge(owner.access) +
       ' <span class="badge ' +
       (owner.plan === 'trial' ? 'trial' : 'neutral') +
+      '" data-role="plan-months" data-plan-months="' +
+      escapeHtml(owner.planMonths || 0) +
       '">' +
       escapeHtml(
         owner.plan === 'trial'
@@ -305,6 +307,7 @@
           '<button class="btn" data-action="extend-custom" type="button">Custom months…</button>'
         : '<button class="btn" data-action="extend-monthly" type="button">Extend 30 days</button>' +
           '<button class="btn" data-action="extend-yearly" type="button">Extend 365 days</button>') +
+      '<button class="btn" data-action="edit-months" type="button">Edit months…</button>' +
       '</div>' +
       '</article>'
     );
@@ -388,6 +391,30 @@
           plan: 'custom-' + months + 'm',
         });
         toast('Subscription extended (' + planDurationText(months) + ')');
+      } else if (action === 'edit-months') {
+        var monthsBadge = card.querySelector('[data-role="plan-months"]');
+        var current = monthsBadge
+          ? parseInt(monthsBadge.getAttribute('data-plan-months'), 10)
+          : 1;
+        if (!current || current < 1) current = 1;
+        var revised = window.prompt(
+          'Set total plan months (1-120). Expiry adjusts by the month difference.',
+          String(current)
+        );
+        if (revised === null) {
+          for (var e = 0; e < buttons.length; e += 1) buttons[e].disabled = false;
+          return;
+        }
+        var newMonths = parseInt(revised, 10);
+        if (!newMonths || newMonths < 1 || newMonths > 120) {
+          window.alert('Enter a number of months between 1 and 120.');
+          for (var f = 0; f < buttons.length; f += 1) buttons[f].disabled = false;
+          return;
+        }
+        await api('POST', '/owners/' + encodeURIComponent(id) + '/plan-months', {
+          months: newMonths,
+        });
+        toast('Plan months updated (' + planDurationText(newMonths) + ')');
       }
       await loadOwners();
     } catch (error) {

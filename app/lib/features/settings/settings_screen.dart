@@ -260,8 +260,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   String _planLabel(AppLocalizations l10n, String? plan, {int? months}) {
     if (plan == null) return '—';
-    if (plan == 'monthly') return l10n.planMonthly;
-    if (plan == 'yearly') return l10n.planYearly;
+    if (plan == 'monthly') {
+      if (months != null && months > 1) return l10n.planDuration(months);
+      return l10n.planMonthly;
+    }
+    if (plan == 'yearly') {
+      if (months != null && months > 12) return l10n.planDuration(months);
+      return l10n.planYearly;
+    }
     if (plan == 'trial') return l10n.planTrial;
     final match = RegExp(r'(\d+)m$').firstMatch(plan);
     final resolved =

@@ -1,7 +1,7 @@
 # ⚽ Soccer — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** Release candidate v2.7 (Phase 0–10 + Requirements ၄–၉: multi-tenant SaaS, owner accounts, manual subscription billing with plan catalog, web admin panel with light/dark mode, per-owner public schedule, custom expense categories, app light/dark theme, booking default fee 15,000, payment senderName, owner custom payment months, one pending notice per transfer, owner delete reviewed payment history, report hides zero-expense categories, owner account name/phone edit; production server live at `https://soccer-7do8.onrender.com`, signed APK/AAB built; real-device testing ကို direct APK ဖြင့် စမ်းနေဆဲ — Play Store upload ကို ခဏရပ်ထား; Atlas backup / legacy data decision ကျန်)
-> **Last updated:** 2026-12-23 — Requirements ၄–၉ (custom expense categories, app theme System/Light/Dark, admin plan presets 1/3/6/12m + custom months, booking default 15,000 MMK, payment senderName, admin dark mode, owner custom payment months, one pending notice per transfer, owner delete reviewed payment history, report hides zero-expense categories, owner account name/phone edit)။
+> **Status:** Release candidate v2.8 (Phase 0–10 + Requirements ၄–၁၀: multi-tenant SaaS, owner accounts, manual subscription billing with plan catalog, web admin panel with light/dark mode, per-owner public schedule, custom expense categories, app light/dark theme, booking default fee 15,000, payment senderName, owner custom payment months, one pending notice per transfer, owner delete reviewed payment history, report hides zero-expense categories, owner account name/phone edit, cumulative plan months + admin edit months; production server live at `https://soccer-7do8.onrender.com`, signed APK/AAB built; real-device testing ကို direct APK ဖြင့် စမ်းနေဆဲ — Play Store upload ကို ခဏရပ်ထား; Atlas backup / legacy data decision ကျန်)
+> **Last updated:** 2026-12-23 — Requirements ၄–၉ (custom expense categories, app theme System/Light/Dark, admin plan presets 1/3/6/12m + custom months, booking default 15,000 MMK, payment senderName, admin dark mode, owner custom payment months, one pending notice per transfer, owner delete reviewed payment history, report hides zero-expense categories, owner account name/phone edit, cumulative plan months + admin edit months)။
 
 **စမ်းသပ်ရန်လမ်းညွှန်:** `docs/device-testing.md` (real Android device အဆင့်ဆင့်) နှင့်
 `docs/launch-operator-checklist.md` (သင် ကိုယ်တိုင်လုပ်ရမည့် Render/Atlas/legacy data အလုပ်များ)။
@@ -105,6 +105,7 @@
 | BR-23 | Admin က payment approve/reject တစ်ခါပဲ လုပ်နိုင် (ထပ်လုပ်ရင် `PAYMENT_ALREADY_REVIEWED`)။ Reject က သက်တမ်း မပြောင်း။ |
 | BR-24 | Owner က custom months (၁–၁၂၀) ရွေးနိုင်သည်; ကျသင့်ငွေ = 1-month plan price × months (server တွက်; app တွင် breakdown ပြ)။ Pending payment notice တစ်စောင်သာ ရှိနိုင်သည် (`PAYMENT_PENDING_EXISTS`)။ Reviewed payment ကို owner က history မှ ဖျက်နိုင်သည် (`deletedByOwnerAt`; admin audit ဆက်ရှိ)။ |
 | BR-25 | Report လစဉ်/နှစ်စဉ်တွင် ထွက်ငွေရှိသော category များကိုသာ ပြသည်။ Owner က Settings → Account မှ name နှင့် login phone ကို `PATCH /account/me` ဖြင့် ပြင်နိုင်သည် (phone unique; `PHONE_TAKEN` 409)။ |
+| BR-26 | `planMonths` သည် စုစုပေါင်းလ (cumulative); admin owner card တွင် `Edit months…` ဖြင့် စုစုပေါင်းလ 1–120 ပြင်နိုင်ပြီး expiry ကို လကွာခြားချက် × 30 ရက် ချိန်ညှိသည်။ |
 
 ---
 
@@ -206,7 +207,7 @@ soccer/
 | Phase 7 | Polish & QA (error/empty states, slot picker, i18n, edge cases) | ✅ code + tests (device QA ကျန်) |
 | Phase 8 | Release prep (package id, signing, Docker, CI build, runbook) | 🟡 config + emulator QA ပြီး (real device/store/backup ကျန်) |
 | Phase 9 | Public customer schedule (view-only, owner phone) | ✅ code + tests (public HTTPS deploy ကျန်) |
-| Phase 10 | Multi-tenant SaaS: owner accounts, trial/subscription, manual payment + admin panel, read-only mode, per-owner schedule | ✅ code + tests (server 63 / app 156) |
+| Phase 10 | Multi-tenant SaaS: owner accounts, trial/subscription, manual payment + admin panel, read-only mode, per-owner schedule | ✅ code + tests (server 64 / app 157) |
 | MVP   | Booking + completed/income + နေ့/လ/နှစ် report + ထွက်ငွေ + PIN recovery + biometric + offline auto sync + i18n | TBD |
 
 ---

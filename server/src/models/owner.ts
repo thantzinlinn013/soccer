@@ -22,6 +22,7 @@ export interface Owner {
   publicId: string;
   status: OwnerStatus;
   plan: OwnerPlan;
+  /** Cumulative total months granted (0 for trial). */
   planMonths: number;
   planExpiresAt: Date;
   createdAt: Date;
@@ -79,6 +80,14 @@ export interface PublicOwner {
   trial: boolean;
 }
 
+/** Total months granted (0 for trial); legacy monthly/yearly fallbacks included. */
+export function effectivePlanMonths(owner: Pick<Owner, 'plan' | 'planMonths'>): number {
+  const plan = owner.plan ?? 'trial';
+  if (plan === 'trial') return 0;
+  if (owner.planMonths && owner.planMonths > 0) return owner.planMonths;
+  return plan === 'yearly' ? 12 : 1;
+}
+
 export function publicOwner(owner: Owner, now = new Date()): PublicOwner {
   const plan = owner.plan ?? 'trial';
   return {
@@ -89,14 +98,7 @@ export function publicOwner(owner: Owner, now = new Date()): PublicOwner {
     publicId: owner.publicId,
     status: owner.status,
     plan,
-    planMonths:
-      owner.planMonths && owner.planMonths > 0
-        ? owner.planMonths
-        : plan === 'trial'
-          ? 0
-          : plan === 'yearly'
-            ? 12
-            : 1,
+    planMonths: effectivePlanMonths(owner),
     planExpiresAt: owner.planExpiresAt.toISOString(),
     access: ownerAccess(owner, now),
     trial: plan === 'trial',

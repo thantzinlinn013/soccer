@@ -206,6 +206,7 @@ curl -sI "https://<host>/schedule/<publicId>" | head -n 1
 5. Expired/suspended owner အကောင့်နဲ့ app ဝင်ကြည့် → read-only banner၊ writes disable၊ server 403 စစ်။ Renew → admin approve → app refresh → ပြန်သုံးနိုင်ကြောင်း စစ်။
 6. Report → လစဉ်/နှစ်စဉ် → ထွက်ငွေရှိသော category များသာ ပြလား; 0 category များ မပြဘူးလား; ထွက်ငွေမရှိသေးရင် "ထွက်ငွေ မရှိသေးပါ" ပြလား?
 7. Settings → Account → edit icon → name + login phone ပြင်ပြီး Save → ချက်ချင်း update ဖြစ်လား? Sign out → login ကို ဖုန်းအသစ်နဲ့ ဝင်လို့ရလား? ဖုန်းတူ owner ရှိရင် `PHONE_TAKEN` error ပြလား?
+8. Admin → owner card → +1 month နှစ်ခါ → badge `2 months` ချက်ချင်းပြောင်းလား? `Edit months…` → 4 ထည့် → `4 months` နဲ့ expiry ၂ လတိုးလား? Owner app Settings subscription တွင်လည်း `2 လ / 2 months` ပြလား?
 
 ---
 
@@ -218,7 +219,7 @@ curl -sI "https://<host>/schedule/<publicId>" | head -n 1
 
 CI တွင် keystore မရှိသောကြောင့် AAB သည် debug-signed ဖြစ်သည် (config စစ်ရုံ)။
 GitHub remote (`thantzinlinn013/soccer`) သို့ push ပြီး CI run များကို စစ်နိုင်သည်။
-လက်ရှိ suite: **server 63 tests / 9 suites**၊ **app 156 tests** (2026-12-23)။
+လက်ရှိ suite: **server 64 tests / 9 suites**၊ **app 157 tests** (2026-12-23)။
 Latest verified CI commit `6813744` passed; နောက်ဆုံး commits (`2d408bf` privacy page, `96586da` 12-hour time, `6f8f5a0` logo + booking rules) ကို push ပြီးပါပြီ။
 
 ---
@@ -318,7 +319,7 @@ settings (my + en).
 | iOS bundle id | ✅ (build အတွက် Xcode/CocoaPods/Apple account လိုအပ်) |
 | CI: server lint/typecheck/test/build + Docker build, app analyze/test/release APK | ✅ latest verified run passed |
 | Server deploy files | ✅ `Dockerfile`, `.dockerignore`, `.env.example` |
-| Full test suite | ✅ app **156** / server **63** (2026-12-23) |
+| Full test suite | ✅ app **157** / server **64** (2026-12-23) |
 | Production server deploy | ✅ Render `https://soccer-7do8.onrender.com` (`/api/v1/health` → db connected); `b381999` live (Req ၄–၉); production smoke PASS for account edit, conflict/validation, custom 5-month payment 200,000 MMK, pending guard 409, pending delete 409, monthly/yearly report shape; QA owners cleaned |
 | Admin panel + pricing/payment info | ✅ `/admin` live; plans editor + light/dark mode + senderName (Requirements ၄–၇) |
 | Public schedule per-owner HTTPS link | ✅ `/schedule/:publicId` live; verified slots/phone/refresh |

@@ -27,7 +27,7 @@ import {
   type PlatformPlan,
 } from '../models/platformSettings';
 import { issueToken, revokeToken } from '../security/tokens';
-import { extendOwnerPlanMonths } from '../services/subscriptions';
+import { extendOwnerPlanMonths, setOwnerPlanMonths } from '../services/subscriptions';
 import { randomUUID } from 'node:crypto';
 import { parse } from '../utils/validation';
 
@@ -68,6 +68,12 @@ const extendSchema = z
   .refine((body) => body.plan !== undefined || body.durationMonths !== undefined, {
     message: 'plan or durationMonths is required',
   });
+
+const planMonthsSchema = z
+  .object({
+    months: z.number().int().min(1).max(120),
+  })
+  .strict();
 
 const planSchema = z
   .object({
@@ -222,6 +228,16 @@ adminRouter.post('/owners/:id/extend', async (request, response) => {
   }
 
   extendOwnerPlanMonths(owner, months, planKey);
+  await owner.save();
+  response.json({ owner: publicOwner(owner.toObject()) });
+});
+
+adminRouter.post('/owners/:id/plan-months', async (request, response) => {
+  const body = parse(planMonthsSchema, request.body);
+  const owner = await OwnerModel.findById(request.params.id);
+  if (!owner) throw notFound('Owner not found');
+
+  setOwnerPlanMonths(owner, body.months);
   await owner.save();
   response.json({ owner: publicOwner(owner.toObject()) });
 });

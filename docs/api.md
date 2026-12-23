@@ -728,7 +728,20 @@ Auth required။ Token revoke → `{ "ok": true }`။
 
 **Request:** `{ "plan": "monthly" | "yearly" | "<configured plan id>" }` သို့မဟုတ် `{ "durationMonths": 1..120, "plan"?: "custom-2m" }`
 
-**Response 200:** `{ "owner": publicOwner }` — `planExpiresAt = max(now, currentExpiry) + durationDays(months)` (၁ လ = ၃၀ ရက်၊ ၁၂ လ = ၃၆၅ ရက်၊ အခြား N လ = N×၃၀ ရက်); `plan`/`planMonths` update ဖြစ်သည်။ Plan id မရှိရင် `400 VALIDATION_ERROR`။
+**Response 200:** `{ "owner": publicOwner }` — `planExpiresAt = max(now, currentExpiry) + durationDays(months)` (၁ လ = ၃၀ ရက်၊ ၁၂ လ = ၃၆၅ ရက်၊ အခြား N လ = N×၃၀ ရက်); `plan` update ဖြစ်ပြီး `planMonths` သည် **စုစုပေါင်း** (`ယခင် planMonths + durationMonths`; trial = 0) ဖြစ်သည်။ Plan id မရှိရင် `400 VALIDATION_ERROR`။
+
+### POST `/admin/owners/:id/plan-months`
+
+Admin က ရွေးထားသော စုစုပေါင်းလကို ပြန်ပြင်သည်။
+
+**Request:** `{ "months": 4 }` (1–120 int)
+
+**Response 200:** `{ "owner": publicOwner }`
+
+- Active owner (expiry > now): `planExpiresAt += (newMonths − oldMonths) × 30 days` (လျှော့လျှင် ပြန်နုတ်)
+- Expired owner တွင် လတိုးလျှင် `planExpiresAt = now + durationDays(months)`
+- `planMonths = months`; trial owner ကို ပြင်လျှင် `plan = custom-{months}m`
+- 1–120 ပြင်ပ သို့မဟုတ် body မမှန်ရင် `400 VALIDATION_ERROR`
 
 ### GET `/admin/payments`
 
@@ -750,7 +763,7 @@ Auth required။ Token revoke → `{ "ok": true }`။
 { "payment": { "...": "status approved", "reviewNote": "...", "reviewedAt": "..." }, "owner": { "...": "extended publicOwner" } }
 ```
 
-- Owner ရဲ့ current expiry နဲ့ ယနေ့ထဲက ပိုနောက်ကျတဲ့အချိန်ကနေ payment ရဲ့ `durationMonths` အတိုင်း ဆက်တိုး (legacy payment ဆို plan monthly=1/yearly=12)။ `plan` = payment.plan; `planMonths = durationMonths`။
+- Owner ရဲ့ current expiry နဲ့ ယနေ့ထဲက ပိုနောက်ကျတဲ့အချိန်ကနေ payment ရဲ့ `durationMonths` အတိုင်း ဆက်တိုး (legacy payment ဆို plan monthly=1/yearly=12)။ `plan` = payment.plan; `planMonths` = ယခင် `planMonths + durationMonths` (စုစုပေါင်း)။
 - `pending` မဟုတ်တော့ရင် `409 PAYMENT_ALREADY_REVIEWED`။
 - Owner က history မှ ဖျက်ထားသော payment သည် admin list တွင် ဆက်ရှိပြီး `deletedByOwnerAt` (ISO timestamp) ပါလာမည်; admin audit record ကို မဖျက်ပါ။
 

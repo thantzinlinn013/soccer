@@ -105,8 +105,20 @@ describe('platform admin', () => {
       .send({ plan: 'monthly' });
     expect(monthly.status).toBe(200);
     expect(monthly.body.owner.plan).toBe('monthly');
+    expect(monthly.body.owner.planMonths).toBe(1);
     const monthlyExpiry = new Date(monthly.body.owner.planExpiresAt);
     expect(monthlyExpiry.getTime() - before.getTime()).toBe(30 * 24 * 60 * 60 * 1000);
+
+    const secondMonthly = await request(app)
+      .post(`/api/v1/admin/owners/${owner.owner.id}/extend`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ plan: 'monthly' });
+    expect(secondMonthly.status).toBe(200);
+    expect(secondMonthly.body.owner.planMonths).toBe(2);
+    const secondMonthlyExpiry = new Date(secondMonthly.body.owner.planExpiresAt);
+    expect(secondMonthlyExpiry.getTime() - monthlyExpiry.getTime()).toBe(
+      30 * 24 * 60 * 60 * 1000,
+    );
 
     const yearly = await request(app)
       .post(`/api/v1/admin/owners/${owner.owner.id}/extend`)
@@ -114,8 +126,71 @@ describe('platform admin', () => {
       .send({ plan: 'yearly' });
     expect(yearly.status).toBe(200);
     expect(yearly.body.owner.plan).toBe('yearly');
+    expect(yearly.body.owner.planMonths).toBe(14);
     const yearlyExpiry = new Date(yearly.body.owner.planExpiresAt);
-    expect(yearlyExpiry.getTime() - monthlyExpiry.getTime()).toBe(365 * 24 * 60 * 60 * 1000);
+    expect(yearlyExpiry.getTime() - secondMonthlyExpiry.getTime()).toBe(
+      365 * 24 * 60 * 60 * 1000,
+    );
+
+    const listed = await request(app)
+      .get(`/api/v1/admin/owners/${owner.owner.id}`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(listed.body.owner.planMonths).toBe(14);
+  });
+
+  it('lets the admin edit total plan months and adjusts expiry', async () => {
+    const owner = await provisionOwner(app);
+    const token = await adminToken();
+
+    const first = await request(app)
+      .post(`/api/v1/admin/owners/${owner.owner.id}/extend`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ plan: 'monthly' });
+    const afterFirst = new Date(first.body.owner.planExpiresAt).getTime();
+    const second = await request(app)
+      .post(`/api/v1/admin/owners/${owner.owner.id}/extend`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ plan: 'monthly' });
+    expect(second.body.owner.planMonths).toBe(2);
+    const afterSecond = new Date(second.body.owner.planExpiresAt).getTime();
+
+    const raised = await request(app)
+      .post(`/api/v1/admin/owners/${owner.owner.id}/plan-months`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ months: 4 });
+    expect(raised.status).toBe(200);
+    expect(raised.body.owner.planMonths).toBe(4);
+    const afterRaised = new Date(raised.body.owner.planExpiresAt).getTime();
+    expect(afterRaised - afterSecond).toBe(60 * 24 * 60 * 60 * 1000);
+
+    const lowered = await request(app)
+      .post(`/api/v1/admin/owners/${owner.owner.id}/plan-months`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ months: 1 });
+    expect(lowered.status).toBe(200);
+    expect(lowered.body.owner.planMonths).toBe(1);
+    const afterLowered = new Date(lowered.body.owner.planExpiresAt).getTime();
+    expect(afterRaised - afterLowered).toBe(90 * 24 * 60 * 60 * 1000);
+
+    const persisted = await OwnerModel.findById(owner.owner.id);
+    expect(persisted?.planMonths).toBe(1);
+    expect(persisted?.planExpiresAt.getTime()).toBe(afterLowered);
+    expect(afterFirst).toBeLessThan(afterSecond);
+
+    const invalidLow = await request(app)
+      .post(`/api/v1/admin/owners/${owner.owner.id}/plan-months`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ months: 0 });
+    expect(invalidLow.status).toBe(400);
+    const invalidHigh = await request(app)
+      .post(`/api/v1/admin/owners/${owner.owner.id}/plan-months`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ months: 121 });
+    expect(invalidHigh.status).toBe(400);
+    const noAuth = await request(app)
+      .post(`/api/v1/admin/owners/${owner.owner.id}/plan-months`)
+      .send({ months: 3 });
+    expect(noAuth.status).toBe(401);
   });
 
   it('updates platform pricing and payment instructions', async () => {
@@ -523,7 +598,7 @@ describe('platform admin', () => {
       .set('Authorization', `Bearer ${token}`)
       .send({ durationMonths: 2, plan: 'custom-2m' });
     expect(manual.status).toBe(200);
-    expect(manual.body.owner.planMonths).toBe(2);
+    expect(manual.body.owner.planMonths).toBe(5);
     expect(new Date(manual.body.owner.planExpiresAt).getTime() - expiry).toBe(
       60 * 24 * 60 * 60 * 1000,
     );

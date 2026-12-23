@@ -308,3 +308,13 @@
 2. Settings → Account → edit icon → အမည်နှင့် ဖုန်းနံပါတ် ပြင်ပြီး Save → Account တွင် ချက်ချင်းပြလား?
 3. Sign out → login ကို ဖုန်းနံပါတ်အသစ်နဲ့ ဝင်ကြည့်ပါ → ဝင်လို့ရလား? ဖုန်းအဟောင်းနဲ့ မဝင်နိုင်တော့ဘူးလား?
 4. အခြား owner သုံးထားတဲ့ ဖုန်းနံပါတ်နဲ့ ပြင်ကြည့်ပါ → "ဒီဖုန်းနံပါတ်ဖြင့် အကောင့်ဖွင့်ထားပြီးသား" error ပြလား?
+
+
+---
+
+## 11. Admin cumulative plan months + edit months (2026-12-23 အသစ်)
+
+1. Admin → owner card → `+1 month` / configured plan button ကို နှစ်ခါနှိပ်ပါ → badge က `1 month` → `2 months` သို့ ချက်ချင်းပြောင်းလား? Expiry က ၃၀ ရက်စီ တိုးလား?
+2. Owner app မှာ refresh/login ပြီး Settings → Subscription ကို ကြည့်ပါ → စုစုပေါင်းလ (`2 လ` / `2 months`) ပြလား?
+3. Admin owner card → `Edit months…` → 4 ထည့်ပါ → badge `4 months` ဖြစ်ပြီး expiry က လွန်ခဲ့သည့် ကွာခြားချက်အတိုင်း (၂ လ = ရက် ၆၀) ချိန်ညှိသွားလား?
+4. `Edit months…` တွင် 0 သို့မဟုတ် 121 ထည့်ပါ → error ပြပြီး မပြောင်းလဲဘူးလား?

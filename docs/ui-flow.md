@@ -372,7 +372,8 @@ Tabs:
   ├── Owners
   │     search (phone/owner/field/publicId) + status + access filter + paging
   │     card: owner/field/phone/plan duration/expiry/access/public link
-  │     actions: Suspend / Activate, configured plan extend buttons (+1 month / +3 months / …) + Custom months…
+  │     actions: Suspend / Activate, configured plan extend buttons (+1 month / +3 months / …) + Custom months… + Edit months… (set total 1–120; expiry shifts by month difference)
+  │     badge: cumulative months (e.g. 1 month → 2 months after another +1 month; refreshes immediately)
   ├── Payments
   │     filter (pending default / all / approved / rejected) + paging
   │     card: owner, plan duration, amount, method, Transfer account name (senderName), sender phone, reference, note, createdAt

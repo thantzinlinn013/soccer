@@ -213,6 +213,34 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
   });
 
+  testWidgets('settings shows cumulative months for a monthly plan', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final settings = AppSettings.defaults().copyWith(
+      ownerName: 'Ko Aung',
+      accountPhone: '09111111111',
+      subscriptionPlan: 'monthly',
+      subscriptionMonths: 2,
+      subscriptionExpiresAt: DateTime.now().toUtc().add(
+        const Duration(days: 45),
+      ),
+      accessMode: 'active',
+    );
+
+    await tester.pumpWidget(wrap(const SettingsScreen(), settings: settings));
+    await tester.pump();
+
+    expect(find.textContaining(_my.planDuration(2)), findsOneWidget);
+    expect(find.textContaining(_my.planMonthly), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
   testWidgets('settings saves the owner phone', (tester) async {
     tester.view.physicalSize = const Size(1200, 2600);
     tester.view.devicePixelRatio = 1.0;

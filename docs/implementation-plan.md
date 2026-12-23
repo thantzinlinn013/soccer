@@ -21,7 +21,7 @@
 | Phase 7 — Polish & QA | ✅ error/empty states, slot picker, i18n+edge tests (app 110 tests) |
 | Phase 8 — Release | 🟡 package id/signing/Docker/CI + emulator sync QA ပြီး (real device/store/backup ကျန်) |
 | Phase 9 — Public schedule | ✅ auth မလို `/schedule` web page + public API + owner phone sync |
-| Phase 10 — Multi-tenant SaaS | ✅ owner accounts/trial, manual payment + admin panel, read-only mode, per-owner `/schedule/:publicId`, Requirements ၄–၉ (server 63 / app 156 tests) |
+| Phase 10 — Multi-tenant SaaS | ✅ owner accounts/trial, manual payment + admin panel, read-only mode, per-owner `/schedule/:publicId`, Requirements ၄–၁၀ (server 64 / app 157 tests) |
 
 ---
 
@@ -405,6 +405,15 @@ soccer/
 - [x] Admin web: plans help text mentions custom months rule; payment card shows "Deleted by owner" timestamp
 - [x] Tests: server **62 pass / 9 suites**; Flutter **151 pass** (custom pricing, pending guard, pending delete rejection, owner delete + audit, breakdown UI, delete confirm)
 - [x] Docs updated (requirements/api/data-model/ui-flow/release/device-testing/launch checklist/implementation-plan/README)
+
+### Requirements ၁၀ — Cumulative plan months + admin month correction (✅ code + tests)
+
+- [x] `effectivePlanMonths` + `extendOwnerPlanMonths` cumulative: 1 month extended twice → `planMonths = 2`; payment approve also cumulative
+- [x] `setOwnerPlanMonths` + `POST /admin/owners/:id/plan-months` `{months:1–120}`: active expiry shifts by `(new−old)×30d`; expired increase starts from now; trial converts to `custom-Nm`; invalid 400
+- [x] Admin owner card adds `Edit months…` button + `data-plan-months`; badge refreshes from API after extend/edit
+- [x] Owner app `_planLabel` shows cumulative months for monthly/yearly plans when `planMonths` > base
+- [x] Tests: server **64 pass / 9 suites** (cumulative extend + edit months + validation); app **157 pass** (settings cumulative months widget test)
+- [x] Docs updated
 
 ### Requirements ၉ — Report category filter + account name/phone edit (✅ code + tests)
 

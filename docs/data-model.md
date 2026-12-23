@@ -43,14 +43,14 @@
 | `publicId` | string | ✅ | — | unique ၁၀ လုံး hex — public schedule slug |
 | `status` | string | ✅ | `"active"` | `active` \| `suspended` |
 | `plan` | string | ✅ | `"trial"` | `trial` \| `monthly` \| `yearly` \| configured/custom plan id |
-| `planMonths` | int | ✅ | `0` | plan duration (months); trial = 0 |
+| `planMonths` | int | ✅ | `0` | စုစုပေါင်းခွင့်ပြုလ (cumulative across extend/approve); trial = 0 |
 | `planExpiresAt` | Date | ✅ | register + 7d | subscription expiry (UTC) |
 | `createdAt` / `updatedAt` | Date | ✅ | — | timestamps |
 
 **Derived fields (`publicOwner`)**: `id`, `phone`, `ownerName`, `fieldName`, `publicId`, `status`, `plan`, `planMonths`, `planExpiresAt`, `access` (`active` \| `expired` \| `suspended`), `trial` boolean။
 
 - `access` = `suspended` (status suspended) သို့မဟုတ် `expired` (`planExpiresAt <= now`) သို့မဟုတ် `active`။
-- Trial = register + 7d; durationDays(months) = `months === 12 ? 365 : months * 30`; extend/approve က `max(now, currentExpiry)` ကနေ တွက်။ `planMonths` မရှိတဲ့ legacy owner ကို plan `yearly`=12 / တစ်ခြား=1 ဟု derive။
+- Trial = register + 7d; durationDays(months) = `months === 12 ? 365 : months * 30`; extend/approve က `max(now, currentExpiry)` ကနေ တွက်။ `planMonths` မရှိတဲ့ legacy owner ကို plan `yearly`=12 / တစ်ခြား=1 ဟု derive။ Extend/approve တိုင်း `planMonths = effectivePlanMonths(owner) + durationMonths`။ Admin correction `setOwnerPlanMonths` က expiry ကို `(new − old) × 30d` ချိန်ညှိသည်။
 
 ---
 
@@ -219,7 +219,7 @@ Manual subscription payment notice (owner ငွေလွှဲပြီး admi
 
 **Rules**
 
-- Approve → owner plan = payment.plan၊ `planMonths = durationMonths`၊ `planExpiresAt = max(now, currentExpiry) + durationDays(durationMonths)`၊ payment.status = approved။
+- Approve → owner plan = payment.plan၊ `planMonths = effectivePlanMonths + durationMonths` (cumulative)၊ `planExpiresAt = max(now, currentExpiry) + durationDays(durationMonths)`၊ payment.status = approved။
 - Reject → status = rejected သာ (owner expiry မပြောင်း)။
 - Reviewed payment ကို ထပ်ပြောင်းရင် `409 PAYMENT_ALREADY_REVIEWED`။
 - Admin list response မှာ `owner` summary（id/ownerName/fieldName/phone/publicId）ပါ။
