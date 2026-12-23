@@ -430,8 +430,8 @@ soccer/
 - [x] Server: `isReleasedCancellation` (cancelledAt < scheduled start, Myanmar wall clock; local wall-clock timestamp normalization) + `/reports/daily` excludes released cancellations from `bookings` array and `cancelledCount` (income keeps retained deposit); `GET /public/schedule/:publicId` adds `nowTime`; `DELETE /admin/owners/:id` cascades bookings/expenses/expenseCategories/settings + owner, retains Payments for audit; owner auth rejects deleted owner (`401 UNAUTHORIZED`)
 - [x] App domain: `isReleasedCancellation`, `isOngoingAt`, `isOngoingBooking`; `bookingAtSlot` hides released cancellations and allows rebooking; `DayStats.fromBookings(now:)` excludes released cancellations; `cancelBooking`/`createPastBooking` store `cancelledAt` as true UTC; l10n `now`, `currentTime` (my/en)
 - [x] App UI: Day view 10s ticker + current Myanmar time chip + today-slot/ongoing booking highlight + `Now` badge; Home ticker + current time + ongoing booking highlight; `BookingTile.isNow`; free slot highlight
-- [x] Public web: current Myanmar clock (15s refresh), `is-now` highlight on current slot, legend `Now`, `nowFree`/`nowBusy`/`clockLabel` my+en, assets `?v=2`
-- [x] Admin web: Edit modal danger zone `Delete account…` with two-step confirm + DELETE call/error/loading/refresh; deleted owner payments display `Deleted owner` + audit note, pending actions hidden; assets `?v=13`
+- [x] Public web: current Myanmar clock (15s refresh), `is-now` highlight on current slot, legend `Now`, `nowFree`/`nowBusy`/`clockLabel` my+en, assets `?v=3`
+- [x] Admin web: Edit modal danger zone `Delete account…` with two-step confirm + DELETE call/error/loading/refresh; deleted owner payments display `Deleted owner` + audit note, pending actions hidden; assets `?v=14`; new logo across app/admin/public
 - [x] Tests: server **67 pass / 9 suites** (reports advance/late/rebook, public nowTime, admin delete cascade/audit/token rejection/404); Flutter **161 pass** (slot schedule/current-time/advance-cancel/domain + widget now badge + repository UTC)
 - [x] Docs updated (requirements/api/data-model/ui-flow/device-testing/implementation-plan/release/README)
 

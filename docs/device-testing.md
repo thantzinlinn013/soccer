@@ -339,7 +339,7 @@
 4. Public schedule page ကို browser မှာဖွင့်ပါ → schedule header တွင် **Current time / လက်ရှိအချိန်** (AM/PM) ပြလား?
    လက်ရှိ slot က အပြာရောင် highlight + `Now · Free/Booked` (`ယခု · အား/မအား`) badge ပြလား?
    Legend တွင် `Now / ယခု` dot ပါလား? 15 စက္ကန့်တစ်ခါ clock update ဖြစ်လား?
-5. Public page ကို Hard refresh (`Ctrl/Cmd+Shift+R`) လုပ်ပြီး assets အသစ် (`schedule.js?v=2`) load ဖြစ်ကြောင်း စစ်ပါ။
+5. Public page ကို Hard refresh (`Ctrl/Cmd+Shift+R`) လုပ်ပြီး assets အသစ် (`schedule.js?v=3`) load ဖြစ်ကြောင်း စစ်ပါ။
 
 ### 12.2 Advance cancellation vs late cancellation
 1. မနက်ဖြန် (သို့ နောက်ရက်) 7:00 PM slot ကို booking တင်ပါ → ချက်ချင်း **Cancel** လုပ်ပါ (deposit မအမ်း/အမ်းရွေး)။

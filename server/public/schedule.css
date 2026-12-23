@@ -71,7 +71,7 @@ a {
   flex: 0 0 auto;
   border-radius: 14px;
   object-fit: cover;
-  background: var(--green-700);
+  background: transparent;
   box-shadow: var(--shadow);
 }
 

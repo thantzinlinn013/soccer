@@ -403,7 +403,7 @@ Sign out → POST /admin/logout → token revoke + sessionStorage clear
 - Dark mode က CSS variables (`[data-theme="dark"]`) + `color-scheme` ဖြင့် login, cards, forms, badges, toast အားလုံး လိုက်ပြောင်း; accent button text contrast ကို dark အတွက် သီးသန့် သတ်မှတ်။
 - Reviewed payment ကို ထပ် approve/reject လုပ်ရင် "already reviewed" error ပြ။
 - Owner account ဖျက်ထားသော payment ကို approve/reject မပြတော့ဘဲ "Owner account was deleted; this payment record is kept for audit." note ပြသည်။
-- Admin assets cache version: `?v=13` (owner delete UI); public schedule assets `?v=2` (current-time highlight)။
+- Admin assets cache version: `?v=14` (owner delete UI + new logo styling); public schedule assets `?v=3` (current-time highlight + new logo styling); logo `?v=2`။
 
 ---
 

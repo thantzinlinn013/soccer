@@ -22,7 +22,7 @@ Real device QA နဲ့ Atlas cluster ဖန်တီးခြင်းကိ�
 | Render config | Root Directory `server`, Runtime Docker, Health check `/api/v1/health` |
 | Render env (names only) | `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` |
 
-> Latest assets: admin `?v=13` (owner delete UI), public schedule `?v=2` (live Myanmar clock + current-slot highlight)။ Owner delete လုပ်ရင် owner + bookings/expenses/expenseCategories/settings ဖျက်ပြီး payments audit ဆက်ရှိသည်; old owner token `401 UNAUTHORIZED`။
+> Latest assets: admin `?v=14` (owner delete UI + new logo styling), public schedule `?v=3` (live Myanmar clock + current-slot highlight + new logo styling), logo `?v=2`။ Owner delete လုပ်ရင် owner + bookings/expenses/expenseCategories/settings ဖျက်ပြီး payments audit ဆက်ရှိသည်; old owner token `401 UNAUTHORIZED`။
 >
 > Render free plan သည် idle ပြီးနောက် ပထမ request မှာ ~၆၀–၇၀ စက္ကန့် cold start ရှိသည်။
 > Owner များ နေ့စဉ်သုံးမည်ဆိုလျှင် paid instance သို့ upgrade လုပ်ပါ။
@@ -315,11 +315,12 @@ settings (my + en).
 
 ### Latest changes — v1.0.0-rc10 (2026-12-23)
 
-- **လက်ရှိအချိန်နှင့် Now highlight** — App Day view/Home တွင် လက်ရှိ Myanmar အချိန် (12h AM/PM) chip ကို 10s တစ်ခါ refresh လုပ်ပြီး လက်ရှိအချိန်ကျရောက်နေသော booking/free slot ကို သီးသန့်အရောင်နှင့် `Now/ယခု` badge ဖြင့် highlight ပြသည်။ Public schedule တွင် live Myanmar clock (15s refresh), `is-now` highlight/legend နှင့် `nowTime` API field ပါသည် (`schedule.js?v=2`)။
+- **လက်ရှိအချိန်နှင့် Now highlight** — App Day view/Home တွင် လက်ရှိ Myanmar အချိန် (12h AM/PM) chip ကို 10s တစ်ခါ refresh လုပ်ပြီး လက်ရှိအချိန်ကျရောက်နေသော booking/free slot ကို သီးသန့်အရောင်နှင့် `Now/ယခု` badge ဖြင့် highlight ပြသည်။ Public schedule တွင် live Myanmar clock (15s refresh), `is-now` highlight/legend နှင့် `nowTime` API field ပါသည် (`schedule.js?v=3`)။
 - **Advance cancellation** — ပွဲမစမီ cancel လုပ်သော ပွဲများကို နေ့စဉ် cancelled count/list နှင့် day stats မှ ဖယ်ပြီး slot ပြန်လွတ်/ပြန်ဘွတ်ကင်ရသည်; cancelled record ကို မဖျက်ဘဲ သိမ်းထားပြီး မအမ်း deposit ဝင်ငွေဆက်တွက်သည်။ Late cancellation (cancel ချိန် ≥ start) က cancelled စာရင်း/count ထဲ ဆက်ပါသည်။ App `cancelledAt` ကို true UTC အဖြစ် သိမ်းသည်။
-- **Admin owner delete** — Owner `Edit` modal အောက်က **Delete account…** → confirm နှစ်ဆင့်ဖြင့် `DELETE /admin/owners/:id`; owner + bookings/expenses/expenseCategories/settings ဖျက်ပြီး payments ကို audit အတွက် ချန်ထားသည် (admin payments တွင် `Deleted owner` + audit note)။ Old owner token `401 UNAUTHORIZED`, login/public link မအလုပ်လုပ်။ Admin assets `?v=13`။
+- **Admin owner delete** — Owner `Edit` modal အောက်က **Delete account…** → confirm နှစ်ဆင့်ဖြင့် `DELETE /admin/owners/:id`; owner + bookings/expenses/expenseCategories/settings ဖျက်ပြီး payments ကို audit အတွက် ချန်ထားသည် (admin payments တွင် `Deleted owner` + audit note)။ Old owner token `401 UNAUTHORIZED`, login/public link မအလုပ်လုပ်။ Admin assets `?v=14`။
+- **Logo အသစ်** — App logo/splash/auth screen, Android launcher icons, iOS AppIcon/LaunchImage, admin/public/privacy favicon နှင့် header logo အားလုံးကို new Soccer Field Ledger logo ဖြင့် အစားထိုးပြီး; web references `logo.png?v=2` (cache-bust)။
 - Tests: server **67 pass / 9 suites**; Flutter **161 pass**; `flutter analyze`, server lint/typecheck clean။
-- Production deploy: commit `main` push → Render auto-deploy; `/api/v1/health`, admin `?v=13`, public `?v=2` စစ်ပြီး real device တွင် `docs/device-testing.md` §12 အဆင့်ဆင့်စမ်းရန်။
+- Production deploy: commit `main` push → Render auto-deploy; `/api/v1/health`, admin `?v=14`, public `?v=3` စစ်ပြီး real device တွင် `docs/device-testing.md` §12 အဆင့်ဆင့်စမ်းရန်။
 
 ---
 

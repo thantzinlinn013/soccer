@@ -683,7 +683,7 @@ Platform ဈေးနှုန်းနဲ့ manual transfer အချက်အ
 
 Server က login မလိုတဲ့ mobile-friendly HTML/CSS/JS page ကို serve လုပ်သည်။
 Customer တွေ owner ပေးထားတဲ့ link ကို share ရုံနဲ့ date chip (ဒီနေ့ + နောက် ၇ ရက်)၊ slot တစ်ခုစီရဲ့ အား/မအား/ကုန်ဆုံး၊ owner ဖုန်းနံပါတ် + `tel:` tap-to-call ကို ကြည့်နိုင်သည်။
-Page က `publicId` ကို URL ကနေ ယူပြီး အပေါ်က public API ကိုပဲ ခေါ်သည်။ Page တွင် လက်ရှိ Myanmar အချိန် (12h AM/PM) ပြပြီး လက်ရှိအချိန်ကျရောက်နေသော slot ကို `is-now` (အပြာရောင် highlight + `Now · Free/Booked` / `ယခု · အား/မအား` badge) ဖြင့် ပြသည်; legend တွင် `Now` ပါသည်; clock ကို 15 စက္ကန့်တစ်ခါ refresh လုပ်သည်။ Assets များ `/public/schedule.css?v=2` / `/public/schedule.js?v=2`။ (Legacy `/schedule` လည်း page ကို serve သည် — ဒါပေမယ့် customer link က `/schedule/:publicId` ပဲ ဖြစ်ရမည်။)
+Page က `publicId` ကို URL ကနေ ယူပြီး အပေါ်က public API ကိုပဲ ခေါ်သည်။ Page တွင် လက်ရှိ Myanmar အချိန် (12h AM/PM) ပြပြီး လက်ရှိအချိန်ကျရောက်နေသော slot ကို `is-now` (အပြာရောင် highlight + `Now · Free/Booked` / `ယခု · အား/မအား` badge) ဖြင့် ပြသည်; legend တွင် `Now` ပါသည်; clock ကို 15 စက္ကန့်တစ်ခါ refresh လုပ်သည်။ Assets များ `/public/schedule.css?v=3` / `/public/schedule.js?v=3`။ (Legacy `/schedule` လည်း page ကို serve သည် — ဒါပေမယ့် customer link က `/schedule/:publicId` ပဲ ဖြစ်ရမည်။)
 
 ### GET `/privacy` (Public web page)
 

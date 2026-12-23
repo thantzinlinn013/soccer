@@ -136,9 +136,9 @@ textarea {
   width: 48px;
   height: 48px;
   display: block;
-  border-radius: 50%;
+  border-radius: 14px;
   object-fit: cover;
-  background: var(--green-50);
+  background: transparent;
 }
 
 .logo.small {
