@@ -632,4 +632,5 @@ Synced
 - [x] Public web `server/public/schedule.js`: `isValidMyanmarPhone`/`isValidTransactionRef` at booking/payment submit + my/en error copy/placeholder; `server/public/index.html` `schedule.js?v=5`; `node --check` clean.
 - [x] Docs updated: `api.md`, `data-model.md`, `requirements.md` §17, `device-testing.md` §16, `release.md`.
 - [x] Commit `1ce9378` pushed → Render auto-deploy live verified (health 200, malformed login phone → 400 validation, public `schedule.js?v=5` with validators).
-- [ ] Signed APK/AAB rebuild (user confirm) → real-device validation (§16); FCM killed-app retest and senderName English-only remain deferred.
+- [x] Signed APK/AAB rebuilt from `1ce9378` (AAB 70,688,215 / APK 72,285,974; cert unchanged; local copies + 72h mirror hash verified).
+- [ ] Real-device validation (§16); FCM killed-app retest and senderName English-only remain deferred.
