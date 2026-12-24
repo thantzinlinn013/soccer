@@ -455,4 +455,29 @@
 5. Owner ကို **unassign** လုပ်ပါ (Location… → မသတ်မှတ်) → Billing တွင် `Location not assigned` + contact admin notice ပြပြီး payment form လုံးဝ မပြဘူးလား? API ဖြင့် payment submit ကြည့်ရင် `409 PRICING_NOT_SET` ပြန့်?
 6. Location fee ကို `0` ပြန်ထားပါ → Billing တွင် `Fee not set` + contact admin notice ပြပြီး form ပိတ်လား? Fee `35000` ပြန်သတ်မှတ်ရင် form ပြန်ပေါ်လား?
 7. App ကို offline ထားပြီး Billing ဖွင့်ရင် cached profile/location ပြလား? Online ပြန်ရင် refresh တွင် fee အသစ် update ဖြစ်လား?
-8. Android 13+ ဖုန်းတွင် signed APK အသစ်ဖြင့် Billing flow အားလုံး (location card, 1 month, custom months, unassigned/fee-0 blocked notice) စမ်းပြီး မှတ်တမ်းတင်ပါ။
+8. Android 13+ ဖုန်းတွင် signed APK အသစ်ဖြင့် Billing flow အားလုံး (location card, 1 month, custom months, unassigned/fee-0 blocked notice + Telegram/Call/Chat ခလုတ်များ) စမ်းပြီး မှတ်တမ်းတင်ပါ။
+
+---
+
+## 15. Admin contact links + Owner ↔ Admin support chat (2026-12-24 အသစ်)
+
+### 15.1 Admin — Contact info
+1. Admin → **Pricing & payment info** → **Admin contact (shown to owners)** တွင် Phone `09-450516036`, Telegram `https://t.me/thant013` default ဖြည့်ထားလား? Note ထည့်ပါ (ဥပမာ `Reply within 24 hours`) → **Save settings**။
+2. `/api/v1/public/platform` တွင် `adminContactPhone`, `adminTelegramUrl`, `adminContactNote` ချက်ချင်းပြန်လား?
+3. Phone/Telegram ပြောင်းပြီး Save → Owner app Settings → Contact admin / Billing blocked notice တွင် value အသစ်ပေါ်လား?
+
+### 15.2 Admin — Support chat
+1. Owner app မှ admin ကို စာတစ်စောင် ပို့ပါ (ဥပမာ `Please set my location fee`)။
+2. Admin panel → **Support** tab တွင် unread badge (≥1) ပေါ်လား? Thread list တွင် owner name/field/phone + last message + unread count ပြလား?
+3. Thread ကို click → messages ပြပြီး owner message ကို read mark လုပ်သဖြင့် badge လျော့/ပျောက်သွားလား?
+4. Reply ရေး → Send → owner app ကို 30s အတွင်း (သို့ refresh) reply ပေါ်လား? Owner Settings → Contact admin tile တွင် unread badge ပေါ်လား? Chat screen ဖွင့်ပြီးရင် badge ပျောက်လား?
+5. Owner ၂ ဦးရှိရင် တစ်ဦးရဲ့ thread ကို အခြားတစ်ဦး မမြင်ရကြောင်း စစ်ပါ။
+6. Expired/suspended owner လည်း chat ဖွင့်ပြီး admin ကို စာပို့နိုင်လား? (Payment/booking write တွေ ပိတ်ထားဆဲ)
+
+### 15.3 Owner app — Contact buttons + chat
+1. Location unassigned/fee 0 account ဖြင့် Billing ဖွင့် → blocked notice အောက်တွင် **Contact admin** card နှင့် **Telegram / Call / Chat** ခလုတ် ၃ ခု ပေါ်လား?
+2. **Telegram** → Telegram app/website `t.me/thant013` ဖွင့်လား? **Call** → phone dialer `09-450516036` ဖြည့်ထားလား?
+3. **Chat** → Admin chat screen ဖွင့်လား? Header တွင် note + Telegram/Call shortcuts ပြလား?
+4. စာရိုက် → Send → bubble ချက်ချင်းပေါ်ပြီး input ရှင်းလား? Admin reply ကို 30s အတွင်း/refresh နှင့် မြင်ရလား?
+5. Airplane mode ဖွင့်ထားစဉ် chat ဖွင့် → ရှိပြီးသား messages ဆက်ပြ + offline banner ပြ; စာပို့ကြည့်ရင် inline error ပြပြီး စာသား မပျက်ဘဲ ကျန်နေလား? Online ပြန်ရင် Send ထပ်နှိပ်ပြီး ပို့နိုင်လား?
+6. Chat screen ကို ပိတ်ပြီး ပြန်ဖွင့်ရင် messages ဆက်ရှိလား? App restart ပြီးလည်း server thread ပြန်ဆွဲပြီး messages ပေါ်လား?

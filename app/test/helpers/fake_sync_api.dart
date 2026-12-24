@@ -3,6 +3,7 @@ import 'package:soccer/data/remote/api_client.dart';
 import 'package:soccer/domain/models/billing.dart';
 import 'package:soccer/domain/models/online_booking.dart';
 import 'package:soccer/domain/models/owner_profile.dart';
+import 'package:soccer/domain/models/support_message.dart';
 
 OwnerProfile testProfile({
   String id = 'owner-1',
@@ -97,6 +98,14 @@ class FakeSyncApi implements SyncApi {
   ApiException? onlineBookingsError;
   ApiException? reviewError;
   ApiException? deleteOnlineBookingError;
+
+  final List<SupportMessage> supportMessages = [];
+  int fetchSupportMessagesCalls = 0;
+  int fetchSupportUnreadCalls = 0;
+  int sendSupportMessageCalls = 0;
+  int supportUnread = 0;
+  ApiException? supportError;
+  ApiException? supportSendError;
 
   PullResult pullResult = const PullResult(changes: [], hasMore: false);
   PushResult Function(List<Map<String, dynamic>> changes)? onPush;
@@ -257,6 +266,36 @@ class FakeSyncApi implements SyncApi {
   @override
   Future<void> applySettings(Map<String, dynamic> payload) async {
     settings.add(payload);
+  }
+
+  @override
+  Future<List<SupportMessage>> fetchSupportMessages() async {
+    fetchSupportMessagesCalls += 1;
+    if (supportError != null) throw supportError!;
+    supportUnread = 0;
+    return List.of(supportMessages);
+  }
+
+  @override
+  Future<int> fetchSupportUnread() async {
+    fetchSupportUnreadCalls += 1;
+    if (supportError != null) throw supportError!;
+    return supportUnread;
+  }
+
+  @override
+  Future<SupportMessage> sendSupportMessage(String body) async {
+    sendSupportMessageCalls += 1;
+    if (supportSendError != null) throw supportSendError!;
+    final message = SupportMessage(
+      id: 'support-${supportMessages.length + 1}',
+      ownerId: profile.id,
+      sender: 'owner',
+      body: body,
+      createdAt: DateTime.now().toUtc(),
+    );
+    supportMessages.add(message);
+    return message;
   }
 
   @override

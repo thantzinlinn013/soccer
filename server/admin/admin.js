@@ -17,7 +17,17 @@
     editingLocationIndex: null,
     editingLocationIsNew: false,
     editingOwnerLocationOwnerId: null,
+    support: {
+      items: [],
+      activeOwnerId: null,
+      activeOwner: null,
+      messages: [],
+      loading: false,
+      replying: false,
+    },
   };
+
+  var supportPollTimer = null;
 
   var nodes = {
     loginView: document.getElementById('login-view'),
@@ -90,6 +100,20 @@
     editLocationError: document.getElementById('edit-location-error'),
     editLocationCancel: document.getElementById('edit-location-cancel'),
     editLocationSave: document.getElementById('edit-location-save'),
+    supportTabBadge: document.getElementById('support-tab-badge'),
+    supportRefresh: document.getElementById('support-refresh'),
+    supportError: document.getElementById('support-error'),
+    supportThreads: document.getElementById('support-threads'),
+    supportThread: document.getElementById('support-thread'),
+    supportThreadTitle: document.getElementById('support-thread-title'),
+    supportThreadSubtitle: document.getElementById('support-thread-subtitle'),
+    supportThreadClose: document.getElementById('support-thread-close'),
+    supportMessages: document.getElementById('support-messages'),
+    supportReplyForm: document.getElementById('support-reply-form'),
+    supportReplyInput: document.getElementById('support-reply-input'),
+    supportReplySend: document.getElementById('support-reply-send'),
+    supportReplyError: document.getElementById('support-reply-error'),
+    supportEmpty: document.getElementById('support-empty'),
   };
 
   function loadToken() {
@@ -368,6 +392,7 @@
   function signOut(message) {
     state.token = null;
     saveToken(null);
+    stopSupportPolling();
     showLogin();
     showError(nodes.loginError, message || '');
     nodes.loginPassword.value = '';
@@ -384,6 +409,13 @@
     }
     if (tab === 'owners') loadOwners();
     if (tab === 'payments') loadPayments();
+    if (tab === 'support') {
+      loadSupportThreads();
+      refreshSupportUnread();
+      if (state.support.activeOwnerId) {
+        loadSupportMessages(state.support.activeOwnerId, false);
+      }
+    }
     if (tab === 'settings') loadPlatformSettings();
   }
 
@@ -1133,7 +1165,234 @@
     }
   }
 
+  function updateSupportBadge(count) {
+    if (!nodes.supportTabBadge) return;
+    var value = Number(count) || 0;
+    nodes.supportTabBadge.textContent = value > 99 ? '99+' : String(value);
+    nodes.supportTabBadge.hidden = value <= 0;
+  }
+
+  async function refreshSupportUnread() {
+    if (!state.token) return;
+    try {
+      var data = await api('GET', '/support/unread');
+      updateSupportBadge(data && data.unread);
+    } catch (_) {
+      // Unread polling is best-effort.
+    }
+  }
+
+  function renderSupportThreads() {
+    if (!nodes.supportThreads) return;
+    var items = state.support.items || [];
+    if (nodes.supportEmpty) {
+      nodes.supportEmpty.hidden = items.length > 0 || !!state.support.activeOwnerId;
+    }
+    nodes.supportThreads.innerHTML = items
+      .map(function (item) {
+        var owner = item.owner || {};
+        var title =
+          (owner.ownerName || 'Owner') +
+          (owner.fieldName ? ' · ' + owner.fieldName : '');
+        var unread =
+          item.unread > 0
+            ? '<span class="badge rejected">' + item.unread + '</span>'
+            : '';
+        var active = state.support.activeOwnerId === item.ownerId;
+        return (
+          '<button class="thread-card' +
+          (active ? ' active' : '') +
+          '" type="button" data-thread-owner="' +
+          escapeHtml(item.ownerId) +
+          '">' +
+          '<div class="thread-card-top"><strong>' +
+          escapeHtml(title) +
+          '</strong>' +
+          unread +
+          '</div>' +
+          '<p class="muted small-text">' +
+          escapeHtml(owner.phone || '') +
+          ' · ' +
+          escapeHtml(formatDate(item.lastAt)) +
+          '</p>' +
+          '<p class="thread-preview">' +
+          (item.lastSender === 'admin' ? 'You: ' : '') +
+          escapeHtml(item.lastMessage || '') +
+          '</p>' +
+          '</button>'
+        );
+      })
+      .join('');
+  }
+
+  async function loadSupportThreads(quiet) {
+    if (!nodes.supportThreads) return;
+    if (!quiet) showError(nodes.supportError, '');
+    try {
+      var data = await api('GET', '/support/threads?page=1&limit=50');
+      state.support.items = (data && data.items) || [];
+      updateSupportBadge(data && data.unreadTotal);
+      renderSupportThreads();
+    } catch (error) {
+      if (!quiet && error.message !== 'Unauthorized') {
+        showError(nodes.supportError, error.message);
+      }
+    }
+  }
+
+  function renderSupportMessages(forceScroll) {
+    var messages = state.support.messages || [];
+    var container = nodes.supportMessages;
+    if (!container) return;
+    var nearBottom =
+      container.scrollHeight - container.scrollTop - container.clientHeight < 80;
+    container.innerHTML = messages
+      .map(function (message) {
+        var isAdmin = message.sender === 'admin';
+        return (
+          '<div class="support-bubble' +
+          (isAdmin ? ' admin' : '') +
+          '">' +
+          '<p>' +
+          escapeHtml(message.body) +
+          '</p>' +
+          '<time>' +
+          escapeHtml(
+            (isAdmin ? 'Admin · ' : 'Owner · ') + formatDate(message.createdAt)
+          ) +
+          '</time>' +
+          '</div>'
+        );
+      })
+      .join('');
+    if (forceScroll || nearBottom) {
+      container.scrollTop = container.scrollHeight;
+    }
+  }
+
+  async function loadSupportMessages(ownerId, forceScroll) {
+    if (!ownerId) return;
+    try {
+      var data = await api(
+        'GET',
+        '/support/threads/' + encodeURIComponent(ownerId) + '/messages'
+      );
+      if (state.support.activeOwnerId !== ownerId) return;
+      state.support.activeOwner = data.owner || null;
+      var nextMessages = (data && data.items) || [];
+      var previousCount = (state.support.messages || []).length;
+      state.support.messages = nextMessages;
+      if (nodes.supportThread) nodes.supportThread.hidden = false;
+      if (nodes.supportEmpty) nodes.supportEmpty.hidden = true;
+      if (nodes.supportThreadTitle) {
+        var owner = state.support.activeOwner || {};
+        nodes.supportThreadTitle.textContent =
+          (owner.ownerName || 'Owner') +
+          (owner.fieldName ? ' · ' + owner.fieldName : '');
+      }
+      if (nodes.supportThreadSubtitle) {
+        var ownerInfo = state.support.activeOwner || {};
+        nodes.supportThreadSubtitle.textContent =
+          (ownerInfo.phone || '') +
+          (ownerInfo.location && ownerInfo.location.region
+            ? ' · ' +
+              ownerInfo.location.region +
+              ' · ' +
+              ownerInfo.location.township
+            : ownerInfo.location === null
+              ? ' · Location not set'
+              : '');
+      }
+      renderSupportMessages(forceScroll || nextMessages.length > previousCount);
+      showError(nodes.supportReplyError, '');
+    } catch (error) {
+      if (error.message !== 'Unauthorized') {
+        showError(nodes.supportError, error.message);
+      }
+    }
+  }
+
+  async function openSupportThread(ownerId) {
+    if (!ownerId) return;
+    state.support.activeOwnerId = ownerId;
+    state.support.activeOwner = null;
+    state.support.messages = [];
+    if (nodes.supportThread) nodes.supportThread.hidden = false;
+    if (nodes.supportEmpty) nodes.supportEmpty.hidden = true;
+    if (nodes.supportThreadTitle) nodes.supportThreadTitle.textContent = 'Loading…';
+    if (nodes.supportThreadSubtitle) nodes.supportThreadSubtitle.textContent = '';
+    if (nodes.supportMessages) nodes.supportMessages.innerHTML = '';
+    renderSupportThreads();
+    await loadSupportMessages(ownerId, true);
+    await refreshSupportUnread();
+    await loadSupportThreads(true);
+  }
+
+  function closeSupportThread() {
+    state.support.activeOwnerId = null;
+    state.support.activeOwner = null;
+    state.support.messages = [];
+    if (nodes.supportThread) nodes.supportThread.hidden = true;
+    renderSupportThreads();
+    if (nodes.supportEmpty) {
+      nodes.supportEmpty.hidden = (state.support.items || []).length > 0;
+    }
+  }
+
+  async function sendSupportReply(event) {
+    event.preventDefault();
+    var ownerId = state.support.activeOwnerId;
+    if (!ownerId || state.support.replying) return;
+    var body = nodes.supportReplyInput.value.trim();
+    if (!body) return;
+    showError(nodes.supportReplyError, '');
+    state.support.replying = true;
+    nodes.supportReplySend.disabled = true;
+    try {
+      await api(
+        'POST',
+        '/support/threads/' + encodeURIComponent(ownerId) + '/messages',
+        { body: body }
+      );
+      nodes.supportReplyInput.value = '';
+      await loadSupportMessages(ownerId, true);
+      await loadSupportThreads(true);
+    } catch (error) {
+      if (error.message !== 'Unauthorized') {
+        showError(nodes.supportReplyError, error.message);
+      }
+    } finally {
+      state.support.replying = false;
+      nodes.supportReplySend.disabled = false;
+    }
+  }
+
+  function startSupportPolling() {
+    stopSupportPolling();
+    refreshSupportUnread();
+    supportPollTimer = window.setInterval(function () {
+      if (!state.token) return;
+      refreshSupportUnread();
+      if (state.tab === 'support') {
+        loadSupportThreads(true);
+        if (state.support.activeOwnerId) {
+          loadSupportMessages(state.support.activeOwnerId, false);
+        }
+      }
+    }, 30000);
+  }
+
+  function stopSupportPolling() {
+    if (supportPollTimer) {
+      window.clearInterval(supportPollTimer);
+      supportPollTimer = null;
+    }
+  }
+
   var SETTINGS_FIELDS = [
+    'adminContactPhone',
+    'adminTelegramUrl',
+    'adminContactNote',
     'kbzpayName',
     'kbzpayPhone',
     'wavepayName',
@@ -1417,6 +1676,9 @@
     nodes.settingsSaved.hidden = true;
 
     var payload = {
+      adminContactPhone: document.getElementById('adminContactPhone').value.trim(),
+      adminTelegramUrl: document.getElementById('adminTelegramUrl').value.trim(),
+      adminContactNote: document.getElementById('adminContactNote').value.trim(),
       kbzpayName: document.getElementById('kbzpayName').value.trim(),
       kbzpayPhone: document.getElementById('kbzpayPhone').value.trim(),
       wavepayName: document.getElementById('wavepayName').value.trim(),
@@ -1461,6 +1723,7 @@
       loadLocations().then(function () {
         if (state.tab === 'owners') renderOwners();
       });
+      startSupportPolling();
       switchTab('owners');
     } catch (error) {
       showError(nodes.loginError, error.message);
@@ -1568,6 +1831,29 @@
   });
 
   nodes.settingsForm.addEventListener('submit', savePlatformSettings);
+
+  if (nodes.supportRefresh) {
+    nodes.supportRefresh.addEventListener('click', function () {
+      loadSupportThreads();
+      refreshSupportUnread();
+      if (state.support.activeOwnerId) {
+        loadSupportMessages(state.support.activeOwnerId, false);
+      }
+    });
+  }
+  if (nodes.supportThreads) {
+    nodes.supportThreads.addEventListener('click', function (event) {
+      var card = event.target.closest('[data-thread-owner]');
+      if (!card) return;
+      openSupportThread(card.getAttribute('data-thread-owner'));
+    });
+  }
+  if (nodes.supportThreadClose) {
+    nodes.supportThreadClose.addEventListener('click', closeSupportThread);
+  }
+  if (nodes.supportReplyForm) {
+    nodes.supportReplyForm.addEventListener('submit', sendSupportReply);
+  }
 
   if (nodes.editMonthsForm) {
     nodes.editMonthsForm.addEventListener('submit', saveEditMonths);
@@ -1682,6 +1968,7 @@
     loadLocations().then(function () {
       if (state.tab === 'owners') renderOwners();
     });
+    startSupportPolling();
     switchTab('owners');
   } else {
     showLogin();

@@ -353,4 +353,40 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 1));
   });
+
+  testWidgets('blocked billing shows admin contact actions', (tester) async {
+    tester.view.physicalSize = const Size(1200, 3600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    api.profile = testProfile(location: null);
+    api.platform = const PlatformInfo(
+      locations: [],
+      adminContactPhone: '09-450516036',
+      adminTelegramUrl: 'https://t.me/thant013',
+      adminContactNote: 'Reply within 24 hours',
+      kbzpayName: '',
+      kbzpayPhone: '',
+      wavepayName: '',
+      wavepayPhone: '',
+      bankName: '',
+      bankAccountName: '',
+      bankAccountNumber: '',
+      instructions: '',
+    );
+    await tester.pumpWidget(wrap(const BillingScreen()));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('contactAdminCard')), findsOneWidget);
+    expect(find.text(_my.contactAdminTitle), findsOneWidget);
+    expect(find.text('Reply within 24 hours'), findsOneWidget);
+    expect(find.byKey(const Key('contactAdminTelegram')), findsOneWidget);
+    expect(find.byKey(const Key('contactAdminCall')), findsOneWidget);
+    expect(find.byKey(const Key('contactAdminChat')), findsOneWidget);
+    expect(find.byKey(const Key('submitPaymentButton')), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
 }

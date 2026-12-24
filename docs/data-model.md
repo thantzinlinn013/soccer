@@ -301,6 +301,9 @@ Singleton (`_id = "platform-settings"`)။ Admin panel မှ ပြင်နိ
 | `_id` | string | `"platform-settings"` | fixed |
 | `locations` | Array<{id, region, township, monthlyPrice}> | seed ၅၂ ခု (fee 0) | Location-based pricing — Region/State + Township + monthly fee (MMK, int `0..100000000`); `0` = fee not set; max 100; admin CRUD; id သို့မဟုတ် `region + township` (case-insensitive) ထပ် မရ |
 | `locationsInitialized` | boolean | `false` → seed ပြီး `true` | Default starter locations (တိုင်းဒေသကြီး/ပြည်နယ် ၁၅ ခုမှ မြို့နယ် ၅၂ ခု) ကို တစ်ကြိမ်သာ seed လုပ်ရန် flag; admin ဖျက်ထားသည်များကို ပြန်မဖြည့်ပါ |
+| `adminContactPhone` | string | `09-450516036` | Owner app တွင် ပြသော admin ဖုန်းနံပါတ် (`tel:` link) |
+| `adminTelegramUrl` | string | `https://t.me/thant013` | Owner app တွင် ပြသော admin Telegram link (`https://t.me/...` သို့ `@username`) |
+| `adminContactNote` | string | `""` | Admin chat/blocked notice တွင် ပြသော မှတ်ချက် (max 500) |
 | `kbzpayName` / `kbzpayPhone` | string | `""` | KBZPay လွှဲရမည့် အကောင့် |
 | `wavepayName` / `wavepayPhone` | string | `""` | WavePay အကောင့် |
 | `bankName` / `bankAccountName` / `bankAccountNumber` | string | `""` | ဘဏ်အကောင့် |
@@ -308,6 +311,24 @@ Singleton (`_id = "platform-settings"`)။ Admin panel မှ ပြင်နိ
 | `createdAt` / `updatedAt` | Date | — | public view မပါ |
 
 > Global plan catalog (`plans`) ကို ဖယ်ရှားပြီး `locations` ဖြင့် အစားထိုးထားသည်။ `effectiveLocations(settings)` သည် `locationsInitialized` မဖြစ်သေးရင် `DEFAULT_LOCATIONS` (fee 0) ကို ပြန်ပေးပြီး ပထမဆုံး save/read တွင် seed လုပ်သည်။ Owner payment submit သည် သက်ဆိုင်ရာ location ၏ `monthlyPrice` ကို live ဖတ်ပြီး `amount = monthlyPrice × durationMonths` (`monthly` = 1, `yearly` = 12, `custom` = N) တွက်သည်။ Owner တွင် location မရှိ သို့မဟုတ် fee ≤ 0 ဆို `409 PRICING_NOT_SET`။ Admin location ဖျက်လျှင် affected owners အားလုံး၏ `locationId` ကို `null` ပြောင်းသည်။
+
+---
+
+## 7b. Collection: `supportMessages`
+
+Owner တစ်ဦးနှင့် platform admin အကြား text-only private support thread။ Expired/suspended owner လည်း သုံးနိုင်သည်။
+
+| Field | Type | Default | မှတ်ချက် |
+| ----- | ---- | ------- | -------- |
+| `_id` | string | UUID | fixed id |
+| `ownerId` | string | required | thread ပိုင်ရှင် owner; owner-scoped isolation |
+| `sender` | `owner` / `admin` | required | message ပို့သူ |
+| `body` | string | required | 1–1000 characters |
+| `readByOwnerAt` | Date / null | `null` | owner ဖတ်ပြီးချိန် (admin reply ပေါ် mark) |
+| `readByAdminAt` | Date / null | `null` | admin ဖတ်ပြီးချိန် (owner message ပေါ် mark); admin unread count = `sender: 'owner', readByAdminAt: null` |
+| `createdAt` / `updatedAt` | Date | — | timestamps |
+
+Indexes: `{ ownerId: 1, createdAt: 1 }`, `{ sender: 1, readByAdminAt: 1 }`။ Admin threads list သည် `ownerId` အလိုက် group လုပ်ပြီး last message + unread count ကို aggregate ဖြင့် တွက်သည်။
 
 ---
 
@@ -424,3 +445,4 @@ Flutter App (SQLite)  ←→  Sync Queue  ←→  Node.js API  ←→  MongoDB A
 - [x] Expired/suspended → read-only (write guard on server + UI guard + sync push skip)
 - [x] Online booking owner Delete = list-only soft delete (`deletedAt`) — linked `Booking` ledger/report untouched; active holds can never be manually deleted
 - [x] Auto-archive stale `OnlineBooking` via lazy sweep; system notices stored locally and shown only in the Online booking screen; phone pending notification dedupes per booking id
+- [x] Owner ↔ admin support chat = text-only per-owner `SupportMessage` thread; admin contact links (`adminContactPhone`, `adminTelegramUrl`, `adminContactNote`) in `PlatformSettings`; support chat available even when expired/suspended

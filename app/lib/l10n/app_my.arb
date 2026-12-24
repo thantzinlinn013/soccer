@@ -525,5 +525,22 @@
   "onlineBookingAutoDeletedStale": "၂၄ နာရီကြာသဖြင့် အလိုအလျောက် ဖယ်လိုက်ပါပြီ။ ဘွတ်ကင်မှတ်တမ်းနှင့် report များ မပြောင်းလဲပါ။",
   "onlineBookingAutoDeletedPendingTimeout": "ငွေပေးချေမှု စစ်ဆေးရန် ၂၄ နာရီ ကျော်သွားသဖြင့် တောင်းဆိုမှုကို ဖယ်ပြီး slot ပြန်လွှတ်လိုက်ပါပြီ။",
   "dismiss": "ပိတ်မည်",
-  "onlineBookingHoldWindow": "Customer က ငွေလွှဲရန် ၁၀ မိနစ် ရှိသည်။"
+  "onlineBookingHoldWindow": "Customer က ငွေလွှဲရန် ၁၀ မိနစ် ရှိသည်။",
+  "contactAdminTitle": "Admin ကို ဆက်သွယ်ရန်",
+  "contactAdminHint": "Telegram၊ ဖုန်းခေါ်ခြင်း သို့မဟုတ် chat ဖြင့် platform admin ကို ဆက်သွယ်နိုင်သည်။",
+  "contactAdminTelegram": "Telegram",
+  "contactAdminCall": "ဖုန်းခေါ်ရန်",
+  "contactAdminChat": "Chat ပို့ရန်",
+  "supportChatTitle": "Admin နှင့် စကားပြော",
+  "supportChatEmpty": "မက်ဆေ့ချ် မရှိသေးပါ။ Platform admin ကို စာတစ်စောင် ပို့နိုင်ပါသည်။",
+  "supportMessageHint": "မက်ဆေ့ချ် ရေးပါ…",
+  "supportSend": "ပို့ရန်",
+  "supportSendFailed": "မက်ဆေ့ချ် ပို့၍မရပါ။ အင်တာနက်ကို စစ်ပြီး ထပ်စမ်းပါ။",
+  "supportMessageTooLong": "မက်ဆေ့ချ်သည် စာလုံး ၁၀၀၀ ထက် မပိုရပါ။",
+  "supportYou": "သင်",
+  "supportAdmin": "Admin",
+  "supportLoadFailed": "မက်ဆေ့ချ်များ ဖတ်၍မရပါ။",
+  "supportRetry": "ထပ်စမ်းရန်",
+  "supportRefresh": "ပြန်လုပ်ရန်",
+  "supportLinkFailed": "လင့်ခ်ကို ဖွင့်၍မရပါ။"
 }

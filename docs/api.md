@@ -660,6 +660,9 @@ Platform ဈေးနှုန်းနဲ့ manual transfer အချက်အ
     { "id": "yangon-hlaing", "region": "Yangon Region", "township": "Hlaing", "monthlyPrice": 30000 },
     { "id": "shan-taunggyi", "region": "Shan State", "township": "Taunggyi", "monthlyPrice": 0 }
   ],
+  "adminContactPhone": "09-450516036",
+  "adminTelegramUrl": "https://t.me/thant013",
+  "adminContactNote": "",
   "kbzpayName": "U Aung",
   "kbzpayPhone": "09xxxxxxxxx",
   "wavepayName": "",
@@ -673,6 +676,7 @@ Platform ဈေးနှုန်းနဲ့ manual transfer အချက်အ
 
 - `locations`: Region/State + Township အလိုက် pricing locations များ (region/township အလိုက် sort လုပ်ထားသည်)။ Default starter locations (တိုင်းဒေသကြီး/ပြည်နယ် ၁၅ ခုမှ မြို့နယ် ၅၂ ခု) ကို ပထမဆုံးအကြိမ် seed လုပ်ပြီး `monthlyPrice: 0` (မသတ်မှတ်ရေး) ထားသည် — admin က သတ်မှတ်နိုင်သည်။ Location အားလုံးကို admin က add/edit/delete လုပ်နိုင်သည်။
 - Owner တစ်ဦးချင်းရဲ့ ဈေးနှုန်းကို `/account/me` ရဲ့ `location` (live resolved) မှ ရသည်။ Owner ရဲ့ location fee `0` သို့မဟုတ် unassigned ဖြစ်ရင် payment submit ကို `409 PRICING_NOT_SET` ဖြင့် ပိတ်သည်။
+- `adminContactPhone` / `adminTelegramUrl` / `adminContactNote`: owner app ရဲ့ Billing blocked notice နှင့် **Settings → Contact admin** / Admin chat screen တွင် ပြသော admin ဆက်သွယ်ရန် လမ်းကြောင်းများ။ Default — phone `09-450516036`, Telegram `https://t.me/thant013`, note empty; admin panel မှ ပြင်နိုင်သည်။
 
 ### GET `/public/schedule/:publicId?date=YYYY-MM-DD`
 
@@ -842,11 +846,12 @@ Admin က ရွေးထားသော စုစုပေါင်းလနှ
 
 ### PUT `/admin/platform-settings`
 
-**Request:** `publicPlatformInfo` fields (partial) — `locations: [{ "id"?: string, "region": string (1–100), "township": string (1–100), "monthlyPrice": int 0..100000000 }]`, KBZPay/WavePay/bank fields, `instructions`။
+**Request:** `publicPlatformInfo` fields (partial) — `locations: [{ "id"?: string, "region": string (1–100), "township": string (1–100), "monthlyPrice": int 0..100000000 }]`, `adminContactPhone` (max 30), `adminTelegramUrl` (max 200), `adminContactNote` (max 500), KBZPay/WavePay/bank fields, `instructions`။
 
 - `locations` ကို အစားထိုး save လုပ်သည် (max 100)။ `id` မပါရင် server က UUID generate လုပ်; id ထပ် သို့မဟုတ် `region + township` (case-insensitive) ထပ်ရင် `400 VALIDATION_ERROR`။
 - `monthlyPrice: 0` = fee မသတ်မှတ်သေးခြင်း (owner payment blocked); > 0 = ထို location ရဲ့ 1 month fee။ Location များကို admin က add/edit/delete လုပ်နိုင်သည်။
 - Location တစ်ခုကို ဖျက်လိုက်ရင် ထို location ကို assign ထားသော owners အားလုံး၏ `locationId` ကို `null` ပြောင်းပြီး payment blocked ဖြစ်စေသည်။
+- `adminContactPhone` / `adminTelegramUrl` / `adminContactNote` ကို **Pricing & payment info → Admin contact (shown to owners)** တွင် ပြင်နိုင်ပြီး public platform + owner app တွင် ချက်ချင်းထင်ဟပ်သည်။
 
 **Response 200:** updated `publicPlatformInfo` — `/api/v1/public/platform`, `/account/me`, admin owners list တို့မှာ ချက်ချင်းထင်ဟပ်။ /admin UI ၏ **Pricing & payment info** tab တွင် Region/State အလိုက် group လုပ်ထားသော location list, `Edit` (region/township/fee), `Delete` နှင့် `+ Add location` modal ရှိပြီး Edit/Add/Remove လုပ်ရင် `PUT /admin/platform-settings` ဖြင့် ချက်ချင်း save ဖြစ်သည်။ Owner fee `monthly` = fee × 1, `yearly` = fee × 12, custom months = fee × N ဖြင့် တွက်သည်။
 
@@ -901,6 +906,27 @@ Auto-delete sets `deletedAt`, `deletedBy: 'system'` and `deleteReason` (`confirm
 - **Auto-delete notices**: dismissible banners shown only inside `OnlineBookingsScreen` (not Home/global); catch-up from `GET /online-bookings/notices`; reason-specific copy for ended match, 24h stale, and 24h pending timeout.
 - **Sync push** of owner booking edits/cancellations propagates to the linked `OnlineBooking` (`title/time/price` update, or `status: cancelled`, `cancelledBy: owner`); cancelled paid bookings retain `paidAmount` income and show the bilingual no-refund notice in app + client web.
 - **Notifications**: home bell badge + notification card count `pending_review` requests (refreshed every 30s, on resume, on menu refresh, and via sync pull). In addition, the app shows a **phone system notification** when a request enters `pending_review`: title is fixed to `Online booking စောင့်ဆိုင်းနေပါသည်` in both app languages, with a localized team/date/time body, via `flutter_local_notifications` 23.2.0 (Android channel `online_booking_requests`, Android 13+ `POST_NOTIFICATIONS` permission, iOS permission). Dedupe is persisted per booking id (`online_booking_alerts`) only after the notification succeeds, so each pending request alerts once and a transient failure can retry. Detection uses 30s sync polling + list refresh while the app is running (foreground or background while the OS allows the timer). True remote push when the app is closed/killed needs FCM/APNs credentials, which are not configured yet.
+
+---
+
+## 9c. Owner ↔ Admin support chat + admin contact links
+
+Owner app မှ platform admin ကို စာပို့/ပြန်ဖတ်နိုင်သော text-only private thread။ Subscription expired/suspended ဖြစ်နေလည်း အသုံးပြုနိုင်သည် (pricing/account ပြဿနာ ဖြေရှင်းရန်)။ Message body max **1000 characters**; send rate limit = 30 messages / minute / IP; owner တစ်ဦးစီသည် မိမိ `ownerId` thread ကိုသာ မြင်ရသည်။
+
+### Owner endpoints (Bearer owner token)
+
+- `GET /support/messages` — owner ရဲ့ thread messages (oldest → newest, max 200) + `{ items, unread: 0 }`; admin replies အားလုံးကို `readByOwnerAt` mark လုပ်သည်။ Message object: `{ id, ownerId, sender: 'owner' | 'admin', body, createdAt }`။
+- `GET /support/unread` — `{ unread }` = admin replies မဖတ်ရသေးသော အရေအတွက်။
+- `POST /support/messages` — body `{ "body": string 1–1000 }` → `201 { message }` (`sender: 'owner'`, `readByAdminAt: null`)။ Validation error `400 VALIDATION_ERROR`; rate limit `429 RATE_LIMITED`။
+
+### Admin endpoints (Bearer admin token)
+
+- `GET /admin/support/unread` — `{ unread }` = owner messages မဖတ်ရသေးသော စုစုပေါင်း (tab badge အတွက်)။
+- `GET /admin/support/threads?page=&limit=` — owner thread များ (last message အသစ်ဆုံးအလိုက်) → `{ items: [{ owner: publicOwner, ownerId, lastMessage, lastSender, lastAt, unread }], total, page, limit, unreadTotal }`။ Owner response တွင် business counts မပါ။
+- `GET /admin/support/threads/:ownerId/messages` — `{ owner, items }` (oldest → newest); owner messages များကို admin-read mark လုပ်သည်။ Unknown owner → `404 OWNER_NOT_FOUND`။
+- `POST /admin/support/threads/:ownerId/messages` — body `{ "body": string 1–1000 }` → `201 { message }` (`sender: 'admin'`, `readByOwnerAt: null`)။ Unknown owner → `404 OWNER_NOT_FOUND`။
+
+Admin Web UI တွင် **Support** tab (unread badge, 30s polling, thread list, reply box) နှင့် **Pricing & payment info → Admin contact (shown to owners)** fields ရှိသည်။ Owner app သည် Settings → **Contact admin** tile (unread badge) နှင့် Billing blocked notice ရဲ့ **Telegram / Call / Chat** ခလုတ်များမှတဆင့် ချိတ်ဆက်သည်။
 
 ---
 

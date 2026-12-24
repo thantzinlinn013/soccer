@@ -9,6 +9,7 @@ import '../../data/remote/api_client.dart';
 import '../../domain/models/billing.dart';
 import '../../domain/models/owner_profile.dart';
 import '../../providers.dart';
+import '../support/contact_admin_actions.dart';
 
 /// Subscription status, platform transfer details, payment notice submission
 /// and the owner's payment history.
@@ -620,6 +621,26 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                   ? l10n.locationNotAssigned
                   : l10n.pricingNotSetForLocation,
               style: TextStyle(color: scheme.onTertiaryContainer),
+            ),
+          ),
+        ),
+        Card(
+          key: const Key('contactAdminCard'),
+          margin: const EdgeInsets.only(top: 12),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.contactAdminTitle,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                ContactAdminActions(platform: platform),
+              ],
             ),
           ),
         ),

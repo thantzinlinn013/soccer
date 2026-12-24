@@ -1232,4 +1232,59 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get onlineBookingHoldWindow =>
       'The customer has 10 minutes to submit payment.';
+
+  @override
+  String get contactAdminTitle => 'Contact admin';
+
+  @override
+  String get contactAdminHint =>
+      'Reach the platform admin by Telegram, phone call, or chat.';
+
+  @override
+  String get contactAdminTelegram => 'Telegram';
+
+  @override
+  String get contactAdminCall => 'Call';
+
+  @override
+  String get contactAdminChat => 'Chat';
+
+  @override
+  String get supportChatTitle => 'Admin chat';
+
+  @override
+  String get supportChatEmpty =>
+      'No messages yet. Send a message to the platform admin.';
+
+  @override
+  String get supportMessageHint => 'Write a message…';
+
+  @override
+  String get supportSend => 'Send';
+
+  @override
+  String get supportSendFailed =>
+      'Could not send the message. Check your connection and try again.';
+
+  @override
+  String get supportMessageTooLong =>
+      'Message must be 1000 characters or fewer.';
+
+  @override
+  String get supportYou => 'You';
+
+  @override
+  String get supportAdmin => 'Admin';
+
+  @override
+  String get supportLoadFailed => 'Could not load messages.';
+
+  @override
+  String get supportRetry => 'Retry';
+
+  @override
+  String get supportRefresh => 'Refresh';
+
+  @override
+  String get supportLinkFailed => 'Could not open the link.';
 }

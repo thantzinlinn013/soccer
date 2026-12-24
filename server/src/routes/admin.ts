@@ -31,6 +31,11 @@ import {
   type PlatformLocation,
 } from '../models/platformSettings';
 import { SettingsModel } from '../models/settings';
+import {
+  SupportMessageModel,
+  publicSupportMessage,
+  type SupportMessage,
+} from '../models/supportMessage';
 import { issueToken, revokeToken } from '../security/tokens';
 import { extendOwnerPlanMonths, setOwnerPlanMonths } from '../services/subscriptions';
 import { randomUUID } from 'node:crypto';
@@ -105,9 +110,23 @@ const reviewSchema = z
   .object({ reviewNote: z.string().trim().max(500).nullable().optional() })
   .strict();
 
+const supportSendSchema = z
+  .object({ body: z.string().trim().min(1).max(1000) })
+  .strict();
+
+const supportListSchema = z
+  .object({
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+  })
+  .strict();
+
 const platformPatchSchema = z
   .object({
     locations: z.array(locationSchema).max(100).optional(),
+    adminContactPhone: z.string().trim().max(30).optional(),
+    adminTelegramUrl: z.string().trim().max(200).optional(),
+    adminContactNote: z.string().trim().max(500).optional(),
     kbzpayName: z.string().trim().max(100).optional(),
     kbzpayPhone: z.string().trim().max(30).optional(),
     wavepayName: z.string().trim().max(100).optional(),
@@ -443,6 +462,135 @@ adminRouter.post('/payments/:id/reject', async (request, response) => {
   await payment.save();
 
   response.json({ payment: publicPayment(payment.toObject()) });
+});
+
+adminRouter.get('/support/unread', async (_request, response) => {
+  const unread = await SupportMessageModel.countDocuments({
+    sender: 'owner',
+    readByAdminAt: null,
+  });
+  response.json({ unread });
+});
+
+adminRouter.get('/support/threads', async (request, response) => {
+  const query = parse(supportListSchema, request.query);
+  const summaries = await SupportMessageModel.aggregate<{
+    _id: string;
+    lastMessage: string;
+    lastSender: 'owner' | 'admin';
+    lastAt: Date;
+    unread: number;
+  }>([
+    { $sort: { createdAt: 1 } },
+    {
+      $group: {
+        _id: '$ownerId',
+        lastMessage: { $last: '$body' },
+        lastSender: { $last: '$sender' },
+        lastAt: { $last: '$createdAt' },
+        unread: {
+          $sum: {
+            $cond: [
+              {
+                $and: [
+                  { $eq: ['$sender', 'owner'] },
+                  { $eq: ['$readByAdminAt', null] },
+                ],
+              },
+              1,
+              0,
+            ],
+          },
+        },
+      },
+    },
+    { $sort: { lastAt: -1 } },
+    { $skip: (query.page - 1) * query.limit },
+    { $limit: query.limit },
+  ]);
+
+  const ownerIds = summaries.map((summary) => summary._id);
+  const [owners, platform, unreadTotal] = await Promise.all([
+    OwnerModel.find({ _id: { $in: ownerIds } }),
+    getPlatformSettings(),
+    SupportMessageModel.countDocuments({ sender: 'owner', readByAdminAt: null }),
+  ]);
+  const ownerById = new Map(
+    owners.map((owner) => [
+      owner._id,
+      publicOwner(
+        owner.toObject(),
+        new Date(),
+        findLocation(platform, owner.locationId),
+      ),
+    ]),
+  );
+
+  const ownersWithThreads = await OwnerModel.countDocuments({
+    _id: { $in: await SupportMessageModel.distinct('ownerId') },
+  });
+
+  response.json({
+    items: summaries.map((summary) => ({
+      owner: ownerById.get(summary._id) ?? null,
+      ownerId: summary._id,
+      lastMessage: summary.lastMessage,
+      lastSender: summary.lastSender,
+      lastAt: new Date(summary.lastAt).toISOString(),
+      unread: summary.unread,
+    })),
+    total: ownersWithThreads,
+    page: query.page,
+    limit: query.limit,
+    unreadTotal,
+  });
+});
+
+adminRouter.get('/support/threads/:ownerId/messages', async (request, response) => {
+  const owner = await OwnerModel.findById(request.params.ownerId);
+  if (!owner) throw notFound('Owner not found');
+
+  const rows = await SupportMessageModel.find({ ownerId: owner._id })
+    .sort({ createdAt: -1 })
+    .limit(200)
+    .lean<SupportMessage[]>();
+  const items = rows
+    .reverse()
+    .map((row) => publicSupportMessage(row as never));
+
+  await SupportMessageModel.updateMany(
+    { ownerId: owner._id, sender: 'owner', readByAdminAt: null },
+    { $set: { readByAdminAt: new Date() } },
+  );
+
+  const platform = await getPlatformSettings();
+  response.json({
+    owner: publicOwner(
+      owner.toObject(),
+      new Date(),
+      findLocation(platform, owner.locationId),
+    ),
+    items,
+  });
+});
+
+adminRouter.post('/support/threads/:ownerId/messages', async (request, response) => {
+  const body = parse(supportSendSchema, request.body);
+  const owner = await OwnerModel.findById(request.params.ownerId);
+  if (!owner) throw notFound('Owner not found');
+
+  const now = new Date();
+  const message = await SupportMessageModel.create({
+    _id: randomUUID(),
+    ownerId: owner._id,
+    sender: 'admin',
+    body: body.body,
+    readByAdminAt: now,
+    readByOwnerAt: null,
+  });
+  response.status(201).json({
+    message: publicSupportMessage(message.toObject()),
+  });
 });
 
 adminRouter.get('/platform-settings', async (_request, response) => {

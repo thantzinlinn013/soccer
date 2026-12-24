@@ -409,7 +409,7 @@ Sign out → POST /admin/logout → token revoke + sessionStorage clear
 - Dark mode က CSS variables (`[data-theme="dark"]`) + `color-scheme` ဖြင့် login, cards, forms, badges, toast အားလုံး လိုက်ပြောင်း; accent button text contrast ကို dark အတွက် သီးသန့် သတ်မှတ်။
 - Reviewed payment ကို ထပ် approve/reject လုပ်ရင် "already reviewed" error ပြ။
 - Owner account ဖျက်ထားသော payment ကို approve/reject မပြတော့ဘဲ "Owner account was deleted; this payment record is kept for audit." note ပြသည်။
-- Admin assets cache version: `admin.css?v=18`, `admin.js?v=17` (location-based pricing CRUD + owner location assign/filter; User management stats + paid/trial filter; no owner business data counts); public schedule CSS `?v=4` / JS `?v=3`; privacy CSS `?v=3`; logo `?v=2`။
+- Admin assets cache version: `admin.css?v=19`, `admin.js?v=18` (location-based pricing CRUD + owner location assign/filter + Support chat tab/badge + admin contact fields; User management stats + paid/trial filter; no owner business data counts); public schedule CSS `?v=4` / JS `?v=3`; privacy CSS `?v=3`; logo `?v=2`။
 - **Blue/White Design System (production UI/UX)** — App, admin, public schedule နှင့် privacy အားလုံးတွင် primary blue `#2563EB` / deep `#1D4ED8` / dark `#1E40AF`, soft `#EFF6FF`, container `#DBEAFE`, sky tertiary `#0EA5E9`, ink `#0F172A`, muted `#64748B`, line `#E2E8F0`, page `#F5F8FF`; dark mode navy `#070D1A`/`#0F172A`/primary `#60A5FA`။ Rounded 14–24 cards/inputs/buttons/dialogs, gradient hero cards, modern tabs/chips/segmented controls, elevated blue FAB။ Theme colors ကို app `AppTheme` နှင့် web CSS variables များမှ ဗဟိုချုပ်ထိန်းသည်။
 
 ### 3.17 Online Booking Requests — Delete, auto-delete notice, phone notification (2026-12-24)
@@ -447,6 +447,41 @@ pending_review detection (30s periodic sync + list refresh + sync pull):
 - `GET /online-bookings/notices` က နောက်ဆုံး ၇ ရက်အတွင်း system auto-deleted requests များကို ပြန်ပေးသည်; dismissal ကို local SQLite တွင် သိမ်းသည်။
 - Phone notification title သည် app language မရွေး မြန်မာစာသား ပုံသေဖြစ်ပြီး body သာ my/en ပြောင်းသည်။
 
+### 3.18 Admin contact links + Owner ↔ Admin support chat (2026-12-24)
+
+```
+Admin → Pricing & payment info → Admin contact (shown to owners)
+  ├── Phone number (default 09-450516036), Telegram link (default https://t.me/thant013), Note
+  ▼
+  PUT /admin/platform-settings → GET /public/platform → Owner app
+
+Owner → Billing blocked card (unassigned / fee 0 / PRICING_NOT_SET)
+  ├── Location card + blocked notice
+  └── Contact admin card: [Telegram] [Call] [Chat]
+        ├── Telegram → url_launcher external https://t.me/...
+        ├── Call → tel: phone
+        └── Chat → /support (Admin chat screen)
+
+Owner → Settings → Contact admin tile (server unread badge)
+  ▼
+Admin chat screen (/support)
+  ├── header: admin note + Telegram/Call shortcuts (from /public/platform)
+  ├── GET /support/messages (loads thread, marks admin replies read)
+  ├── message bubbles: owner (right, You) / admin (left, Admin) + time
+  ├── composer: text 1–1000 chars → POST /support/messages
+  ├── 30s polling while open; refresh button; offline banner / retry
+  └── send errors inline; message kept for retry
+
+Admin → Support tab (unread badge, 30s poll)
+  ├── GET /admin/support/threads (owner name/field/phone/location + last message + unread)
+  ├── open thread → GET /admin/support/threads/:ownerId/messages (marks owner messages read)
+  └── reply box → POST /admin/support/threads/:ownerId/messages → owner sees on next poll/refresh
+```
+
+- Support chat သည် expired/suspended account နှင့်လည်း အလုပ်လုပ်သည် (admin ကို ဆက်သွယ်နိုင်ရန်)။
+- Text-only MVP (ပုံပို့ခြင်း မပါ); admin reply ကို owner app က 30s polling / refresh / reopen ဖြင့် လက်ခံသည်။
+- Admin Support thread list တွင် owner ရဲ့ bookings/expenses/online requests counts မပြပါ။
+
 ---
 
 ## 4. UI States & Edge Cases
@@ -462,7 +497,8 @@ pending_review detection (30s periodic sync + list refresh + sync pull):
 | Phone ရှိပြီးသား (register) | "ဒီဖုန်းနံပါတ် သုံးပြီးသား" error (`PHONE_TAKEN`) |
 | Phone/password မှား | "ဖုန်း သို့ စကားဝှက် မမှန်" (`INVALID_CREDENTIALS`) |
 | Expired/suspended | Read-only banner + write buttons disable; server 403 |
-| Pricing မသတ်မှတ်သေး | Owner location unassigned သို့မဟုတ် location fee 0 → Billing form ပိတ် + contact admin notice (`PRICING_NOT_SET`) |
+| Pricing မသတ်မှတ်သေး | Owner location unassigned သို့မဟုတ် location fee 0 → Billing form ပိတ် + contact admin notice + Telegram/Call/Chat ခလုတ်များ (`PRICING_NOT_SET`) |
+| Support chat offline | Loaded messages ဆက်ပြသည်; offline banner ပြ; send မအောင်မြင်ရင် inline error ပြပြီး စာသားကို မဖျက်ပါ |
 | Sync error | Data မဖျက်၊ retry button |
 | Offline မှာ complete | Local မှာ complete၊ နောက် sync |
 | Deposit > price | Error ပြ |

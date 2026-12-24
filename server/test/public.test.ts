@@ -156,6 +156,8 @@ describe('public schedule', () => {
       kbzpayName: '',
       wavepayName: '',
       bankName: '',
+      adminContactPhone: '09-450516036',
+      adminTelegramUrl: 'https://t.me/thant013',
     });
     expect(response.body.locations).toEqual(
       expect.arrayContaining([
@@ -192,7 +194,10 @@ describe('public schedule', () => {
     expect(admin.text).toContain('locations-list');
     expect(admin.text).toContain('edit-location-modal');
     expect(admin.text).toContain('edit-owner-location-modal');
-    expect(admin.text).toContain('admin.js?v=17');
+    expect(admin.text).toContain('admin.js?v=18');
+    expect(admin.text).toContain('tab-support');
+    expect(admin.text).toContain('support-threads');
+    expect(admin.text).toContain('adminTelegramUrl');
     expect(admin.text).not.toContain('localStorage.getItem');
 
     const theme = await request(app).get('/admin-assets/theme.js');

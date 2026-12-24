@@ -2306,6 +2306,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The customer has 10 minutes to submit payment.'**
   String get onlineBookingHoldWindow;
+
+  /// No description provided for @contactAdminTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact admin'**
+  String get contactAdminTitle;
+
+  /// No description provided for @contactAdminHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Reach the platform admin by Telegram, phone call, or chat.'**
+  String get contactAdminHint;
+
+  /// No description provided for @contactAdminTelegram.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram'**
+  String get contactAdminTelegram;
+
+  /// No description provided for @contactAdminCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get contactAdminCall;
+
+  /// No description provided for @contactAdminChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get contactAdminChat;
+
+  /// No description provided for @supportChatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin chat'**
+  String get supportChatTitle;
+
+  /// No description provided for @supportChatEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages yet. Send a message to the platform admin.'**
+  String get supportChatEmpty;
+
+  /// No description provided for @supportMessageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a message…'**
+  String get supportMessageHint;
+
+  /// No description provided for @supportSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get supportSend;
+
+  /// No description provided for @supportSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send the message. Check your connection and try again.'**
+  String get supportSendFailed;
+
+  /// No description provided for @supportMessageTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Message must be 1000 characters or fewer.'**
+  String get supportMessageTooLong;
+
+  /// No description provided for @supportYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get supportYou;
+
+  /// No description provided for @supportAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get supportAdmin;
+
+  /// No description provided for @supportLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load messages.'**
+  String get supportLoadFailed;
+
+  /// No description provided for @supportRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get supportRetry;
+
+  /// No description provided for @supportRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get supportRefresh;
+
+  /// No description provided for @supportLinkFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the link.'**
+  String get supportLinkFailed;
 }
 
 class _AppLocalizationsDelegate

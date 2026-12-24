@@ -14,6 +14,7 @@ import { onlineBookingsRouter } from './routes/onlineBookings';
 import { publicRouter } from './routes/public';
 import { reportsRouter } from './routes/reports';
 import { settingsRouter } from './routes/settings';
+import { supportRouter } from './routes/support';
 import { syncRouter } from './routes/sync';
 
 export function createApp(): express.Express {
@@ -67,6 +68,7 @@ export function createApp(): express.Express {
   app.use('/api/v1/online-bookings', onlineBookingsRouter);
   app.use('/api/v1/expenses', expensesRouter);
   app.use('/api/v1/reports', reportsRouter);
+  app.use('/api/v1/support', supportRouter);
   app.use('/api/v1/sync', syncRouter);
 
   app.use((_request, response) => {

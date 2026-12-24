@@ -2,6 +2,10 @@ import { Schema, model, models, type HydratedDocument } from 'mongoose';
 
 export const PLATFORM_SETTINGS_ID = 'platform-settings';
 
+/** Default platform admin contact channels shown to owners in the app. */
+export const DEFAULT_ADMIN_CONTACT_PHONE = '09-450516036';
+export const DEFAULT_ADMIN_TELEGRAM_URL = 'https://t.me/thant013';
+
 /**
  * A subscription pricing location set by the admin: a Myanmar region/state and
  * township pair (e.g. Yangon Region · Hlaing). `monthlyPrice` 0 means the fee
@@ -19,6 +23,9 @@ export interface PlatformSettings {
   locations: PlatformLocation[];
   /** One-time seed flag so admin can intentionally keep an empty location list. */
   locationsInitialized: boolean;
+  adminContactPhone: string;
+  adminTelegramUrl: string;
+  adminContactNote: string;
   kbzpayName: string;
   kbzpayPhone: string;
   wavepayName: string;
@@ -111,6 +118,9 @@ const platformSettingsSchema = new Schema<PlatformSettings>(
     _id: { type: String, required: true },
     locations: { type: [locationSchema], default: [] },
     locationsInitialized: { type: Boolean, default: false },
+    adminContactPhone: { type: String, default: DEFAULT_ADMIN_CONTACT_PHONE, trim: true, maxlength: 30 },
+    adminTelegramUrl: { type: String, default: DEFAULT_ADMIN_TELEGRAM_URL, trim: true, maxlength: 200 },
+    adminContactNote: { type: String, default: '', trim: true, maxlength: 500 },
     kbzpayName: { type: String, default: '' },
     kbzpayPhone: { type: String, default: '' },
     wavepayName: { type: String, default: '' },
@@ -168,6 +178,9 @@ export function findLocation(
 
 export interface PublicPlatformInfo {
   locations: PlatformLocation[];
+  adminContactPhone: string;
+  adminTelegramUrl: string;
+  adminContactNote: string;
   kbzpayName: string;
   kbzpayPhone: string;
   wavepayName: string;
@@ -181,6 +194,9 @@ export interface PublicPlatformInfo {
 export function publicPlatformInfo(settings: PlatformSettings): PublicPlatformInfo {
   return {
     locations: effectiveLocations(settings),
+    adminContactPhone: settings.adminContactPhone ?? DEFAULT_ADMIN_CONTACT_PHONE,
+    adminTelegramUrl: settings.adminTelegramUrl ?? DEFAULT_ADMIN_TELEGRAM_URL,
+    adminContactNote: settings.adminContactNote ?? '',
     kbzpayName: settings.kbzpayName,
     kbzpayPhone: settings.kbzpayPhone,
     wavepayName: settings.wavepayName,
@@ -198,6 +214,9 @@ export function defaultPlatformSettings(): PlatformSettings {
     _id: PLATFORM_SETTINGS_ID,
     locations: copyDefaultLocations(),
     locationsInitialized: true,
+    adminContactPhone: DEFAULT_ADMIN_CONTACT_PHONE,
+    adminTelegramUrl: DEFAULT_ADMIN_TELEGRAM_URL,
+    adminContactNote: '',
     kbzpayName: '',
     kbzpayPhone: '',
     wavepayName: '',
@@ -214,6 +233,7 @@ export function defaultPlatformSettings(): PlatformSettings {
 export async function getPlatformSettings(): Promise<PlatformSettings> {
   const existing = await PlatformSettingsModel.findById(PLATFORM_SETTINGS_ID);
   if (existing) {
+    let changed = false;
     if (!existing.locationsInitialized) {
       // One-time migration for settings created before location pricing:
       // seed the starter Myanmar locations unless locations already exist.
@@ -221,8 +241,22 @@ export async function getPlatformSettings(): Promise<PlatformSettings> {
         existing.locations = copyDefaultLocations();
       }
       existing.locationsInitialized = true;
-      await existing.save();
+      changed = true;
     }
+    // Seed admin contact defaults for settings created before owner support.
+    if (existing.adminContactPhone == null) {
+      existing.adminContactPhone = DEFAULT_ADMIN_CONTACT_PHONE;
+      changed = true;
+    }
+    if (existing.adminTelegramUrl == null) {
+      existing.adminTelegramUrl = DEFAULT_ADMIN_TELEGRAM_URL;
+      changed = true;
+    }
+    if (existing.adminContactNote == null) {
+      existing.adminContactNote = '';
+      changed = true;
+    }
+    if (changed) await existing.save();
     return existing.toObject();
   }
 
@@ -233,6 +267,9 @@ export async function getPlatformSettings(): Promise<PlatformSettings> {
         _id: PLATFORM_SETTINGS_ID,
         locations: copyDefaultLocations(),
         locationsInitialized: true,
+        adminContactPhone: DEFAULT_ADMIN_CONTACT_PHONE,
+        adminTelegramUrl: DEFAULT_ADMIN_TELEGRAM_URL,
+        adminContactNote: '',
       },
     },
     { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },

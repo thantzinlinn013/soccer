@@ -524,6 +524,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             onTap: () => context.push('/online-bookings'),
           ),
           Divider(color: scheme.outlineVariant),
+          _SectionHeader(title: l10n.contactAdminTitle),
+          const _ContactAdminTile(),
+          Divider(color: scheme.outlineVariant),
           _SectionHeader(title: l10n.sync),
           const SyncSettingsTile(),
           Divider(color: scheme.outlineVariant),
@@ -754,6 +757,78 @@ class _EditAccountDialogState extends State<_EditAccountDialog> {
           child: Text(l10n.save),
         ),
       ],
+    );
+  }
+}
+
+/// Support chat entry with a server-side unread badge for admin replies.
+class _ContactAdminTile extends ConsumerStatefulWidget {
+  const _ContactAdminTile();
+
+  @override
+  ConsumerState<_ContactAdminTile> createState() => _ContactAdminTileState();
+}
+
+class _ContactAdminTileState extends ConsumerState<_ContactAdminTile> {
+  int _unread = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_refreshUnread);
+  }
+
+  Future<void> _refreshUnread() async {
+    try {
+      final unread = await ref.read(syncApiProvider).fetchSupportUnread();
+      if (!mounted) return;
+      setState(() => _unread = unread);
+    } catch (_) {
+      // The badge is best-effort; the chat screen still works.
+    }
+  }
+
+  Future<void> _openChat() async {
+    if (mounted) {
+      await context.push('/support');
+    }
+    if (mounted) await _refreshUnread();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    return ListTile(
+      key: const Key('contactAdminTile'),
+      leading: const Icon(Icons.support_agent_rounded),
+      title: Text(l10n.contactAdminTitle),
+      subtitle: Text(l10n.contactAdminHint),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_unread > 0)
+            Container(
+              key: const Key('contactAdminUnreadBadge'),
+              margin: const EdgeInsets.only(right: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(
+                color: scheme.error,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                _unread > 99 ? '99+' : '$_unread',
+                style: TextStyle(
+                  color: scheme.onError,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          const Icon(Icons.chevron_right),
+        ],
+      ),
+      onTap: _openChat,
     );
   }
 }

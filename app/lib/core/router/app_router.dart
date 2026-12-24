@@ -11,6 +11,7 @@ import '../../features/home/home_screen.dart';
 import '../../features/online_bookings/online_bookings_screen.dart';
 import '../../features/reports/reports_screen.dart';
 import '../../features/settings/settings_screen.dart';
+import '../../features/support/support_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) => createRouter());
 
@@ -85,6 +86,11 @@ GoRouter createRouter() {
         path: '/settings',
         name: 'settings',
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: '/support',
+        name: 'support',
+        builder: (context, state) => const SupportChatScreen(),
       ),
     ],
   );

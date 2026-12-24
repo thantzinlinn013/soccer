@@ -222,6 +222,28 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
   });
 
+  testWidgets('settings shows contact admin tile with unread badge', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final api = FakeSyncApi()..supportUnread = 3;
+
+    await tester.pumpWidget(wrap(const SettingsScreen(), api: api));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('contactAdminTile')), findsOneWidget);
+    expect(find.text(_my.contactAdminTitle), findsWidgets);
+    expect(find.byKey(const Key('contactAdminUnreadBadge')), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
+    expect(api.fetchSupportUnreadCalls, greaterThanOrEqualTo(1));
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
   testWidgets('settings shows cumulative months for a monthly plan', (
     tester,
   ) async {

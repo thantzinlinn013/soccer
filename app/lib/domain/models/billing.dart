@@ -33,6 +33,9 @@ class PricingLocation {
 class PlatformInfo {
   const PlatformInfo({
     this.locations = const [],
+    this.adminContactPhone = '',
+    this.adminTelegramUrl = '',
+    this.adminContactNote = '',
     required this.kbzpayName,
     required this.kbzpayPhone,
     required this.wavepayName,
@@ -58,6 +61,9 @@ class PlatformInfo {
           });
     return PlatformInfo(
       locations: locations,
+      adminContactPhone: json['adminContactPhone'] as String? ?? '',
+      adminTelegramUrl: json['adminTelegramUrl'] as String? ?? '',
+      adminContactNote: json['adminContactNote'] as String? ?? '',
       kbzpayName: json['kbzpayName'] as String? ?? '',
       kbzpayPhone: json['kbzpayPhone'] as String? ?? '',
       wavepayName: json['wavepayName'] as String? ?? '',
@@ -70,6 +76,9 @@ class PlatformInfo {
   }
 
   final List<PricingLocation> locations;
+  final String adminContactPhone;
+  final String adminTelegramUrl;
+  final String adminContactNote;
   final String kbzpayName;
   final String kbzpayPhone;
   final String wavepayName;
@@ -78,6 +87,32 @@ class PlatformInfo {
   final String bankAccountName;
   final String bankAccountNumber;
   final String instructions;
+
+  bool get hasAdminTelegram => adminTelegramUri != null;
+
+  bool get hasAdminPhone => adminPhoneUri != null;
+
+  /// Accepts a full https://t.me/... link, `@username`, or a bare username.
+  Uri? get adminTelegramUri {
+    final raw = adminTelegramUrl.trim();
+    if (raw.isEmpty) return null;
+    if (raw.startsWith('http://') || raw.startsWith('https://')) {
+      final uri = Uri.tryParse(raw);
+      return uri != null && uri.host.isNotEmpty ? uri : null;
+    }
+    final handle = raw.replaceFirst(RegExp(r'^@+'), '').trim();
+    if (handle.isEmpty) return null;
+    return Uri.https('t.me', '/$handle');
+  }
+
+  /// `tel:` URI that keeps a leading `+` and digits only.
+  Uri? get adminPhoneUri {
+    final raw = adminContactPhone.trim();
+    if (raw.isEmpty) return null;
+    final digits = raw.replaceAll(RegExp(r'[^0-9+]'), '');
+    if (digits.replaceAll('+', '').length < 6) return null;
+    return Uri(scheme: 'tel', path: digits);
+  }
 }
 
 class PaymentRecord {

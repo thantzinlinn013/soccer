@@ -139,6 +139,7 @@ npm run db:backup
 2. **Pricing & payment info** tab။
 3. ပြင်နိုင်သည့်အရာ —
    - **Locations & monthly fees (MMK):** Region/State · Township တစ်ခုချင်းစီရဲ့ monthly fee သတ်မှတ်ခြင်း (default starter locations ၅၂ ခု fee 0 ဖြင့် ကြိုထည့်ထား; add/edit/delete လုပ်နိုင်; location ဖျက်လျှင် ထို location ရှိ owners unassign ဖြစ်ပြီး payment blocked ဖြစ်မည်)
+   - **Admin contact (shown to owners):** Admin ဖုန်းနံပါတ် (default `09-450516036`), Telegram link (default `https://t.me/thant013`), Note — owner app ရဲ့ Billing blocked notice (Telegram/Call/Chat) နှင့် Settings → Contact admin တွင် ပြသည်။
    - KBZPay / WavePay အကောင့်အမည်နှင့် ဖုန်း, bank အချက်အလက်, instructions။
 
    Owner ကိုယ်တိုင်ရွေးသော custom months ကျသင့်ငွေသည် **ထို owner ရဲ့ location monthly fee × months** ဖြစ်သည်။
@@ -146,8 +147,11 @@ npm run db:backup
 5. **Save** နှိပ်ပါ။
 6. App → Billing → refresh → Location card, monthly fee, အချက်အလက် အသစ်ပေါ်လား စစ်ပါ။
 7. ⚠️ **Owner ကို location မသတ်မှတ်ရသေးရင် / location fee 0 ဖြစ်နေရင်** owner app က
-   contact-admin notice ပြပြီး payment submit ပိတ်ထားမည် (`PRICING_NOT_SET`) — location နှင့် fee
-   သတ်မှတ်ထားကြောင်း သေချာပါ။
+   contact-admin notice နှင့် **Telegram / Call / Chat** ခလုတ်များ ပြပြီး payment submit ပိတ်ထားမည်
+   (`PRICING_NOT_SET`) — location နှင့် fee သတ်မှတ်ထားကြောင်း သေချာပါ။
+8. Owner က Admin ကို **Settings → Contact admin → Admin chat** မှ စာပို့နိုင်သည်; Admin panel →
+   **Support** tab တွင် thread များကို ဖတ်/ပြန်နိုင်သည် (unread badge ပါ)။ Admin contact info ကို
+   **Pricing & payment info → Admin contact** တွင် အချိန်မရွေး ပြင်နိုင်သည်။
 
 ---
 

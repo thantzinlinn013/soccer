@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:soccer/core/security/token_store.dart';
 import 'package:soccer/data/remote/api_client.dart';
+import 'package:soccer/domain/models/billing.dart';
 
 void main() {
   final token = AuthToken(
@@ -632,5 +633,127 @@ void main() {
       'POST /api/v1/online-bookings/online-1/approve',
       'POST /api/v1/online-bookings/online-1/reject',
     ]);
+  });
+
+  test('reads admin contact channels and exchanges support messages', () async {
+    final messages = <Map<String, dynamic>>[
+      {
+        'id': 'm1',
+        'ownerId': 'owner-1',
+        'sender': 'admin',
+        'body': 'Hello from admin',
+        'createdAt': DateTime.utc(2026, 12, 24, 8).toIso8601String(),
+      },
+    ];
+    late Map<String, dynamic> posted;
+    final client = MockClient((request) async {
+      if (request.url.path == '/api/v1/public/platform') {
+        return http.Response(
+          jsonEncode({
+            'locations': const [],
+            'adminContactPhone': '09-450516036',
+            'adminTelegramUrl': 'https://t.me/thant013',
+            'adminContactNote': 'Reply within 24 hours',
+            'kbzpayName': '',
+            'kbzpayPhone': '',
+            'wavepayName': '',
+            'wavepayPhone': '',
+            'bankName': '',
+            'bankAccountName': '',
+            'bankAccountNumber': '',
+            'instructions': '',
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      expect(request.headers['Authorization'], 'Bearer token-1');
+      if (request.url.path == '/api/v1/support/messages' &&
+          request.method == 'GET') {
+        return http.Response(
+          jsonEncode({'items': messages, 'unread': 0}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      if (request.url.path == '/api/v1/support/messages' &&
+          request.method == 'POST') {
+        posted = jsonDecode(request.body) as Map<String, dynamic>;
+        final message = {
+          'id': 'm2',
+          'ownerId': 'owner-1',
+          'sender': 'owner',
+          'body': posted['body'],
+          'createdAt': DateTime.utc(2026, 12, 24, 9).toIso8601String(),
+        };
+        messages.add(message);
+        return http.Response(
+          jsonEncode({'message': message}),
+          201,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      if (request.url.path == '/api/v1/support/unread') {
+        return http.Response(
+          jsonEncode({'unread': 1}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      fail('Unexpected request ${request.method} ${request.url}');
+    });
+    final store = InMemoryTokenStore();
+    await store.write(token);
+    final api = ApiClient(store, client: client, baseUrl: 'http://test/api/v1');
+
+    final info = await api.fetchPlatformInfo();
+    expect(info.adminContactPhone, '09-450516036');
+    expect(info.adminTelegramUrl, 'https://t.me/thant013');
+    expect(info.adminContactNote, 'Reply within 24 hours');
+    expect(info.hasAdminTelegram, isTrue);
+    expect(info.hasAdminPhone, isTrue);
+    expect(info.adminTelegramUri.toString(), 'https://t.me/thant013');
+    expect(info.adminPhoneUri.toString(), 'tel:09450516036');
+
+    final listed = await api.fetchSupportMessages();
+    expect(listed, hasLength(1));
+    expect(listed.single.isAdmin, isTrue);
+    expect(listed.single.body, 'Hello from admin');
+
+    expect(await api.fetchSupportUnread(), 1);
+    final sent = await api.sendSupportMessage('Please help');
+    expect(posted['body'], 'Please help');
+    expect(sent.sender, 'owner');
+    expect(sent.body, 'Please help');
+  });
+
+  test('normalizes telegram handles and phone numbers for contact links', () {
+    const byHandle = PlatformInfo(
+      adminContactPhone: '09 450 516 036',
+      adminTelegramUrl: '@thant013',
+      kbzpayName: '',
+      kbzpayPhone: '',
+      wavepayName: '',
+      wavepayPhone: '',
+      bankName: '',
+      bankAccountName: '',
+      bankAccountNumber: '',
+      instructions: '',
+    );
+    expect(byHandle.adminTelegramUri.toString(), 'https://t.me/thant013');
+    expect(byHandle.adminPhoneUri.toString(), 'tel:09450516036');
+
+    const empty = PlatformInfo(
+      kbzpayName: '',
+      kbzpayPhone: '',
+      wavepayName: '',
+      wavepayPhone: '',
+      bankName: '',
+      bankAccountName: '',
+      bankAccountNumber: '',
+      instructions: '',
+    );
+    expect(empty.hasAdminTelegram, isFalse);
+    expect(empty.hasAdminPhone, isFalse);
   });
 }

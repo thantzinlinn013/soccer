@@ -525,5 +525,22 @@
   "onlineBookingAutoDeletedStale": "Removed automatically after 24 hours. Booking history and reports are unchanged.",
   "onlineBookingAutoDeletedPendingTimeout": "Payment review timed out after 24 hours — request removed and slot released.",
   "dismiss": "Dismiss",
-  "onlineBookingHoldWindow": "The customer has 10 minutes to submit payment."
+  "onlineBookingHoldWindow": "The customer has 10 minutes to submit payment.",
+  "contactAdminTitle": "Contact admin",
+  "contactAdminHint": "Reach the platform admin by Telegram, phone call, or chat.",
+  "contactAdminTelegram": "Telegram",
+  "contactAdminCall": "Call",
+  "contactAdminChat": "Chat",
+  "supportChatTitle": "Admin chat",
+  "supportChatEmpty": "No messages yet. Send a message to the platform admin.",
+  "supportMessageHint": "Write a message…",
+  "supportSend": "Send",
+  "supportSendFailed": "Could not send the message. Check your connection and try again.",
+  "supportMessageTooLong": "Message must be 1000 characters or fewer.",
+  "supportYou": "You",
+  "supportAdmin": "Admin",
+  "supportLoadFailed": "Could not load messages.",
+  "supportRetry": "Retry",
+  "supportRefresh": "Refresh",
+  "supportLinkFailed": "Could not open the link."
 }

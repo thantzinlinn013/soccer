@@ -1213,4 +1213,58 @@ class AppLocalizationsMy extends AppLocalizations {
   @override
   String get onlineBookingHoldWindow =>
       'Customer က ငွေလွှဲရန် ၁၀ မိနစ် ရှိသည်။';
+
+  @override
+  String get contactAdminTitle => 'Admin ကို ဆက်သွယ်ရန်';
+
+  @override
+  String get contactAdminHint =>
+      'Telegram၊ ဖုန်းခေါ်ခြင်း သို့မဟုတ် chat ဖြင့် platform admin ကို ဆက်သွယ်နိုင်သည်။';
+
+  @override
+  String get contactAdminTelegram => 'Telegram';
+
+  @override
+  String get contactAdminCall => 'ဖုန်းခေါ်ရန်';
+
+  @override
+  String get contactAdminChat => 'Chat ပို့ရန်';
+
+  @override
+  String get supportChatTitle => 'Admin နှင့် စကားပြော';
+
+  @override
+  String get supportChatEmpty =>
+      'မက်ဆေ့ချ် မရှိသေးပါ။ Platform admin ကို စာတစ်စောင် ပို့နိုင်ပါသည်။';
+
+  @override
+  String get supportMessageHint => 'မက်ဆေ့ချ် ရေးပါ…';
+
+  @override
+  String get supportSend => 'ပို့ရန်';
+
+  @override
+  String get supportSendFailed =>
+      'မက်ဆေ့ချ် ပို့၍မရပါ။ အင်တာနက်ကို စစ်ပြီး ထပ်စမ်းပါ။';
+
+  @override
+  String get supportMessageTooLong => 'မက်ဆေ့ချ်သည် စာလုံး ၁၀၀၀ ထက် မပိုရပါ။';
+
+  @override
+  String get supportYou => 'သင်';
+
+  @override
+  String get supportAdmin => 'Admin';
+
+  @override
+  String get supportLoadFailed => 'မက်ဆေ့ချ်များ ဖတ်၍မရပါ။';
+
+  @override
+  String get supportRetry => 'ထပ်စမ်းရန်';
+
+  @override
+  String get supportRefresh => 'ပြန်လုပ်ရန်';
+
+  @override
+  String get supportLinkFailed => 'လင့်ခ်ကို ဖွင့်၍မရပါ။';
 }

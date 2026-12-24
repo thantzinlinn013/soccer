@@ -8,6 +8,7 @@ import '../../core/security/token_store.dart';
 import '../../domain/models/billing.dart';
 import '../../domain/models/online_booking.dart';
 import '../../domain/models/owner_profile.dart';
+import '../../domain/models/support_message.dart';
 
 class ApiException implements Exception {
   ApiException(this.statusCode, this.code, this.message, {this.details});
@@ -174,6 +175,14 @@ abstract class SyncApi {
 
   Future<void> deletePayment(String id);
 
+  /// Owner <-> platform admin support chat. Works even when the account is
+  /// expired or suspended so the owner can ask for help.
+  Future<List<SupportMessage>> fetchSupportMessages();
+
+  Future<int> fetchSupportUnread();
+
+  Future<SupportMessage> sendSupportMessage(String body);
+
   Future<void> applySettings(Map<String, dynamic> settings);
 
   /// Reads the owner's server-side settings (online booking + MMQR details).
@@ -187,10 +196,7 @@ abstract class SyncApi {
     int limit = 100,
   });
 
-  Future<OnlineBooking> approveOnlineBooking(
-    String id, {
-    String? reviewNote,
-  });
+  Future<OnlineBooking> approveOnlineBooking(String id, {String? reviewNote});
 
   Future<OnlineBooking> rejectOnlineBooking(String id, {String? reviewNote});
 
@@ -359,6 +365,39 @@ class ApiClient implements SyncApi {
   }
 
   @override
+  Future<List<SupportMessage>> fetchSupportMessages() async {
+    final json = await _authorized('GET', '/support/messages');
+    return (json['items'] as List<dynamic>? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(SupportMessage.fromJson)
+        .toList();
+  }
+
+  @override
+  Future<int> fetchSupportUnread() async {
+    final json = await _authorized('GET', '/support/unread');
+    return (json['unread'] as num?)?.toInt() ?? 0;
+  }
+
+  @override
+  Future<SupportMessage> sendSupportMessage(String body) async {
+    final json = await _authorized(
+      'POST',
+      '/support/messages',
+      body: {'body': body},
+    );
+    final message = json['message'];
+    if (message is! Map<String, dynamic>) {
+      throw ApiException(
+        500,
+        'INVALID_RESPONSE',
+        'Server did not return the message',
+      );
+    }
+    return SupportMessage.fromJson(message);
+  }
+
+  @override
   Future<void> applySettings(Map<String, dynamic> settings) async {
     await _authorized('PATCH', '/settings', body: settings);
   }
@@ -419,10 +458,7 @@ class ApiClient implements SyncApi {
 
   @override
   Future<void> deleteOnlineBooking(String id) async {
-    await _authorized(
-      'DELETE',
-      '/online-bookings/${Uri.encodeComponent(id)}',
-    );
+    await _authorized('DELETE', '/online-bookings/${Uri.encodeComponent(id)}');
   }
 
   @override
