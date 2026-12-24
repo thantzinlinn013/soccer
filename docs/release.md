@@ -1,6 +1,6 @@
 # Release Guide — Soccer Field Ledger
 
-> **Status:** Release candidate v0.9 — Phase 0–10 + Requirements ၄–၁၀ + ၁–၃ + blue/white UI/UX redesign + online booking/MMQR (Phase 1 server live, Phase 2 client web live, Phase 3 owner app pushed/deployed) + owner Delete/auto-delete/10-minute hold/notices/phone notification (commit `c9c4e9b`; signed APK/AAB rebuilt and live) + Admin User Management stats/data summary (commit `b5bae14`; live on Render verified) + Phase 4 pending; production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: new build real-device QA, Atlas backup/monitoring, legacy data decision
+> **Status:** Release candidate v0.9 — Phase 0–10 + Requirements ၄–၁၀ + ၁–၃ + blue/white UI/UX redesign + online booking/MMQR (Phase 1 server live, Phase 2 client web live, Phase 3 owner app pushed/deployed) + owner Delete/auto-delete/10-minute hold/notices/phone notification (commit `c9c4e9b`; signed APK/AAB rebuilt and live) + Admin User Management stats + paid/trial filter, no owner business data counts (commit `dacea45`; live on Render verified) + Phase 4 pending; production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: new build real-device QA, Atlas backup/monitoring, legacy data decision
 > **Last updated:** 2026-12-24
 >
 > **Related guides:** `docs/device-testing.md` (real Android device အဆင့်ဆင့် စမ်းသပ်ရန်) နှင့်
@@ -316,7 +316,7 @@ settings (my + en).
 
 ### Latest changes — Admin User Management: stats + owner data summary + access filter fix (2026-12-24)
 
-> **Work state:** commit `b5bae14` pushed to `main`; Render deploy live verified (health HTTP 200, `/admin` တွင် User management + `admin.js?v=15` ပြ, `/admin/stats` unauth 401)။
+> **Work state:** commit `dacea45` pushed to `main`; Render deploy live verified (health HTTP 200, `/admin` တွင် User management + `owner-plan` filter + `admin.js?v=16` ပြ, `/admin/stats` unauth 401)။
 
 - **Stats API:** `GET /api/v1/admin/stats` — `owners: { total, active, paid, trial, expired, suspended, newLast7Days }` သာ; **owner bookings/expenses/online requests counts မပါ**။ Active user = `status: "active"` နှင့် `planExpiresAt > now` (active access)။
 - **Data minimization:** Admin သည် owner ရဲ့ business data counts များကို UI/API မှ မမြင်ရတော့ပါ; owner info + subscription/payment status သာ ရသည်။ Delete cascade မှာ online booking records ပါ ဆက်ဖျက်သည်။
@@ -324,7 +324,7 @@ settings (my + en).
 - **Admin UI:** tab အမည် **User management**; Total users / Active users / Paid owners / Trial owners / Expired / Suspended cards; Paid/Trial filter; owner card တွင် data counts မပြ; existing manage actions (suspend/activate, extend, edit months/expiry, delete) အားလုံး ဆက်ရှိ; `admin.css?v=17`, `admin.js?v=16`။
 - **Delete cascade:** owner delete တွင် `OnlineBooking` records ပါ ဖျက်သည်; payment audit records ဆက်ရှိသည်။
 - **Tests/verification:** server **88 tests / 10 suites** pass (admin stats/filter/planType/delete cascade; data counts hidden) + lint/typecheck/build clean; Flutter **186 tests** ဆက်လက် pass (app code မပြောင်း); docs (`api.md`, `requirements.md` §13, `ui-flow.md`) update ပြီး။
-- **Commit/deploy/build:** ✅ committed `b5bae14`, pushed, Render live verified; Flutter app code မပြောင်းသဖြင့် APK/AAB rebuild မလို။
+- **Commit/deploy/build:** ✅ committed `dacea45`, pushed, Render live verified; Flutter app code မပြောင်းသဖြင့် APK/AAB rebuild မလို။
 
 ---
 
