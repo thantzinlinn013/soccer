@@ -100,7 +100,7 @@ describe('platform admin', () => {
     expect(details.body.owner.fieldName).toBe('Renamed Field');
   });
 
-  it('reports account stats, filters by access accurately, and includes data counts', async () => {
+  it('reports account stats, filters by access/plan type, and hides owner business data', async () => {
     const active = await provisionOwner(app);
     const expired = await provisionOwner(app, {
       phone: '09987654322',
@@ -179,12 +179,7 @@ describe('platform admin', () => {
       paid: 0,
       newLast7Days: 3,
     });
-    expect(stats.body.data).toEqual({
-      bookings: 1,
-      expenses: 1,
-      onlineBookings: 1,
-      pendingPayments: 1,
-    });
+    expect(stats.body.data).toBeUndefined();
     expect(stats.body.generatedAt).toEqual(expect.any(String));
 
     const activeList = await request(app)
@@ -197,8 +192,8 @@ describe('platform admin', () => {
     expect(activeList.body.items[0]).toMatchObject({
       id: active.owner.id,
       access: 'active',
-      counts: { bookings: 1, expenses: 1, onlineBookings: 1 },
     });
+    expect(activeList.body.items[0].counts).toBeUndefined();
 
     const expiredList = await request(app)
       .get('/api/v1/admin/owners')
@@ -214,14 +209,22 @@ describe('platform admin', () => {
     expect(suspendedList.body.total).toBe(1);
     expect(suspendedList.body.items[0].id).toBe(suspended.owner.id);
 
+    const paidList = await request(app)
+      .get('/api/v1/admin/owners')
+      .query({ planType: 'paid' })
+      .set('Authorization', `Bearer ${token}`);
+    expect(paidList.body.total).toBe(0);
+
+    const trialList = await request(app)
+      .get('/api/v1/admin/owners')
+      .query({ planType: 'trial' })
+      .set('Authorization', `Bearer ${token}`);
+    expect(trialList.body.total).toBe(3);
+
     const detail = await request(app)
       .get(`/api/v1/admin/owners/${active.owner.id}`)
       .set('Authorization', `Bearer ${token}`);
-    expect(detail.body.owner.counts).toEqual({
-      bookings: 1,
-      expenses: 1,
-      onlineBookings: 1,
-    });
+    expect(detail.body.owner.counts).toBeUndefined();
 
     const removed = await request(app)
       .delete(`/api/v1/admin/owners/${active.owner.id}`)

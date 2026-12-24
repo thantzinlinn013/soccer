@@ -32,10 +32,10 @@
     ownerSearch: document.getElementById('owner-search'),
     ownerStatus: document.getElementById('owner-status'),
     ownerAccess: document.getElementById('owner-access'),
+    ownerPlan: document.getElementById('owner-plan'),
     ownerRefresh: document.getElementById('owner-refresh'),
     ownerError: document.getElementById('owner-error'),
     statsGrid: document.getElementById('stats-grid'),
-    dataStatsGrid: document.getElementById('data-stats-grid'),
     ownersList: document.getElementById('owners-list'),
     ownerPrev: document.getElementById('owner-prev'),
     ownerNext: document.getElementById('owner-next'),
@@ -389,47 +389,44 @@
 
   function renderStats(stats) {
     var owners = (stats && stats.owners) || {};
-    var data = (stats && stats.data) || {};
-    if (nodes.statsGrid) {
-      nodes.statsGrid.innerHTML =
-        statCard(
-          'Total users',
-          String(owners.total || 0),
-          (owners.newLast7Days || 0) + ' new in 7 days',
-          ''
-        ) +
-        statCard(
-          'Active users',
-          String(owners.active || 0),
-          'Active access / subscription',
-          'stat-active'
-        ) +
-        statCard(
-          'Expired',
-          String(owners.expired || 0),
-          'Subscription ended',
-          'stat-warn'
-        ) +
-        statCard(
-          'Suspended',
-          String(owners.suspended || 0),
-          'Blocked by admin',
-          'stat-danger'
-        ) +
-        statCard(
-          'Trial / Paid',
-          String(owners.trial || 0) + ' / ' + String(owners.paid || 0),
-          'Accounts by plan type',
-          ''
-        );
-    }
-    if (nodes.dataStatsGrid) {
-      nodes.dataStatsGrid.innerHTML =
-        statCard('Bookings', String(data.bookings || 0), '', '') +
-        statCard('Expenses', String(data.expenses || 0), '', '') +
-        statCard('Online requests', String(data.onlineBookings || 0), '', '') +
-        statCard('Pending payments', String(data.pendingPayments || 0), '', '');
-    }
+    if (!nodes.statsGrid) return;
+    nodes.statsGrid.innerHTML =
+      statCard(
+        'Total users',
+        String(owners.total || 0),
+        (owners.newLast7Days || 0) + ' new in 7 days',
+        ''
+      ) +
+      statCard(
+        'Active users',
+        String(owners.active || 0),
+        'Active access / subscription',
+        'stat-active'
+      ) +
+      statCard(
+        'Paid owners',
+        String(owners.paid || 0),
+        'Subscription paid',
+        ''
+      ) +
+      statCard(
+        'Trial owners',
+        String(owners.trial || 0),
+        '7-day free trial',
+        ''
+      ) +
+      statCard(
+        'Expired',
+        String(owners.expired || 0),
+        'Subscription ended',
+        'stat-warn'
+      ) +
+      statCard(
+        'Suspended',
+        String(owners.suspended || 0),
+        'Blocked by admin',
+        'stat-danger'
+      );
   }
 
   async function loadStats() {
@@ -446,7 +443,6 @@
   function ownerCard(owner) {
     var suspended = owner.status === 'suspended';
     var publicPath = '/schedule/' + encodeURIComponent(owner.publicId);
-    var counts = owner.counts || {};
     var remaining = ownerRemaining(owner);
     var remainingLabel =
       owner.plan === 'trial'
@@ -494,14 +490,6 @@
       '</div>' +
       '<div><span>Public ID</span>' +
       escapeHtml(owner.publicId) +
-      '</div>' +
-      '<div><span>Data</span>' +
-      escapeHtml(String(counts.bookings || 0)) +
-      ' bookings · ' +
-      escapeHtml(String(counts.expenses || 0)) +
-      ' expenses · ' +
-      escapeHtml(String(counts.onlineBookings || 0)) +
-      ' online' +
       '</div>' +
       '</div>' +
       '<div class="actions">' +
@@ -552,6 +540,9 @@
       if (query) params.set('query', query);
       if (nodes.ownerStatus.value) params.set('status', nodes.ownerStatus.value);
       if (nodes.ownerAccess.value) params.set('access', nodes.ownerAccess.value);
+      if (nodes.ownerPlan && nodes.ownerPlan.value) {
+        params.set('planType', nodes.ownerPlan.value);
+      }
       var data = await api('GET', '/owners?' + params.toString());
       state.owners.items = data.items || [];
       state.owners.total = data.total || 0;
@@ -1334,6 +1325,12 @@
     state.owners.page = 1;
     loadOwners();
   });
+  if (nodes.ownerPlan) {
+    nodes.ownerPlan.addEventListener('change', function () {
+      state.owners.page = 1;
+      loadOwners();
+    });
+  }
   nodes.ownerPrev.addEventListener('click', function () {
     if (state.owners.page > 1) {
       state.owners.page -= 1;

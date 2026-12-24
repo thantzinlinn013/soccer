@@ -318,12 +318,12 @@ settings (my + en).
 
 > **Work state:** commit `b5bae14` pushed to `main`; Render deploy live verified (health HTTP 200, `/admin` တွင် User management + `admin.js?v=15` ပြ, `/admin/stats` unauth 401)။
 
-- **Stats API:** `GET /api/v1/admin/stats` — `owners: { total, active, expired, suspended, trial, paid, newLast7Days }` + `data: { bookings, expenses, onlineBookings, pendingPayments }`။ Active user = `status: "active"` နှင့် `planExpiresAt > now` (active access)။
-- **Owner data summary:** owner list/detail/patch/extend/plan-months response များတွင် `counts: { bookings, expenses, onlineBookings }` ပါသည်; UI owner card တွင် data summary ပြသည်။
-- **Access filter fix:** `GET /admin/owners?access=active|expired|suspended` ကို server-side query ဖြင့် စစ်သဖြင့် `total`/pagination နှင့် ကိုက်ညီသည်။
-- **Admin UI:** tab အမည် **User management**; Total users / Active users / Expired / Suspended / Trial–Paid cards; Bookings / Expenses / Online requests / Pending payments cards; existing manage actions (suspend/activate, extend, edit months/expiry, delete) အားလုံး ဆက်ရှိ; `admin.css?v=16`, `admin.js?v=15`။
+- **Stats API:** `GET /api/v1/admin/stats` — `owners: { total, active, paid, trial, expired, suspended, newLast7Days }` သာ; **owner bookings/expenses/online requests counts မပါ**။ Active user = `status: "active"` နှင့် `planExpiresAt > now` (active access)။
+- **Data minimization:** Admin သည် owner ရဲ့ business data counts များကို UI/API မှ မမြင်ရတော့ပါ; owner info + subscription/payment status သာ ရသည်။ Delete cascade မှာ online booking records ပါ ဆက်ဖျက်သည်။
+- **Access/plan filter fix:** `GET /admin/owners?access=active|expired|suspended&planType=paid|trial` ကို server-side query ဖြင့် စစ်သဖြင့် `total`/pagination နှင့် ကိုက်ညီသည်။
+- **Admin UI:** tab အမည် **User management**; Total users / Active users / Paid owners / Trial owners / Expired / Suspended cards; Paid/Trial filter; owner card တွင် data counts မပြ; existing manage actions (suspend/activate, extend, edit months/expiry, delete) အားလုံး ဆက်ရှိ; `admin.css?v=17`, `admin.js?v=16`။
 - **Delete cascade:** owner delete တွင် `OnlineBooking` records ပါ ဖျက်သည်; payment audit records ဆက်ရှိသည်။
-- **Tests/verification:** server **88 tests / 10 suites** pass (admin stats/filter/counts/delete cascade tests အသစ်) + lint/typecheck/build clean; Flutter **186 tests** ဆက်လက် pass (app code မပြောင်း); docs (`api.md`, `requirements.md` §13, `ui-flow.md`) update ပြီး။
+- **Tests/verification:** server **88 tests / 10 suites** pass (admin stats/filter/planType/delete cascade; data counts hidden) + lint/typecheck/build clean; Flutter **186 tests** ဆက်လက် pass (app code မပြောင်း); docs (`api.md`, `requirements.md` §13, `ui-flow.md`) update ပြီး။
 - **Commit/deploy/build:** ✅ committed `b5bae14`, pushed, Render live verified; Flutter app code မပြောင်းသဖြင့် APK/AAB rebuild မလို။
 
 ---

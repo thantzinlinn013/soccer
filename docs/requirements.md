@@ -310,7 +310,7 @@
 | FR-41  | App နှင့် public schedule တွင် လက်ရှိ Myanmar အချိန် (AM/PM) ပြပြီး လက်ရှိ slot/booking ကို highlight ပြ | Must |
 | FR-42  | ပွဲမစမီ cancel လုပ်သော ပွဲများကို နေ့စဉ် cancelled စာရင်း/count မှ မထည့်; slot ပြန်လွတ်/ပြန်ဘွတ်ကင်ရ; record မဖျက် | Must |
 | FR-43  | Admin က အသုံးမပြုတော့သော owner account ကို Edit modal မှ delete လုပ်နိုင် (data ဖျက်; payment audit ကျန်) | Must |
-| FR-44  | Admin User Management — Total / Active (active access) / Expired / Suspended / Trial–Paid counts, new users (7 days), data totals, per-owner data summary (bookings/expenses/online requests), accurate server-side access filter + pagination | Must |
+| FR-44  | Admin User Management — Total / Active (active access) / Paid / Trial / Expired / Suspended counts, new users (7 days), owner info + subscription/payment status, accurate server-side access/planType filter + pagination (owner business data counts မပြ) | Must |
 
 ---
 
@@ -493,9 +493,9 @@
 
 | အပိုင်း | အကောင်အထည်ဖော်မှု |
 | ------- | ------------------- |
-| Summary stats API | `GET /api/v1/admin/stats` — `owners: { total, active, expired, suspended, trial, paid, newLast7Days }` နှင့် `data: { bookings, expenses, onlineBookings, pendingPayments }`။ **Active user** = `status: "active"` နှင့် `planExpiresAt > now` (active access); expired/suspended ကို သီးသန့်ရေတွက်သည်။ |
-| Owner data summary | `GET /admin/owners` နှင့် `GET /admin/owners/:id` တွင် owner တစ်ဦးချင်းရဲ့ `counts: { bookings, expenses, onlineBookings }` ပါသည်; patch/extend/plan-months response များတွင်လည်း ပါသည်။ UI owner card တွင် data summary ပြသည်။ |
-| Access filter fix | `GET /admin/owners?access=active|expired|suspended` ကို server-side Mongo query ဖြင့် စစ်ပြီး `total`/pagination နှင့် ကိုက်ညီစေသည် (ယခင် page လုပ်ပြီးမှ filter လုပ်သဖြင့် total မမှန်ခြင်း ပြင်သည်)။ |
-| Admin UI | **User management** tab — Total users / Active users / Expired / Suspended / Trial–Paid summary cards; Bookings / Expenses / Online requests / Pending payments data cards; owner search + status/access filter; per-owner counts နှင့် manage actions (suspend/activate, extend, edit plan months/expiry, delete) အားလုံး ဆက်ရှိ။ Assets `admin.css?v=16`, `admin.js?v=15`။ |
+| Summary stats API | `GET /api/v1/admin/stats` — `owners: { total, active, paid, trial, expired, suspended, newLast7Days }` သာ ပြန်သည် (**bookings/expenses/online requests counts မပါ**)။ **Active user** = `status: "active"` နှင့် `planExpiresAt > now` (active access); expired/suspended ကို သီးသန့်ရေတွက်သည်; `paid` = trial မဟုတ်သော owner accounts။ |
+| Data minimization | Admin သည် owner ရဲ့ bookings/expenses/online requests အရေအတွက်များကို မသိရန် UI/API မှ ဖယ်ထားသည် (payment/account/subscription အချက်အလက်သာ); owner delete cascade မှာတော့ online booking records ပါ ဆက်ဖျက်သည်။ |
+| Access/plan filter fix | `GET /admin/owners?access=active|expired|suspended&planType=paid|trial` ကို server-side Mongo query ဖြင့် စစ်ပြီး `total`/pagination နှင့် ကိုက်ညီစေသည်။ |
+| Admin UI | **User management** tab — Total users / Active users / Paid owners / Trial owners / Expired / Suspended summary cards; owner search + status/access/plan type filter; owner card (name, field, phone, public link, plan, expiry, access) နှင့် manage actions (suspend/activate, extend, edit plan months/expiry, delete); Payments tab တွင် payment history ဆက်ရှိ။ Assets `admin.css?v=17`, `admin.js?v=16`။ |
 | Delete cascade | Owner delete တွင် `OnlineBooking` records ပါ ဖျက်သည်; payment audit records ဆက်ရှိသည်။ |
 | Tests | `server/test/admin.test.ts` — stats/filter/counts/delete cascade tests အသစ်; server lint/typecheck/test/build pass။ |

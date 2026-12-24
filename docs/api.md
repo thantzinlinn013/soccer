@@ -699,7 +699,7 @@ Login မလိုဘဲ ဖွင့်နိုင်သော မြန်မ
 ## 9. Admin (platform admin, role `admin`)
 
 Admin token ကို `POST /admin/login` ကနေ ရသည်။ Credentials က env `ADMIN_USERNAME` (default `admin`) / `ADMIN_PASSWORD` (production ≥ ၈ လုံး မဖြစ်မနေ)။ Admin token ကို `requireAdmin` က စစ်သည်။
-Web panel: `GET /admin` (`/admin-assets/*` assets)။ `/` က `/admin` သို့ redirect လုပ်သည်။ Admin UI ၏ **User management** tab တွင် Total / Active / Expired / Suspended / Trial–Paid summary cards, data totals (Bookings / Expenses / Online requests / Pending payments), owner search/filter, per-owner data summary နှင့် manage actions (suspend/activate, extend, edit months/expiry, delete) ပါသည်။
+Web panel: `GET /admin` (`/admin-assets/*` assets)။ `/` က `/admin` သို့ redirect လုပ်သည်။ Admin UI ၏ **User management** tab တွင် Total / Active / Paid / Trial / Expired / Suspended summary cards, owner search/filter (status/access/planType), owner info (name, field, phone, public link, plan duration, expiry) နှင့် manage actions (suspend/activate, extend, edit months/expiry, delete) ပါသည်။
 
 ### POST `/admin/login`
 
@@ -720,34 +720,33 @@ Admin User Management dashboard အတွက် summary counts များ။
 ```json
 {
   "owners": { "total": 12, "active": 8, "expired": 3, "suspended": 1, "trial": 5, "paid": 7, "newLast7Days": 4 },
-  "data": { "bookings": 120, "expenses": 45, "onlineBookings": 18, "pendingPayments": 2 },
   "generatedAt": "2026-12-24T05:00:00.000Z"
 }
 ```
 
 - `active` = `status: "active"` နှင့် `planExpiresAt > now` (active access); `expired` = `status: "active"` နှင့် `planExpiresAt <= now`; `suspended` = `status: "suspended"`။
 - `trial` = `plan: "trial"`; `paid` = ကျန် owner accounts; `newLast7Days` = နောက်ဆုံး ၇ ရက်အတွင်း စာရင်းသွင်းသူ။
-- `data` = စုစုပေါင်း records (soft-deleted အပါအဝင်) နှင့် pending manual payment notices။
+- **Owner ရဲ့ bookings/expenses/online requests data counts မပါဝင်ပါ** — admin သည် account/subscription/billing အချက်အလက်သာ ရသည်။
 
 ### GET `/admin/owners`
 
-**Query:** `query` (phone/ownerName/fieldName/publicId — case-insensitive), `status` (`active`/`suspended`), `access` (`active`/`expired`/`suspended` — တိကျသော access အလိုက် server-side filter; pagination/total နှင့် ကိုက်ညီသည်), `page` (default 1), `limit` (default 50, max 200)။
+**Query:** `query` (phone/ownerName/fieldName/publicId — case-insensitive), `status` (`active`/`suspended`), `access` (`active`/`expired`/`suspended` — တိကျသော access အလိုက် server-side filter; pagination/total နှင့် ကိုက်ညီသည်), `planType` (`paid`/`trial`), `page` (default 1), `limit` (default 50, max 200)။
 
 **Response 200**
 
 ```json
-{ "items": [ { "id": "...", "phone": "...", "ownerName": "...", "fieldName": "...", "publicId": "...", "status": "active", "plan": "trial", "planMonths": 0, "planExpiresAt": "...", "access": "active", "trial": true, "remainingMonths": 0, "remainingDays": 7, "remainingDaysTotal": 7, "counts": { "bookings": 3, "expenses": 2, "onlineBookings": 1 } } ], "total": 1, "page": 1, "limit": 50 }
+{ "items": [ { "id": "...", "phone": "...", "ownerName": "...", "fieldName": "...", "publicId": "...", "status": "active", "plan": "trial", "planMonths": 0, "planExpiresAt": "...", "access": "active", "trial": true, "remainingMonths": 0, "remainingDays": 7, "remainingDaysTotal": 7 } ], "total": 1, "page": 1, "limit": 50 }
 ```
 
 ### GET `/admin/owners/:id`
 
-**Response 200:** `{ "owner": publicOwner & { "counts": { "bookings": N, "expenses": N, "onlineBookings": N } } }`; မရှိရင် `404 NOT_FOUND`။
+**Response 200:** `{ "owner": publicOwner }`; မရှိရင် `404 NOT_FOUND`။
 
 ### PATCH `/admin/owners/:id`
 
 **Request:** `{ "ownerName"?, "fieldName"?, "status"?: "active" | "suspended" }` (အနည်းဆုံး တစ်ခု)
 
-**Response 200:** `{ "owner": publicOwner + counts }`။ Suspend လုပ်ရင် owner ရဲ့ write အားလုံး `403 ACCOUNT_SUSPENDED`။
+**Response 200:** `{ "owner": publicOwner }`။ Suspend လုပ်ရင် owner ရဲ့ write အားလုံး `403 ACCOUNT_SUSPENDED`။
 
 ### DELETE `/admin/owners/:id`
 
@@ -765,7 +764,7 @@ Admin User Management dashboard အတွက် summary counts များ။
 
 **Request:** `{ "plan": "monthly" | "yearly" | "<configured plan id>" }` သို့မဟုတ် `{ "durationMonths": 1..120, "plan"?: "custom-2m" }`
 
-**Response 200:** `{ "owner": publicOwner + counts }` — `planExpiresAt = max(now, currentExpiry) + durationDays(months)` (၁ လ = ၃၀ ရက်၊ ၁၂ လ = ၃၆၅ ရက်၊ အခြား N လ = N×၃၀ ရက်); `plan` update ဖြစ်ပြီး `planMonths` သည် **စုစုပေါင်း** (`ယခင် planMonths + durationMonths`; trial = 0) ဖြစ်သည်။ Plan id မရှိရင် `400 VALIDATION_ERROR`။
+**Response 200:** `{ "owner": publicOwner }` — `planExpiresAt = max(now, currentExpiry) + durationDays(months)` (၁ လ = ၃၀ ရက်၊ ၁၂ လ = ၃၆၅ ရက်၊ အခြား N လ = N×၃၀ ရက်); `plan` update ဖြစ်ပြီး `planMonths` သည် **စုစုပေါင်း** (`ယခင် planMonths + durationMonths`; trial = 0) ဖြစ်သည်။ Plan id မရှိရင် `400 VALIDATION_ERROR`။
 
 ### POST `/admin/owners/:id/plan-months`
 
@@ -773,7 +772,7 @@ Admin က ရွေးထားသော စုစုပေါင်းလနှ
 
 **Request:** `{ "months": 4, "planExpiresAt": "2027-02-03T04:05:06.000Z" }` — `months` 1–120 int; `planExpiresAt` optional ISO datetime
 
-**Response 200:** `{ "owner": publicOwner + counts }`
+**Response 200:** `{ "owner": publicOwner }`
 
 - `planExpiresAt` ပါလာရင် expiry ကို အတိအကျ အဲဒီအချိန်သတ်မှတ် (မှားပြီး ပိုတိုးထားတဲ့ expiry ကို တိုက်ရိုက်ပြန်လျှော့နိုင်)
 - `planExpiresAt` မပါရင် — Active owner: `planExpiresAt += (newMonths − oldMonths) × 30 days`; Expired owner တွင် လတိုးလျှင် `now + durationDays(months)`

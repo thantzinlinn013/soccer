@@ -465,10 +465,6 @@ textarea:focus {
   gap: 12px;
 }
 
-.stats-grid-data {
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-}
-
 .stat-card {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -515,16 +511,6 @@ textarea:focus {
 
 .stat-card.stat-danger strong {
   color: var(--red-600);
-}
-
-.stats-grid-data .stat-card {
-  padding: 10px 14px;
-  background: var(--field);
-  box-shadow: none;
-}
-
-.stats-grid-data .stat-card strong {
-  font-size: 20px;
 }
 
 .cards {
