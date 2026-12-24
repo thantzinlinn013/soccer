@@ -1,6 +1,6 @@
 # Release Guide — Soccer Field Ledger
 
-> **Status:** Release candidate v0.9 — Phase 0–10 + Requirements ၄–၁၀ + ၁–၃ + blue/white UI/UX redesign + online booking/MMQR (Phase 1 server live, Phase 2 client web live, Phase 3 owner app pushed/deployed) + owner Delete/auto-delete/10-minute hold/notices/phone notification (code + tests ပြီး; commit/push/Render deploy/signed APK+AAB rebuild ကို user confirm စောင့်) + Phase 4 pending; production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: new build real-device QA, Atlas backup/monitoring, legacy data decision
+> **Status:** Release candidate v0.9 — Phase 0–10 + Requirements ၄–၁၀ + ၁–၃ + blue/white UI/UX redesign + online booking/MMQR (Phase 1 server live, Phase 2 client web live, Phase 3 owner app pushed/deployed) + owner Delete/auto-delete/10-minute hold/notices/phone notification (commit `c9c4e9b`; signed APK/AAB rebuilt and live) + Admin User Management stats/data summary (commit `b5bae14`; live on Render verified) + Phase 4 pending; production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: new build real-device QA, Atlas backup/monitoring, legacy data decision
 > **Last updated:** 2026-12-24
 >
 > **Related guides:** `docs/device-testing.md` (real Android device အဆင့်ဆင့် စမ်းသပ်ရန်) နှင့်
@@ -314,9 +314,9 @@ settings (my + en).
 
 ---
 
-### Latest changes — Admin User Management: stats + owner data summary + access filter fix (2026-12-24, uncommitted)
+### Latest changes — Admin User Management: stats + owner data summary + access filter fix (2026-12-24)
 
-> **Work state:** code + tests ပြီးပါပြီ (uncommitted); commit/push/Render deploy + APK/AAB rebuild ကို user permission စောင့်နေသည်။
+> **Work state:** commit `b5bae14` pushed to `main`; Render deploy live verified (health HTTP 200, `/admin` တွင် User management + `admin.js?v=15` ပြ, `/admin/stats` unauth 401)။
 
 - **Stats API:** `GET /api/v1/admin/stats` — `owners: { total, active, expired, suspended, trial, paid, newLast7Days }` + `data: { bookings, expenses, onlineBookings, pendingPayments }`။ Active user = `status: "active"` နှင့် `planExpiresAt > now` (active access)။
 - **Owner data summary:** owner list/detail/patch/extend/plan-months response များတွင် `counts: { bookings, expenses, onlineBookings }` ပါသည်; UI owner card တွင် data summary ပြသည်။
@@ -324,13 +324,13 @@ settings (my + en).
 - **Admin UI:** tab အမည် **User management**; Total users / Active users / Expired / Suspended / Trial–Paid cards; Bookings / Expenses / Online requests / Pending payments cards; existing manage actions (suspend/activate, extend, edit months/expiry, delete) အားလုံး ဆက်ရှိ; `admin.css?v=16`, `admin.js?v=15`။
 - **Delete cascade:** owner delete တွင် `OnlineBooking` records ပါ ဖျက်သည်; payment audit records ဆက်ရှိသည်။
 - **Tests/verification:** server **88 tests / 10 suites** pass (admin stats/filter/counts/delete cascade tests အသစ်) + lint/typecheck/build clean; Flutter **186 tests** ဆက်လက် pass (app code မပြောင်း); docs (`api.md`, `requirements.md` §13, `ui-flow.md`) update ပြီး။
-- **Commit/deploy/build:** ⏳ user permission စောင့်နေသည် — မလုပ်ရသေး။
+- **Commit/deploy/build:** ✅ committed `b5bae14`, pushed, Render live verified; Flutter app code မပြောင်းသဖြင့် APK/AAB rebuild မလို။
 
 ---
 
 ### Previous changes — Owner online booking Delete + auto-delete + 10-minute hold + notices + phone notification (2026-12-24)
 
-> **Work state:** commit `c9c4e9b` pushed to `main`; signed AAB (69.7MB, SHA-256 `da638c4e7b9c4044540cf34e55daea038af3fc240604724e236c4d381083a015`) နှင့် APK (71.4MB, SHA-256 `19d7c08a863cb1912a2032b439b4b2f146d037fccf9e0510d37816641e9dad7f`) rebuild ပြီး; Render deploy verification ကို health check timeout ဖြစ်သဖြင့် ထပ်စစ်ရန် ကျန်သည်။
+> **Work state:** commit `c9c4e9b` pushed to `main`; signed AAB (69.7MB, SHA-256 `da638c4e7b9c4044540cf34e55daea038af3fc240604724e236c4d381083a015`) နှင့် APK (71.4MB, SHA-256 `19d7c08a863cb1912a2032b439b4b2f146d037fccf9e0510d37816641e9dad7f`) rebuild ပြီး; Render deploy live verified (health HTTP 200)။
 
 - **10-minute payment hold:** `awaiting_payment` hold ကို ၁၅ မိနစ်မှ **၁၀ မိနစ်** သို့ ပြောင်းသည် (`PAYMENT_HOLD_MINUTES = 10`; API `holdMinutes: 10`; public web countdown 10 min)။ Hold ကုန်ရင် `expired` + slot ပြန်လွတ်; ထိုမှ ၂၄ နာရီအကြာ auto-archive။
 - **Owner Delete button:** Online booking requests screen card နှင့် detail sheet တွင် Delete ခလုတ် — `confirmed`, `rejected`, `cancelled`, `expired` တို့အတွက်သာ။ `awaiting_payment`/`pending_review` တွင် လုံးဝမပြ; network + active subscription လိုအပ်; confirmation dialog + snackbar + localized errors (`ONLINE_BOOKING_NOT_DELETABLE`); read-only ဆိုရင် disable။ **OnlineBooking list မှသာ soft delete** ဖြစ်ပြီး linked `Booking` ledger/history/report/client ticket ကို မထိပါ။
@@ -342,7 +342,7 @@ settings (my + en).
 - **Android/iOS config:** Android `compileSdk = 37` (flutter_local_notifications requirement), core library desugaring `com.android.tools:desugar_jdk_libs:2.1.4`, `multiDexEnabled = true`, `POST_NOTIFICATIONS` + `VIBRATE`, monochrome notification icon `ic_stat_online_booking`; iOS AppDelegate `UNUserNotificationCenter` delegate။
 - **Tests/verification:** server **87 tests / 10 suites** pass (`online.test.ts` 20 tests — Delete gating/subscription/auto-archive/24h/ledger preservation/10-min hold) + lint/typecheck/build clean; Flutter **186 tests** pass (repository/alert/notices/sync/model + widget Delete confirm/success/error/read-only/notice dismiss/phone notification) + `flutter analyze` clean; Android debug APK build verified (Gradle `assembleDebug`)။
 - **Docs:** `docs/api.md` §9b/sync pull, `docs/requirements.md` §12, `docs/data-model.md` §5c + schema v9, `docs/device-testing.md` §13.4, `docs/ui-flow.md` §3.17。
-- **Commit/deploy/build:** ⏳ user permission စောင့်နေသည် — မလုပ်ရသေး။
+- **Commit/deploy/build:** ✅ committed `c9c4e9b`, pushed, Render live verified; signed AAB/APK rebuilt (SHA-256 အထက်)။
 
 ---
 
@@ -408,7 +408,7 @@ settings (my + en).
 | Admin panel + pricing/payment info | ✅ `/admin` live; plans editor + light/dark mode + senderName (Requirements ၄–၇) |
 | Public schedule per-owner HTTPS link | ✅ `/schedule/:publicId` live; verified slots/phone/refresh |
 | Privacy policy | ✅ `/privacy` live (my + en) |
-| Signed release build | 🟡 owner Delete/auto-delete/10-min hold/phone notification build ပြီး (AAB 69.7MB / APK 71.4MB, `c9c4e9b`) — **Admin User Management changes မပါသေး**; ထို feature ပြီးမှ signed APK/AAB ထပ်ပြန် build ရန် လိုသည် |
+| Signed release build | ✅ AAB 69.7MB (`da638c4e...3a015`) / APK 71.4MB (`19d7c08a...9dad7f`) at `c9c4e9b` — owner Delete/auto-delete/10-min hold/notices/phone notification ပါပြီး; Admin User Management သည် server/web-only ဖြစ်သဖြင့် app rebuild မလို |
 | Emulator QA — owner flows | ✅ register/login/PIN/recovery/home/settings/public link/billing submit/history/sign-out/relogin/restart |
 | Emulator QA — admin flows | ✅ approve/reject (+409 repeat), extend, suspend/activate, read-only banner, app refresh |
 | Emulator QA — offline sync | ✅ airplane mode booking saved locally → reconnect auto sync → server verified, no duplicates |
