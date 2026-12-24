@@ -332,6 +332,21 @@ Indexes: `{ ownerId: 1, createdAt: 1 }`, `{ sender: 1, readByAdminAt: 1 }`။ Ad
 
 ---
 
+## 7c. Collection: `pushTokens`
+
+Owner app device တစ်လုံးစီ၏ FCM token။
+
+| Field | Type | Default | မှတ်ချက် |
+| ----- | ---- | ------- | -------- |
+| `_id` | string | required | FCM registration token (device တစ်လုံးလျှင် တစ်ခု) |
+| `ownerId` | string | required | လက်ရှိ token ပိုင်ရှင် owner; device ပေါ် owner အသစ် login ဝင်ရင် reassign |
+| `platform` | `android` / `ios` | `android` | device platform |
+| `createdAt` / `updatedAt` | Date | — | timestamps |
+
+Index: `{ ownerId: 1 }`။ Sign-out မတိုင်မီ app က `POST /push/unregister` ခေါ်ပြီး ဖျက်သည်; invalid token များကို FCM send error မှ ဖျက်သည်။
+
+---
+
 ## 8. Report Logic (derived — collection မလို)
 
 ### 5.1 နေ့စဉ် (Schedule View)
@@ -446,3 +461,4 @@ Flutter App (SQLite)  ←→  Sync Queue  ←→  Node.js API  ←→  MongoDB A
 - [x] Online booking owner Delete = list-only soft delete (`deletedAt`) — linked `Booking` ledger/report untouched; active holds can never be manually deleted
 - [x] Auto-archive stale `OnlineBooking` via lazy sweep; system notices stored locally and shown only in the Online booking screen; phone pending notification dedupes per booking id
 - [x] Owner ↔ admin support chat = text-only per-owner `SupportMessage` thread; admin contact links (`adminContactPhone`, `adminTelegramUrl`, `adminContactNote`) in `PlatformSettings`; support chat available even when expired/suspended
+- [x] Android FCM push (`pushTokens` collection + `firebase-admin`); killed-app notifications for online booking pending/cancelled + payment approved/rejected; tokens registered after unlock, unregistered before sign-out

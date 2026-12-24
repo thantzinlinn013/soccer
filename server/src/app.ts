@@ -12,6 +12,7 @@ import { expensesRouter } from './routes/expenses';
 import { healthRouter } from './routes/health';
 import { onlineBookingsRouter } from './routes/onlineBookings';
 import { publicRouter } from './routes/public';
+import { pushRouter } from './routes/push';
 import { reportsRouter } from './routes/reports';
 import { settingsRouter } from './routes/settings';
 import { supportRouter } from './routes/support';
@@ -69,6 +70,7 @@ export function createApp(): express.Express {
   app.use('/api/v1/expenses', expensesRouter);
   app.use('/api/v1/reports', reportsRouter);
   app.use('/api/v1/support', supportRouter);
+  app.use('/api/v1/push', pushRouter);
   app.use('/api/v1/sync', syncRouter);
 
   app.use((_request, response) => {

@@ -106,6 +106,10 @@ class FakeSyncApi implements SyncApi {
   int supportUnread = 0;
   ApiException? supportError;
   ApiException? supportSendError;
+  final List<Map<String, String>> registeredPushTokens = [];
+  final List<String> unregisteredPushTokens = [];
+  int registerPushTokenCalls = 0;
+  int unregisterPushTokenCalls = 0;
 
   PullResult pullResult = const PullResult(changes: [], hasMore: false);
   PushResult Function(List<Map<String, dynamic>> changes)? onPush;
@@ -296,6 +300,21 @@ class FakeSyncApi implements SyncApi {
     );
     supportMessages.add(message);
     return message;
+  }
+
+  @override
+  Future<void> registerPushToken({
+    required String token,
+    String platform = 'android',
+  }) async {
+    registerPushTokenCalls += 1;
+    registeredPushTokens.add({'token': token, 'platform': platform});
+  }
+
+  @override
+  Future<void> unregisterPushToken(String token) async {
+    unregisterPushTokenCalls += 1;
+    unregisteredPushTokens.add(token);
   }
 
   @override

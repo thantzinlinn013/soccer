@@ -29,6 +29,9 @@ class _SoccerAppState extends ConsumerState<SoccerApp> {
           .initialize()
           .catchError((_) {}),
     );
+    unawaited(
+      ref.read(pushNotificationServiceProvider).initialize().catchError((_) {}),
+    );
   }
 
   @override
@@ -41,6 +44,15 @@ class _SoccerAppState extends ConsumerState<SoccerApp> {
     ref.listen(authControllerProvider, (previous, next) {
       if (next.status == AuthStatus.needsAccount) {
         ref.read(routerProvider).go('/');
+      }
+      if (next.status == AuthStatus.unlocked &&
+          previous?.status != AuthStatus.unlocked) {
+        unawaited(
+          ref
+              .read(pushNotificationServiceProvider)
+              .activate()
+              .catchError((_) {}),
+        );
       }
     });
 

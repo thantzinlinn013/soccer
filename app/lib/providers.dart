@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import 'core/network/connectivity_service.dart';
 import 'core/notifications/local_notification_service.dart';
+import 'core/notifications/push_notification_service.dart';
 import 'core/security/biometric_service.dart';
 import 'core/security/credential_store.dart';
 import 'core/security/token_store.dart';
@@ -53,14 +54,24 @@ final localNotificationServiceProvider = Provider<LocalNotificationService>((
   return FlutterLocalNotificationService();
 });
 
-final onlineBookingAlertServiceProvider = Provider<OnlineBookingAlertService>(
-  (ref) {
-    return OnlineBookingAlertService(
-      ref.watch(databaseProvider),
-      ref.watch(localNotificationServiceProvider),
-    );
-  },
-);
+/// FCM push registration for owner device notifications.
+final pushNotificationServiceProvider = Provider<PushNotificationService>((
+  ref,
+) {
+  return FirebasePushNotificationService(
+    api: ref.watch(syncApiProvider),
+    localNotifications: ref.watch(localNotificationServiceProvider),
+  );
+});
+
+final onlineBookingAlertServiceProvider = Provider<OnlineBookingAlertService>((
+  ref,
+) {
+  return OnlineBookingAlertService(
+    ref.watch(databaseProvider),
+    ref.watch(localNotificationServiceProvider),
+  );
+});
 
 final onlineBookingRepositoryProvider = Provider<OnlineBookingRepository>((
   ref,
@@ -78,16 +89,19 @@ final onlineBookingsProvider = StreamProvider<List<OnlineBooking>>((ref) {
 });
 
 /// Auto-delete in-app notices shown inside the Online booking screen only.
-final onlineBookingNoticesProvider = StreamProvider<List<OnlineBookingNotice>>(
-  (ref) {
-    return ref.watch(onlineBookingRepositoryProvider).watchNotices();
-  },
-);
+final onlineBookingNoticesProvider = StreamProvider<List<OnlineBookingNotice>>((
+  ref,
+) {
+  return ref.watch(onlineBookingRepositoryProvider).watchNotices();
+});
 
 /// Requests waiting for the owner's payment review (notification source).
 final pendingOnlineBookingsProvider = Provider<List<OnlineBooking>>((ref) {
-  final all = ref.watch(onlineBookingsProvider).value ?? const <OnlineBooking>[];
-  return all.where((booking) => booking.isPendingReview).toList(growable: false);
+  final all =
+      ref.watch(onlineBookingsProvider).value ?? const <OnlineBooking>[];
+  return all
+      .where((booking) => booking.isPendingReview)
+      .toList(growable: false);
 });
 
 /// Image picker used by the MMQR settings; overridable in tests.

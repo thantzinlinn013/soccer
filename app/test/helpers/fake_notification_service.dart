@@ -31,12 +31,19 @@ class FakeLocalNotificationService implements LocalNotificationService {
     String? payload,
   }) async {
     shown.add(
-      CapturedNotification(
-        id: id,
-        title: title,
-        body: body,
-        payload: payload,
-      ),
+      CapturedNotification(id: id, title: title, body: body, payload: payload),
+    );
+  }
+
+  @override
+  Future<void> showPush({
+    required int id,
+    required String title,
+    required String body,
+    String? payload,
+  }) async {
+    shown.add(
+      CapturedNotification(id: id, title: title, body: body, payload: payload),
     );
   }
 }

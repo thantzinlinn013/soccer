@@ -1,6 +1,6 @@
 # Requirements — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** မူကြမ်း (Draft v1.3 — Phase 10 SaaS + Requirements ၄–၁၀ + latest ၁–၃ + Location-based pricing)
+> **Status:** မူကြမ်း (Draft v1.4 — Phase 10 SaaS + Requirements ၄–၁၀ + latest ၁–၃ + Location-based pricing + Admin contact links + Owner ↔ Admin support chat + Android FCM push notifications)
 > **Last updated:** 2026-12-24
 
 ---
@@ -498,7 +498,7 @@
 | Summary stats API | `GET /api/v1/admin/stats` — `owners: { total, active, paid, trial, expired, suspended, newLast7Days }` သာ ပြန်သည် (**bookings/expenses/online requests counts မပါ**)။ **Active user** = `status: "active"` နှင့် `planExpiresAt > now` (active access); expired/suspended ကို သီးသန့်ရေတွက်သည်; `paid` = trial မဟုတ်သော owner accounts။ |
 | Data minimization | Admin သည် owner ရဲ့ bookings/expenses/online requests အရေအတွက်များကို မသိရန် UI/API မှ ဖယ်ထားသည် (payment/account/subscription အချက်အလက်သာ); owner delete cascade မှာတော့ online booking records ပါ ဆက်ဖျက်သည်။ |
 | Access/plan filter fix | `GET /admin/owners?access=active|expired|suspended&planType=paid|trial` ကို server-side Mongo query ဖြင့် စစ်ပြီး `total`/pagination နှင့် ကိုက်ညီစေသည်။ |
-| Admin UI | **User management** tab — Total users / Active users / Paid owners / Trial owners / Expired / Suspended summary cards; owner search + status/access/plan type/location filter; owner card (name, field, phone, public link, plan, expiry, access, location + fee) နှင့် manage actions (Location…, suspend/activate, +1 month/+12 months/Custom months…, edit plan months/expiry, delete); Payments tab တွင် payment history ဆက်ရှိ။ Assets `admin.css?v=19`, `admin.js?v=18` (location pricing + support chat + admin contact)။ |
+| Admin UI | **User management** tab — Total users / Active users / Paid owners / Trial owners / Expired / Suspended summary cards; owner search + status/access/plan type/location filter; owner card (name, field, phone, public link, plan, expiry, access, location + fee) နှင့် manage actions (Location…, suspend/activate, +1 month/+12 months/Custom months…, edit plan months/expiry, delete); Payments tab တွင် payment history ဆက်ရှိ။ Assets `admin.css?v=19`, `admin.js?v=18` (location pricing + support chat + admin contact; push notification အတွက် admin asset မပြောင်း)။ |
 | Delete cascade | Owner delete တွင် `OnlineBooking` records ပါ ဖျက်သည်; payment audit records ဆက်ရှိသည်။ |
 | Tests | `server/test/admin.test.ts` — stats/filter/counts/delete cascade tests အသစ်; server lint/typecheck/test/build pass။ |
 
@@ -528,4 +528,17 @@
 | Admin API + Web | `GET /admin/support/unread`, `GET /admin/support/threads` (owner info + last message + unread), `GET /admin/support/threads/:ownerId/messages` (mark owner messages read), `POST /admin/support/threads/:ownerId/messages` reply။ Admin **Support** tab — unread badge (30s poll), thread list, chat view, reply box; threads list owner summary တွင်သာ business data counts မပါ။ |
 | Owner app | **Settings → Contact admin** tile (server unread badge) → `/support` **Admin chat** screen — message bubbles (owner/admin, timestamp), send, refresh, 30s polling, offline banner + retry, inline send error; chat header တွင် admin note + Telegram/Call buttons။ Billing blocked card (`PRICING_NOT_SET` / unassigned / fee 0) တွင် **Contact admin** card — Telegram, Call, Chat ခလုတ်များ; my/en l10n keys အသစ်; route `/support`; `url_launcher` dependency + Android manifest queries (`https`, `tel`)။ |
 | Tests | Server **92/92** (11 suites; support chat + contact fields + isolation + suspended-owner access + admin contact update tests အသစ်) + lint/typecheck/build clean; Flutter **196/196** (support screen load/send/error/retry + billing contact actions + settings unread badge + API support/contact tests) + `flutter analyze` clean; admin `node --check` clean။ |
-| သိထားရမည် | Admin reply ကို owner app သည် 30s polling / refresh / screen reopen ဖြင့် လက်ခံသည်; app ပိတ်ထားချိန် remote push အတွက် FCM/APNs လိုအပ်ဆဲ (existing limitation)။ |
+| သိထားရမည် | Admin reply ကို owner app သည် 30s polling / refresh / screen reopen ဖြင့် လက်ခံသည်; support reply အတွက် killed-app remote push မပါသေး (booking/payment push အောက်တွင် ပါသည်)။ |
+
+---
+
+## 16. Requirement အသစ် — Android FCM push notifications (app ပိတ်/kill ထားချိန်) (ပြီး)
+
+| အပိုင်း | အကောင်အထည်ဖော်မှု |
+| ------- | ------------------- |
+| Server token API | `PushToken` collection + `POST /push/register` / `POST /push/unregister` (Bearer owner; expired/suspended လည်း သုံးနိုင်); device တစ်ခုပေါ် owner အသစ် login ဝင်ရင် token reassign; sign-out တွင် မိမိ token ဖျက်။ |
+| FCM sender | `firebase-admin` + `services/push.ts`; `FIREBASE_SERVICE_ACCOUNT_BASE64` (သို့ JSON/path) မှ init; high-priority Android notification channel `soccer_updates`; best-effort (push fail ဖြစ်လည်း API မမှား); invalid token cleanup။ |
+| Events | Online booking payment တင် (`pending_review`) → owner; customer cancel → owner; admin payment approve/reject → owner။ Messages/title များကို Burmese-first သတ်မှတ်ထား။ |
+| Owner app | `firebase_core` + `firebase_messaging`; manual Firebase options (Gradle Google Services plugin မလို); unlock/sign-in ပြီး permission တောင်း + token register; sign-out မတိုင်မီ unregister; `onTokenRefresh`; foreground message ကို local notification (`showPush`) ဖြင့်ပြ; background/terminated notification ကို Android က auto ပြ; manifest default channel/icon meta-data။ |
+| Tests | Server **95/95** (12 suites; push token register/reassign/unregister + booking/payment trigger tests) + lint/typecheck/build clean; Flutter **197/197** (API push register/unregister test အသစ်) + `flutter analyze` clean။ |
+| သိထားရမည် | ဖုန်း power off သို့မဟုတ် internet မရှိချိန်တွင် notification မကျနိုင်ပါ (ပြန်ဖွင့်/online ရမှ FCM deliver လုပ်နိုင်သည် — guaranteed မဟုတ်)။ Google Play Services မပါသော device များတွင် FCM အလုပ်မလုပ်ပါ။ iOS အတွက် Apple Developer + APNs နောက်မှ လိုအပ်မည်။ |

@@ -1,6 +1,6 @@
 # UI Flow — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** မူကြမ်း (Draft v0.6 — Phase 10 SaaS flows + current-time/advance-cancel/admin-delete + online booking archive/notice/phone notification)
+> **Status:** မူကြမ်း (Draft v0.7 — Phase 10 SaaS flows + online booking archive/notice/phone notification + admin contact/support chat + Android FCM push notifications)
 > **Platform:** Flutter (Android / iOS) + Public web page + Admin web panel
 > **Language:** မြန်မာ / English (admin panel = English)
 > **Last updated:** 2026-12-24
@@ -446,6 +446,28 @@ pending_review detection (30s periodic sync + list refresh + sync pull):
 - Auto-delete notice ကို Online booking screen အတွင်းသာ ပြသည် (Home/global မပြ); client web တွင် auto-delete notice မပြပါ။
 - `GET /online-bookings/notices` က နောက်ဆုံး ၇ ရက်အတွင်း system auto-deleted requests များကို ပြန်ပေးသည်; dismissal ကို local SQLite တွင် သိမ်းသည်။
 - Phone notification title သည် app language မရွေး မြန်မာစာသား ပုံသေဖြစ်ပြီး body သာ my/en ပြောင်းသည်။
+
+### 3.19 Android FCM push notifications (2026-12-24)
+
+```
+Owner app unlock/sign-in
+  └── Firebase.initializeApp(options) → FCM permission → getToken()
+        └── POST /push/register {token, platform: android} → PushToken (ownerId)
+
+Server event (booking pending/cancel, payment approved/rejected)
+  └── firebase-admin sendEachForMulticast (high priority, channel soccer_updates)
+        ├── App foreground → onMessage → local notification (showPush)
+        └── App background/killed → Android system notification (tap opens app)
+
+Owner app sign-out
+  └── POST /push/unregister {token} (before auth token clear) → logout
+```
+
+- App ပိတ်ထားချိန်/screen lock ထားချိန်တွင် notification ကျသည်; ဖုန်း power off/internet မရှိလျှင် မကျနိုင်ပါ။
+- Notification tap သည် app ကို ဖွင့်ပေးသည် (deep-link screen routing မရှိသေး — app ဖွင့်ပြီး home/lock screen ရောက်သည်)။
+- Admin Web UI ပြောင်းလဲမှု မရှိပါ။
+
+---
 
 ### 3.18 Admin contact links + Owner ↔ Admin support chat (2026-12-24)
 

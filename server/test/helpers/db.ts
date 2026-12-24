@@ -10,6 +10,7 @@ import { OnlineBookingModel } from '../../src/models/onlineBooking';
 import { OwnerModel } from '../../src/models/owner';
 import { PaymentModel } from '../../src/models/payment';
 import { PlatformSettingsModel } from '../../src/models/platformSettings';
+import { PushTokenModel } from '../../src/models/pushToken';
 import { RevokedToken } from '../../src/models/revokedToken';
 import { SettingsModel } from '../../src/models/settings';
 import { SupportMessageModel } from '../../src/models/supportMessage';
@@ -64,6 +65,7 @@ export async function connectTestDb(): Promise<void> {
     ExpenseCategoryModel.init(),
     RevokedToken.init(),
     SupportMessageModel.init(),
+    PushTokenModel.init(),
   ]);
 }
 

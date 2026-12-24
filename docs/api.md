@@ -909,6 +909,30 @@ Auto-delete sets `deletedAt`, `deletedBy: 'system'` and `deleteReason` (`confirm
 
 ---
 
+## 9d. Push notifications (FCM, Android)
+
+Owner app သည် login/unlock ပြီးတိုင်း device ၏ FCM token ကို server တွင် register လုပ်သည်။ Server သည် Firebase Admin SDK (`firebase-admin`) ဖြင့် high-priority notification ပို့သည် — app ပိတ်/kill ထားချိန်၊ screen lock ထားချိန်တွင်လည်း Android notification ကျသည် (ဖုန်း power off သို့မဟုတ် internet မရှိချိန်တွင် မကျနိုင်ပါ)။
+
+### Owner endpoints (Bearer owner token)
+
+- `POST /push/register` — body `{ "token": string 10–4096, "platform"?: "android" | "ios" }` (default `android`) → `200 { "ok": true }`။ Token ကို `_id` အဖြစ် upsert လုပ်ပြီး ownerId ကို လက်ရှိ owner သို့ သတ်မှတ်သည် (device တစ်လုံးပေါ် owner အသစ် login ဝင်ရင် token ကို reassign လုပ်သည်)။
+- `POST /push/unregister` — body `{ "token": string }` → `200 { "ok": true }`။ မိမိ ownerId ပိုင်ဆိုင်သော token ကိုသာ ဖျက်သည် (sign-out မတိုင်မီ app မှ ခေါ်သည်)။
+
+Expired/suspended owner လည်း register/unregister လုပ်နိုင်သည် (renewal/payment အသိပေးချက် ရရှိရန်)။
+
+### ပို့သော event များ
+
+| Event | Trigger | Title |
+| ----- | ------- | ----- |
+| Online booking payment တင်လာချိန် (`pending_review`) | `POST /public/online-bookings/:id/payment` | `Online booking စောင့်ဆိုင်းနေပါသည်` |
+| Customer က online booking ပယ်ဖျက်ချိန် | `POST /public/online-bookings/:id/cancel` | `Online booking ပယ်ဖျက်ခံရပါပြီ` |
+| Admin က payment approve လုပ်ချိန် | `POST /admin/payments/:id/approve` | `ငွေပေးချေမှု အတည်ပြုပြီးပါပြီ` |
+| Admin က payment reject လုပ်ချိန် | `POST /admin/payments/:id/reject` | `ငွေပေးချေမှု ပယ်ဖျက်ခံရပါပြီ` |
+
+Push delivery သည် best-effort — Firebase မရ/ပို့မရလည်း API request ကို မမှားစေပါ။ Invalid/unregistered token များကို FCM error ပြန်လာချိန် အလိုအလျောက် ဖျက်သည်။ Server env var — `FIREBASE_SERVICE_ACCOUNT_BASE64` (သို့ `FIREBASE_SERVICE_ACCOUNT_JSON` / local `FIREBASE_SERVICE_ACCOUNT_PATH`)။
+
+---
+
 ## 9c. Owner ↔ Admin support chat + admin contact links
 
 Owner app မှ platform admin ကို စာပို့/ပြန်ဖတ်နိုင်သော text-only private thread။ Subscription expired/suspended ဖြစ်နေလည်း အသုံးပြုနိုင်သည် (pricing/account ပြဿနာ ဖြေရှင်းရန်)။ Message body max **1000 characters**; send rate limit = 30 messages / minute / IP; owner တစ်ဦးစီသည် မိမိ `ownerId` thread ကိုသာ မြင်ရသည်။

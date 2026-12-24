@@ -17,6 +17,11 @@ import {
 } from '../models/settings';
 import { autoCompleteExpiredBookings, findConflictingBooking } from '../services/bookings';
 import {
+  onlineBookingCancelledPush,
+  onlineBookingPendingPush,
+  sendPushToOwner,
+} from '../services/push';
+import {
   PUBLIC_CLOSE_TIME,
   PUBLIC_DAYS,
   PUBLIC_OPEN_TIME,
@@ -422,6 +427,18 @@ publicRouter.post(
     fresh.status = 'pending_review';
     await fresh.save();
 
+    void sendPushToOwner(
+      fresh.ownerId,
+      onlineBookingPendingPush({
+        id: fresh._id,
+        teamName: fresh.teamName,
+        date: fresh.date,
+        startTime: fresh.startTime,
+        endTime: fresh.endTime,
+        price: fresh.price,
+      }),
+    );
+
     response.json({ onlineBooking: publicOnlineBooking(fresh.toObject()) });
   },
 );
@@ -543,6 +560,17 @@ publicRouter.post(
       claimed.bookingId = retainedId;
       await claimed.save();
     }
+
+    void sendPushToOwner(
+      claimed.ownerId,
+      onlineBookingCancelledPush({
+        id: claimed._id,
+        teamName: claimed.teamName,
+        date: claimed.date,
+        startTime: claimed.startTime,
+        endTime: claimed.endTime,
+      }),
+    );
 
     response.json({ onlineBooking: publicOnlineBooking(claimed.toObject()) });
   },

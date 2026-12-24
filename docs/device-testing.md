@@ -474,6 +474,21 @@
 5. Owner ၂ ဦးရှိရင် တစ်ဦးရဲ့ thread ကို အခြားတစ်ဦး မမြင်ရကြောင်း စစ်ပါ။
 6. Expired/suspended owner လည်း chat ဖွင့်ပြီး admin ကို စာပို့နိုင်လား? (Payment/booking write တွေ ပိတ်ထားဆဲ)
 
+### 15.4 FCM push notifications (app ပိတ်/kill ထားချိန်)
+
+1. Owner app ကို install ပြီး login/unlock လုပ်ပါ။ Notification permission prompt ပေါ်လာရင် **Allow** ပေးပါ။
+2. Android Settings → Apps → Soccer Field Ledger → Notifications တွင် permission ဖွင့်ထားကြောင်း စစ်ပါ။
+3. App ကို **recent apps မှ swipe ပြီး kill** ထားပါ (သို့ home ခလုတ်နှိပ်ပြီး screen lock ထားပါ)။
+4. Customer web မှ online booking တစ်ခု တင်ပြီး payment reference submit လုပ်ပါ (သို့မဟုတ် admin က owner ရဲ့ pending payment ကို approve/reject လုပ်ပါ)။
+5. ဖုန်းပေါ်တွင် notification **ချက်ချင်းကျ** လား? Title/body မှန်‌လား? (booking: `Online booking စောင့်ဆိုင်းနေပါသည်`; payment approve: `ငွေပေးချေမှု အတည်ပြုပြီးပါပြီ`)
+6. Notification ကို tap လုပ်ရင် app ဖွင့်လား? Login/PIN ပြီး data refresh ဖြစ်လား?
+7. Customer က online booking ကို cancel လုပ်ရင် `Online booking ပယ်ဖျက်ခံရပါပြီ` notification ကျလား?
+8. App ဖွင့်ထားချိန် (foreground) တွင် event ဖြစ်ရင်လည်း notification ကျလား? (double notification မဖြစ်ရ)
+9. Sign out လုပ်ပြီး အခြား owner login မဝင်ဘဲ ထားပါ — ထို device ကို push မရောက်တော့ကြောင်း စစ်ပါ။
+10. ဖုန်းကို power off ထားရင် notification မကျနိုင်ကြောင်း၊ ပြန်ဖွင့်ပြီး internet ရရင် deliver ဖြစ်နိုင်/မဖြစ်နိုင်ကို မှတ်တမ်းတင်ပါ။
+
+---
+
 ### 15.3 Owner app — Contact buttons + chat
 1. Location unassigned/fee 0 account ဖြင့် Billing ဖွင့် → blocked notice အောက်တွင် **Contact admin** card နှင့် **Telegram / Call / Chat** ခလုတ် ၃ ခု ပေါ်လား?
 2. **Telegram** → Telegram app/website `t.me/thant013` ဖွင့်လား? **Call** → phone dialer `09-450516036` ဖြည့်ထားလား?

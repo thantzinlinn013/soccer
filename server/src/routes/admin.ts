@@ -37,6 +37,11 @@ import {
   type SupportMessage,
 } from '../models/supportMessage';
 import { issueToken, revokeToken } from '../security/tokens';
+import {
+  paymentApprovedPush,
+  paymentRejectedPush,
+  sendPushToOwner,
+} from '../services/push';
 import { extendOwnerPlanMonths, setOwnerPlanMonths } from '../services/subscriptions';
 import { randomUUID } from 'node:crypto';
 import { parse } from '../utils/validation';
@@ -437,6 +442,11 @@ adminRouter.post('/payments/:id/approve', async (request, response) => {
   payment.reviewedAt = now;
   await payment.save();
 
+  void sendPushToOwner(
+    owner._id,
+    paymentApprovedPush(paymentDurationMonths(payment), owner.planExpiresAt),
+  );
+
   const platform = await getPlatformSettings();
   response.json({
     payment: publicPayment(payment.toObject()),
@@ -460,6 +470,11 @@ adminRouter.post('/payments/:id/reject', async (request, response) => {
   payment.reviewNote = nullIfBlank(body.reviewNote);
   payment.reviewedAt = new Date();
   await payment.save();
+
+  void sendPushToOwner(
+    payment.ownerId,
+    paymentRejectedPush(payment.reviewNote),
+  );
 
   response.json({ payment: publicPayment(payment.toObject()) });
 });

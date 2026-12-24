@@ -183,6 +183,14 @@ abstract class SyncApi {
 
   Future<SupportMessage> sendSupportMessage(String body);
 
+  /// Registers/unregisters this device's FCM token for push notifications.
+  Future<void> registerPushToken({
+    required String token,
+    String platform = 'android',
+  });
+
+  Future<void> unregisterPushToken(String token);
+
   Future<void> applySettings(Map<String, dynamic> settings);
 
   /// Reads the owner's server-side settings (online booking + MMQR details).
@@ -395,6 +403,23 @@ class ApiClient implements SyncApi {
       );
     }
     return SupportMessage.fromJson(message);
+  }
+
+  @override
+  Future<void> registerPushToken({
+    required String token,
+    String platform = 'android',
+  }) async {
+    await _authorized(
+      'POST',
+      '/push/register',
+      body: {'token': token, 'platform': platform},
+    );
+  }
+
+  @override
+  Future<void> unregisterPushToken(String token) async {
+    await _authorized('POST', '/push/unregister', body: {'token': token});
   }
 
   @override

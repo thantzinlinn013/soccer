@@ -152,6 +152,12 @@ npm run db:backup
 8. Owner က Admin ကို **Settings → Contact admin → Admin chat** မှ စာပို့နိုင်သည်; Admin panel →
    **Support** tab တွင် thread များကို ဖတ်/ပြန်နိုင်သည် (unread badge ပါ)။ Admin contact info ကို
    **Pricing & payment info → Admin contact** တွင် အချိန်မရွေး ပြင်နိုင်သည်။
+9. ⚠️ **FCM push notifications (Render env var):** Firebase Console → Project settings → Service accounts
+   မှ service account JSON ကို base64 လုပ်ပြီး Render service ၏ Environment ထဲတွင်
+   `FIREBASE_SERVICE_ACCOUNT_BASE64` အဖြစ် ထည့်ပါ (local အတွက် `FIREBASE_SERVICE_ACCOUNT_PATH`)။
+   မထည့်ထားရင် server က push ကို disable လုပ်ထားမည် (app/API အလုပ်တော့ ဆက်လုပ်သည်)။
+   ထည့်ပြီးနောက် Render redeploy → owner app unlock → `/push/register` ခေါ်ပြီး token သိမ်းထားကြောင်း
+   DB `pushTokens` collection တွင် စစ်ပါ။
 
 ---
 

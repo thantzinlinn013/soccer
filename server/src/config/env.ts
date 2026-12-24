@@ -11,6 +11,10 @@ const envSchema = z.object({
   TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(180),
   BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(10),
   AUTH_RATE_LIMIT: z.coerce.number().int().positive().default(30),
+  /** Firebase Admin SDK credentials for FCM push (base64 JSON, raw JSON or file path). */
+  FIREBASE_SERVICE_ACCOUNT_BASE64: z.string().optional(),
+  FIREBASE_SERVICE_ACCOUNT_JSON: z.string().optional(),
+  FIREBASE_SERVICE_ACCOUNT_PATH: z.string().optional(),
 });
 
 export const env = envSchema.parse(process.env);

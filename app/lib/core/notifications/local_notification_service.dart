@@ -11,6 +11,15 @@ abstract class LocalNotificationService {
     required String body,
     String? payload,
   });
+
+  /// System notification for foreground FCM messages (admin replies handled
+  /// elsewhere; booking/payment alerts from the server).
+  Future<void> showPush({
+    required int id,
+    required String title,
+    required String body,
+    String? payload,
+  });
 }
 
 /// Test/no-op implementation that records nothing.
@@ -27,6 +36,14 @@ class NoopLocalNotificationService implements LocalNotificationService {
     required String body,
     String? payload,
   }) async {}
+
+  @override
+  Future<void> showPush({
+    required int id,
+    required String title,
+    required String body,
+    String? payload,
+  }) async {}
 }
 
 class FlutterLocalNotificationService implements LocalNotificationService {
@@ -37,6 +54,10 @@ class FlutterLocalNotificationService implements LocalNotificationService {
   static const _channelName = 'Online booking requests';
   static const _channelDescription =
       'New online booking payments waiting for review';
+  static const _pushChannelId = 'soccer_updates';
+  static const _pushChannelName = 'Soccer Field Ledger updates';
+  static const _pushChannelDescription =
+      'Online booking, payment and subscription notifications from admin';
 
   final FlutterLocalNotificationsPlugin _plugin;
   bool _initialized = false;
@@ -81,6 +102,16 @@ class FlutterLocalNotificationService implements LocalNotificationService {
           enableVibration: true,
         ),
       );
+      await android?.createNotificationChannel(
+        const AndroidNotificationChannel(
+          _pushChannelId,
+          _pushChannelName,
+          description: _pushChannelDescription,
+          importance: Importance.max,
+          playSound: true,
+          enableVibration: true,
+        ),
+      );
       await android?.requestNotificationsPermission();
     } else if (defaultTargetPlatform == TargetPlatform.iOS) {
       await _plugin
@@ -109,6 +140,49 @@ class FlutterLocalNotificationService implements LocalNotificationService {
         priority: Priority.high,
         playSound: true,
         enableVibration: true,
+      ),
+      iOS: DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+        presentBanner: true,
+        presentList: true,
+      ),
+      macOS: DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+        presentBanner: true,
+        presentList: true,
+      ),
+    );
+    await _plugin.show(
+      id: id,
+      title: title,
+      body: body,
+      notificationDetails: details,
+      payload: payload,
+    );
+  }
+
+  @override
+  Future<void> showPush({
+    required int id,
+    required String title,
+    required String body,
+    String? payload,
+  }) async {
+    await initialize();
+    const details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        _pushChannelId,
+        _pushChannelName,
+        channelDescription: _pushChannelDescription,
+        importance: Importance.max,
+        priority: Priority.high,
+        playSound: true,
+        enableVibration: true,
+        icon: 'ic_stat_online_booking',
       ),
       iOS: DarwinNotificationDetails(
         presentAlert: true,

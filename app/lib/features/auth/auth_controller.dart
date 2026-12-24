@@ -137,6 +137,14 @@ class AuthController extends Notifier<AuthState> {
   Future<void> signOut() async {
     try {
       await ref
+          .read(pushNotificationServiceProvider)
+          .deactivate()
+          .timeout(const Duration(seconds: 3));
+    } catch (_) {
+      // Push unregistration is best-effort while the auth token is valid.
+    }
+    try {
+      await ref
           .read(syncApiProvider)
           .logout()
           .timeout(const Duration(seconds: 3));

@@ -756,4 +756,42 @@ void main() {
     expect(empty.hasAdminTelegram, isFalse);
     expect(empty.hasAdminPhone, isFalse);
   });
+
+  test(
+    'registers and unregisters a push token with the owner session',
+    () async {
+      final calls = <Map<String, dynamic>>[];
+      final client = MockClient((request) async {
+        expect(request.headers['Authorization'], 'Bearer token-1');
+        expect(request.method, 'POST');
+        calls.add({'path': request.url.path, 'body': jsonDecode(request.body)});
+        return http.Response(
+          jsonEncode({'ok': true}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+      final store = InMemoryTokenStore();
+      await store.write(token);
+      final api = ApiClient(
+        store,
+        client: client,
+        baseUrl: 'http://test/api/v1',
+      );
+
+      await api.registerPushToken(token: 'fcm-token-1234567890');
+      await api.unregisterPushToken('fcm-token-1234567890');
+
+      expect(calls, [
+        {
+          'path': '/api/v1/push/register',
+          'body': {'token': 'fcm-token-1234567890', 'platform': 'android'},
+        },
+        {
+          'path': '/api/v1/push/unregister',
+          'body': {'token': 'fcm-token-1234567890'},
+        },
+      ]);
+    },
+  );
 }

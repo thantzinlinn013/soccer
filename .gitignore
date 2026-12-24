@@ -27,3 +27,7 @@ app/build/
 
 # Database backups (never commit)
 server/backups/
+
+# Firebase credentials (never commit)
+server/firebase-service-account*.json
+app/android/app/google-services.json
