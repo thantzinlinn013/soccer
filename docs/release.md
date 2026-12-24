@@ -1,6 +1,6 @@
 # Release Guide — Soccer Field Ledger
 
-> **Status:** Release candidate v0.9 — Phase 0–10 + Requirements ၄–၁၀ + ၁–၃ + blue/white UI/UX redesign + online booking/MMQR (Phase 1–3 live) + owner Delete/auto-delete/10-minute hold/notices/phone notification (`c9c4e9b`) + Admin User Management stats + paid/trial filter (`dacea45`) + **Location-based pricing** (`0856e92`; live on Render verified; signed APK/AAB rebuilt) + **Admin contact links + Owner ↔ Admin support chat** (`8f1ba0c`; live on Render verified; signed APK/AAB rebuilt) + **Android FCM push notifications** (pending deploy/verify) + Phase 4 pending; production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: new build real-device QA, Atlas backup/monitoring, legacy data decision
+> **Status:** Release candidate v0.9 — Phase 0–10 + Requirements ၄–၁၀ + ၁–၃ + blue/white UI/UX redesign + online booking/MMQR (Phase 1–3 live) + owner Delete/auto-delete/10-minute hold/notices/phone notification (`c9c4e9b`) + Admin User Management stats + paid/trial filter (`dacea45`) + **Location-based pricing** (`0856e92`; live on Render verified; signed APK/AAB rebuilt) + **Admin contact links + Owner ↔ Admin support chat** (`8f1ba0c`; live on Render verified; signed APK/AAB rebuilt) + **Android FCM push notifications** (`cc2f525`; Render code live verified; `FIREBASE_SERVICE_ACCOUNT_BASE64` env var ထည့်ရန် ကျန်; signed APK/AAB rebuilt) + Phase 4 pending; production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: new build real-device QA, Atlas backup/monitoring, legacy data decision
 > **Last updated:** 2026-12-24
 >
 > **Related guides:** `docs/device-testing.md` (real Android device အဆင့်ဆင့် စမ်းသပ်ရန်) နှင့်
@@ -314,6 +314,21 @@ settings (my + en).
 
 ---
 
+### Latest changes — Android FCM push notifications (2026-12-24)
+
+> **Work state:** commit `cc2f525` pushed to `main`; Render deploy live verified (`POST /api/v1/push/register` unauth → 401); **Render env var `FIREBASE_SERVICE_ACCOUNT_BASE64` ထည့်ပြီး redeploy ရန် ကျန်** (မထည့်ထားသေးပါက server က push ကို disable ထားပြီး log warning ပြသည်); signed AAB/APK rebuild ပြီး။
+
+- **Server:** `PushToken` collection (`_id` = FCM token, `ownerId`, `platform`, index `{ownerId: 1}`); `POST /push/register` / `POST /push/unregister` (Bearer owner; expired/suspended လည်း သုံးနိုင်; device ပေါ် owner အသစ် login ဝင်ရင် token reassign); `firebase-admin` sender (`services/push.ts`) — high-priority Android notification, channel `soccer_updates`, best-effort, invalid token cleanup။
+- **Events:** customer payment submit (`pending_review`) → `Online booking စောင့်ဆိုင်းနေပါသည်`; customer cancel → `Online booking ပယ်ဖျက်ခံရပါပြီ`; admin payment approve → `ငွေပေးချေမှု အတည်ပြုပြီးပါပြီ`; admin payment reject → `ငွေပေးချေမှု ပယ်ဖျက်ခံရပါပြီ`။ Support chat reply push မပါသေး (30s polling ဆက်သုံး)။
+- **App:** `firebase_core 5.3.0` + `firebase_messaging 17.2.0`; manual Firebase options (`firebase_options.dart`; Gradle Google Services plugin မလို); `FirebasePushNotificationService` (unlock ရင် permission + token register; token refresh; sign-out မတိုင်မီ unregister; foreground local notification `showPush`; background/terminated ကို Android auto notification; manifest default channel/icon meta-data); main.dart Firebase init + background handler။
+- **Credential files:** `app/android/app/google-services.json`, `server/firebase-service-account.json` local သိမ်းထားပြီး `.gitignore` ထဲ ထည့်ထားသဖြင့် repo ထဲ မပါ။ Server အတွက် Render env var `FIREBASE_SERVICE_ACCOUNT_BASE64` (သို့ local `FIREBASE_SERVICE_ACCOUNT_PATH`)။
+- **Tests/verification:** server **95/95** (12 suites; push token + triggers tests ၃ ခု အသစ်) + lint/typecheck/build clean; Flutter **197/197** (API push test အသစ်) + `flutter analyze` clean; `flutter build appbundle --release` + `flutter build apk --release` (Render dart-defines) အောင်မြင်။
+- **Deploy/build:** ✅ commit `cc2f525` pushed; Render code live (`/api/v1/push/register` unauth 401); signed AAB 70,715,837 bytes — SHA-256 `054ad6bf641732b1e7d6a36ebe3b26bb6bf2b78b7f77b8ad22f573cba9629c5a`; APK 72,285,974 bytes — SHA-256 `2623c2b6332b5fb420a8753db456f806a67e0f0e2e2bdaa3110d60b033d1f74d`; signing cert SHA-256 `41fec8b9ac37983b4257b629a55f199ba84f921a2de7da784ebda7dfec1a387a`; local copies `~/Desktop/SoccerFieldLedger-v1.0.0-release.aab/.apk`; APK mirror `https://files.catbox.moe/masiap.apk` verified။
+- **သိထားရမည်:** ဖုန်း power off/internet မရှိချိန် notification မကျနိုင်; tap လုပ်ရင် app ဖွင့်ရုံသာ (deep-link routing မရှိသေး)။
+- **Real-device QA:** Render env var ထည့်ပြီးနောက် new signed APK ဖြင့် `docs/device-testing.md` §15.4 (killed-app push) ကို စမ်းရန် ကျန်။
+
+---
+
 ### Latest changes — Admin contact links + Owner ↔ Admin support chat (2026-12-24)
 
 > **Work state:** commit `8f1ba0c` pushed to `main`; Render deploy live verified (health HTTP 200, `/admin` တွင် `admin.css?v=19` + `admin.js?v=18` + `tab-support` + `support-threads` + `adminTelegramUrl`, `/api/v1/public/platform` တွင် `adminContactPhone: 09-450516036` / `adminTelegramUrl: https://t.me/thant013` / `adminContactNote: ""` / locations ၅၃ ခု; `/api/v1/support/messages` နှင့် `/api/v1/admin/support/threads` unauth 401); signed AAB/APK rebuild ပြီး။
@@ -434,12 +449,12 @@ settings (my + en).
 | iOS bundle id | ✅ (build အတွက် Xcode/CocoaPods/Apple account လိုအပ်) |
 | CI: server lint/typecheck/test/build + Docker build, app analyze/test/release APK | ✅ latest verified run passed |
 | Server deploy files | ✅ `Dockerfile`, `.dockerignore`, `.env.example` |
-| Full test suite | ✅ app **196** / server **92** (2026-12-24; support chat + admin contact links tests across server/admin/Flutter + location-based pricing + online booking + admin user management) |
+| Full test suite | ✅ app **197** / server **95** (2026-12-24; Android FCM push token + triggers tests) |
 | Production server deploy | ✅ Render `https://soccer-7do8.onrender.com` (`/api/v1/health` → 200 db connected); commit `8f1ba0c` support chat + admin contact live verified (`/admin` `admin.css?v=19` + `admin.js?v=18` + `tab-support` + `support-threads` + `adminTelegramUrl`; `/api/v1/public/platform` `adminContactPhone` `09-450516036` / `adminTelegramUrl` `https://t.me/thant013` / locations 53; `/api/v1/support/messages` + `/api/v1/admin/support/threads` unauth 401); previous live check `0856e92` location pricing; previous live checks: `5a60ab4` logo/admin `?v=14`/public `?v=3`, production smoke PASS for account edit, conflict/validation, custom payment, pending guards, report shape; QA owners cleaned |
 | Admin panel + pricing/payment info | ✅ `/admin` live; location pricing CRUD (52 default locations, fee 0) + owner location assign/filter + light/dark mode + senderName |
 | Public schedule per-owner HTTPS link | ✅ `/schedule/:publicId` live; verified slots/phone/refresh |
 | Privacy policy | ✅ `/privacy` live (my + en) |
-| Signed release build | ✅ AAB 69.8MB (`878772e1...7cc031`) / APK 71.6MB (`f0f9276b...111761b94`) at `8f1ba0c` — support chat + contact links ပါပြီး; signing cert SHA-256 `41fec8b9...1a387a`; local copies `~/Desktop/SoccerFieldLedger-v1.0.0-release.aab/.apk`; APK mirror `https://files.catbox.moe/x2t5vy.apk` verified |
+| Signed release build | ✅ AAB 70.7MB (`054ad6bf...2629c5a`) / APK 72.3MB (`2623c2b6...3d1f74d`) at `cc2f525` — Android FCM push ပါပြီး; signing cert SHA-256 `41fec8b9...1a387a`; local copies `~/Desktop/SoccerFieldLedger-v1.0.0-release.aab/.apk`; APK mirror `https://files.catbox.moe/masiap.apk` verified; Render env var `FIREBASE_SERVICE_ACCOUNT_BASE64` ထည့်ရန် ကျန် |
 | Emulator QA — owner flows | ✅ register/login/PIN/recovery/home/settings/public link/billing submit/history/sign-out/relogin/restart |
 | Emulator QA — admin flows | ✅ approve/reject (+409 repeat), extend, suspend/activate, read-only banner, app refresh |
 | Emulator QA — offline sync | ✅ airplane mode booking saved locally → reconnect auto sync → server verified, no duplicates |
