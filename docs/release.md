@@ -1,6 +1,6 @@
 # Release Guide — Soccer Field Ledger
 
-> **Status:** Release candidate v0.9 — Phase 0–10 + Requirements ၄–၁၀ + ၁–၃ + blue/white UI/UX redesign + online booking/MMQR (Phase 1–3 live) + owner Delete/auto-delete/10-minute hold/notices/phone notification (`c9c4e9b`) + Admin User Management stats + paid/trial filter (`dacea45`) + **Location-based pricing** (`0856e92`; live on Render verified; signed APK/AAB rebuilt) + Phase 4 pending; production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: new build real-device QA, Atlas backup/monitoring, legacy data decision
+> **Status:** Release candidate v0.9 — Phase 0–10 + Requirements ၄–၁၀ + ၁–၃ + blue/white UI/UX redesign + online booking/MMQR (Phase 1–3 live) + owner Delete/auto-delete/10-minute hold/notices/phone notification (`c9c4e9b`) + Admin User Management stats + paid/trial filter (`dacea45`) + **Location-based pricing** (`0856e92`; live on Render verified; signed APK/AAB rebuilt) + **Admin contact links + Owner ↔ Admin support chat** (`8f1ba0c`; live on Render verified; signed APK/AAB rebuilt) + Phase 4 pending; production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: new build real-device QA, Atlas backup/monitoring, legacy data decision
 > **Last updated:** 2026-12-24
 >
 > **Related guides:** `docs/device-testing.md` (real Android device အဆင့်ဆင့် စမ်းသပ်ရန်) နှင့်
@@ -314,6 +314,22 @@ settings (my + en).
 
 ---
 
+### Latest changes — Admin contact links + Owner ↔ Admin support chat (2026-12-24)
+
+> **Work state:** commit `8f1ba0c` pushed to `main`; Render deploy live verified (health HTTP 200, `/admin` တွင် `admin.css?v=19` + `admin.js?v=18` + `tab-support` + `support-threads` + `adminTelegramUrl`, `/api/v1/public/platform` တွင် `adminContactPhone: 09-450516036` / `adminTelegramUrl: https://t.me/thant013` / `adminContactNote: ""` / locations ၅၃ ခု; `/api/v1/support/messages` နှင့် `/api/v1/admin/support/threads` unauth 401); signed AAB/APK rebuild ပြီး။
+
+- **Admin contact channels:** `PlatformSettings` တွင် `adminContactPhone` (`09-450516036`), `adminTelegramUrl` (`https://t.me/thant013`), `adminContactNote` (default `""`) ထည့်ပြီး `/public/platform` မှ owner app သို့ ရောက်သည်။ Admin **Pricing & payment info → Admin contact (shown to owners)** တွင် ပြင်နိုင်သည်; `PUT /admin/platform-settings` က fields သုံးခုလက်ခံသည်။
+- **Support chat (text-only MVP):** `SupportMessage` collection (`ownerId`, `sender: owner|admin`, `body` 1–1000 chars, `readByOwnerAt`, `readByAdminAt`, timestamps; indexes `{ownerId, createdAt}` နှင့် `{sender, readByAdminAt}`)။ Owner endpoints — `GET /support/messages` (admin replies mark read), `GET /support/unread`, `POST /support/messages` (rate limit 30/min/IP); expired/suspended owner လည်း သုံးနိုင်သည်။ Admin endpoints — `GET /admin/support/unread`, `GET /admin/support/threads`, `GET /admin/support/threads/:ownerId/messages`, `POST /admin/support/threads/:ownerId/messages`; thread list တွင် owner business counts မပါ။
+- **Admin Web UI:** **Support** tab (`data-tab="support"`, unread badge, 30s polling, owner thread list + chat + reply box); admin contact fieldset; assets `admin.css?v=19`, `admin.js?v=18`။
+- **Owner app:** `PlatformInfo` contact fields + Telegram/phone URI helpers; `url_launcher 6.3.3` + Android manifest queries (`https`, `tel`); Billing blocked card (`PRICING_NOT_SET`/unassigned/fee 0) တွင် **Contact admin** card — Telegram / Call / Chat ခလုတ်များ; Settings → **Contact admin** tile (server unread badge) → `/support` **Admin chat** screen (message bubbles, send, refresh, 30s polling, offline banner/retry, inline send error, header Telegram/Call shortcuts); my/en l10n keys အသစ်။
+- **Docs:** `api.md` (§8 public contact fields, §9c support endpoints, §9 admin settings), `requirements.md` (§15), `data-model.md` (`supportMessages` + settings fields), `ui-flow.md` (§3.18), `device-testing.md` (§15), `launch-operator-checklist.md`, `release.md` update ပြီး။
+- **Tests/verification:** server **92/92** (11 suites) + lint/typecheck/build clean; Flutter **196/196** (support screen load/send/error/retry + billing contact actions + settings unread badge + API support/contact tests) + `flutter analyze` clean; admin `node --check` clean။
+- **Deploy/build:** ✅ commit `8f1ba0c` pushed; Render live verified; signed AAB 69,777,300 bytes — SHA-256 `878772e1090ac376d6e9f399cb3568f85d028ee68712f923f23a97910b7cc031`; APK 71,574,505 bytes — SHA-256 `f0f9276b2d7d4a69960891a4b768e50cf0298a64487e06a4b4e8eaa111761b94`; signing cert SHA-256 `41fec8b9ac37983b4257b629a55f199ba84f921a2de7da784ebda7dfec1a387a`; local copies `~/Desktop/SoccerFieldLedger-v1.0.0-release.aab/.apk`; APK mirror `https://files.catbox.moe/x2t5vy.apk` (download verified, SHA-256 match)။
+- **သိထားရမည်:** Admin reply ကို owner app က 30s polling / refresh / screen reopen ဖြင့် လက်ခံသည်; app ပိတ်ထားချိန် remote push အတွက် FCM/APNs လိုအပ်ဆဲ။
+- **Real-device QA:** new signed APK ဖြင့် `docs/device-testing.md` §15 (support chat/contact buttons) နှင့် §14/§13.4 ကို စမ်းရန် ကျန်။
+
+---
+
 ### Latest changes — Location-based pricing: Region/State · Township (2026-12-24)
 
 > **Work state:** commit `0856e92` pushed to `main`; Render deploy live verified (health HTTP 200, `/admin` တွင် `admin.css?v=18` + `admin.js?v=17` + `locations-list` ပြ, `/api/v1/public/platform` locations ၅၂ ခု / regions ၁၅ ခု ပြန်, `/api/v1/admin/stats` unauth 401); signed AAB/APK rebuild ပြီး။
@@ -418,19 +434,19 @@ settings (my + en).
 | iOS bundle id | ✅ (build အတွက် Xcode/CocoaPods/Apple account လိုအပ်) |
 | CI: server lint/typecheck/test/build + Docker build, app analyze/test/release APK | ✅ latest verified run passed |
 | Server deploy files | ✅ `Dockerfile`, `.dockerignore`, `.env.example` |
-| Full test suite | ✅ app **189** / server **88** (2026-12-24; location-based pricing tests across server/admin/Flutter + online booking + admin user management) |
-| Production server deploy | ✅ Render `https://soccer-7do8.onrender.com` (`/api/v1/health` → 200 db connected); commit `0856e92` location-based pricing live verified (`/admin` `admin.css?v=18` + `admin.js?v=17` + `locations-list`; `/api/v1/public/platform` locations 52 / regions 15; `/api/v1/admin/stats` unauth 401); previous live checks: `5a60ab4` logo/admin `?v=14`/public `?v=3`, production smoke PASS for account edit, conflict/validation, custom payment, pending guards, report shape; QA owners cleaned |
+| Full test suite | ✅ app **196** / server **92** (2026-12-24; support chat + admin contact links tests across server/admin/Flutter + location-based pricing + online booking + admin user management) |
+| Production server deploy | ✅ Render `https://soccer-7do8.onrender.com` (`/api/v1/health` → 200 db connected); commit `8f1ba0c` support chat + admin contact live verified (`/admin` `admin.css?v=19` + `admin.js?v=18` + `tab-support` + `support-threads` + `adminTelegramUrl`; `/api/v1/public/platform` `adminContactPhone` `09-450516036` / `adminTelegramUrl` `https://t.me/thant013` / locations 53; `/api/v1/support/messages` + `/api/v1/admin/support/threads` unauth 401); previous live check `0856e92` location pricing; previous live checks: `5a60ab4` logo/admin `?v=14`/public `?v=3`, production smoke PASS for account edit, conflict/validation, custom payment, pending guards, report shape; QA owners cleaned |
 | Admin panel + pricing/payment info | ✅ `/admin` live; location pricing CRUD (52 default locations, fee 0) + owner location assign/filter + light/dark mode + senderName |
 | Public schedule per-owner HTTPS link | ✅ `/schedule/:publicId` live; verified slots/phone/refresh |
 | Privacy policy | ✅ `/privacy` live (my + en) |
-| Signed release build | ✅ AAB 69.7MB (`ec4bfacd...485886`) / APK 71.4MB (`bff85760...c45eaad`) at `0856e92` — location-based pricing app changes ပါပြီး; signing cert SHA-256 `41fec8b9...1a387a`; local copies `~/Desktop/SoccerFieldLedger-v1.0.0-release.aab/.apk`; catbox mirror upload timeout |
+| Signed release build | ✅ AAB 69.8MB (`878772e1...7cc031`) / APK 71.6MB (`f0f9276b...111761b94`) at `8f1ba0c` — support chat + contact links ပါပြီး; signing cert SHA-256 `41fec8b9...1a387a`; local copies `~/Desktop/SoccerFieldLedger-v1.0.0-release.aab/.apk`; APK mirror `https://files.catbox.moe/x2t5vy.apk` verified |
 | Emulator QA — owner flows | ✅ register/login/PIN/recovery/home/settings/public link/billing submit/history/sign-out/relogin/restart |
 | Emulator QA — admin flows | ✅ approve/reject (+409 repeat), extend, suspend/activate, read-only banner, app refresh |
 | Emulator QA — offline sync | ✅ airplane mode booking saved locally → reconnect auto sync → server verified, no duplicates |
 | Emulator QA — 12-hour AM/PM display | ✅ app booking form/dropdown/settings expiry + public schedule live |
 | Emulator QA — Requirements ၄–၇ | ✅ custom category add/delete/sync/report; app dark/light theme; booking default 15,000; billing plan chips + senderName; admin plan editor/dark mode (CSP-safe persistence) |
 | Upgrade path QA | ✅ v5-app data → new v6 APK installed over signed old build; PIN unlock, data kept, new Settings sections appear |
-| Real device QA (Android + iOS) | ⏳ device လိုအပ် — biometric, Keychain/Keystore, airplane mode; new Delete/auto-delete/10-min hold/notices/phone notification (`docs/device-testing.md` §13.4) နှင့် location-based pricing/admin UI/owner billing (`§14`) ကို new signed APK ဖြင့် စမ်းရန် |
+| Real device QA (Android + iOS) | ⏳ device လိုအပ် — biometric, Keychain/Keystore, airplane mode; new Delete/auto-delete/10-min hold/notices/phone notification (`docs/device-testing.md` §13.4), location-based pricing/admin UI/owner billing (`§14`) နှင့် support chat/contact buttons (`§15`) ကို new signed APK ဖြင့် စမ်းရန် |
 | Atlas cluster + connection | ✅ production Atlas connected |
 | Atlas backup/monitoring | 🟡 `npm run db:backup` / `db:restore` scripts + first production backup (2026-12-21) ✅; Atlas Backup (paid) + alerts/uptime monitor ဖွင့်ရန် ကျန် |
 | Render paid instance / cold start | ⏳ free plan ~60–70s cold start — launch မတိုင်မီ upgrade စဉ်းစားရန် |
