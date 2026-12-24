@@ -1,6 +1,6 @@
 # Release Guide — Soccer Field Ledger
 
-> **Status:** Release candidate v0.9 — Phase 0–10 + Requirements ၄–၁၀ + ၁–၃ + blue/white UI/UX redesign + online booking/MMQR (Phase 1 server live, Phase 2 client web live, Phase 3 owner app pushed/deployed) + owner Delete/auto-delete/10-minute hold/notices/phone notification (commit `c9c4e9b`; signed APK/AAB rebuilt and live) + Admin User Management stats + paid/trial filter, no owner business data counts (commit `dacea45`; live on Render verified) + Phase 4 pending; production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: new build real-device QA, Atlas backup/monitoring, legacy data decision
+> **Status:** Release candidate v0.9 — Phase 0–10 + Requirements ၄–၁၀ + ၁–၃ + blue/white UI/UX redesign + online booking/MMQR (Phase 1–3 live) + owner Delete/auto-delete/10-minute hold/notices/phone notification (`c9c4e9b`) + Admin User Management stats + paid/trial filter (`dacea45`) + **Location-based pricing** (`0856e92`; live on Render verified; signed APK/AAB rebuilt) + Phase 4 pending; production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: new build real-device QA, Atlas backup/monitoring, legacy data decision
 > **Last updated:** 2026-12-24
 >
 > **Related guides:** `docs/device-testing.md` (real Android device အဆင့်ဆင့် စမ်းသပ်ရန်) နှင့်
@@ -314,7 +314,22 @@ settings (my + en).
 
 ---
 
-### Latest changes — Admin User Management: stats + owner data summary + access filter fix (2026-12-24)
+### Latest changes — Location-based pricing: Region/State · Township (2026-12-24)
+
+> **Work state:** commit `0856e92` pushed to `main`; Render deploy live verified (health HTTP 200, `/admin` တွင် `admin.css?v=18` + `admin.js?v=17` + `locations-list` ပြ, `/api/v1/public/platform` locations ၅၂ ခု / regions ၁၅ ခု ပြန်, `/api/v1/admin/stats` unauth 401); signed AAB/APK rebuild ပြီး။
+
+- **Server/model:** `PlatformSettings.locations = [{ id, region, township, monthlyPrice }]`; default starter locations **၅၂ ခု** (Region/State ၁၅ ခု — Naypyitaw အပါအဝင်) ကို `locationsInitialized` flag ဖြင့် တစ်ကြိမ်သာ seed (fee `0` = not set); global plan catalog (`plans`/`monthlyPrice`/`yearlyPrice`) ဖယ်ရှားသည်။ Admin က location အားလုံးကို `PUT /admin/platform-settings` ဖြင့် add/edit/delete လုပ်နိုင်သည် (id သို့မဟုတ် region+township case-insensitive ထပ် → `400`); location ဖျက်လျှင် affected owners အားလုံး၏ `locationId` ကို `null` ပြောင်းပြီး payment blocked ဖြစ်စေသည်။
+- **Owner assignment & payment:** `Owner.locationId` (nullable) + `publicOwner.location` live resolve; `PATCH /admin/owners/:id` `locationId`, `GET /admin/owners?locationId=` filter; `POST /account/payments` က `monthly` = fee×1, `yearly` = fee×12, `custom`+`durationMonths` = fee×N ကို live location fee မှ derive; location မရှိ/fee≤0 → `409 PRICING_NOT_SET` (contact admin message); fee ပြောင်းလဲမှုက assigned owners အားလုံးအတွက် live ဖြစ်ပြီး တင်ပြီး/approve ပြီး payment records ရဲ့ amount မပြောင်းပါ။
+- **Admin UI:** **Pricing & payment info** → **Locations & monthly fees (MMK)** (Region/State အလိုက် group, `+ Add location`, Edit modal Region/State datalist ၁၅ ခု + Township + Monthly fee min 0, Delete confirm owners-unassign warning, ချက်ချင်း save); User management → **Location** filter + owner card Location/fee (or Not set) + **Location…** modal (live fee/unset preview) + extend buttons `+1 month` / `+12 months` / `Custom months…`; payment card shows owner location; assets `admin.css?v=18`, `admin.js?v=17`။
+- **Owner app:** Billing screen တွင် Location card (`Region · Township`, Monthly fee/Not set), 1 month + Custom months chips, unassigned/fee-0 ဆို contact-admin notice ပြပြီး form ပိတ်; payment submit မတိုင်မီ `/public/platform` + `/account/me` refresh; my/en l10n keys အသစ်; global plans model ဖယ်ရှား။
+- **Docs:** `api.md`, `requirements.md` (§14 + FR-45/BR-37 etc.), `data-model.md`, `ui-flow.md`, `release.md`, `device-testing.md` (§14), `launch-operator-checklist.md` update ပြီး။
+- **Tests/verification:** server **88/88** (10 suites) + lint/typecheck/build clean; Flutter **189/189** + `flutter analyze` clean; admin `node --check` clean။
+- **Deploy/build:** ✅ commit `0856e92` pushed; Render live verified; signed AAB 69,657,731 bytes — SHA-256 `ec4bfacd9278c4955c23e1222d8b6c7e85ecf35204068a2432726bb122485886`; APK 71,440,910 bytes — SHA-256 `bff85760387b688f79445086f5d71d37484640017476f594c2f4f9831c45eaad`; signing cert SHA-256 `41fec8b9ac37983b4257b629a55f199ba84f921a2de7da784ebda7dfec1a387a`; local copies `~/Desktop/SoccerFieldLedger-v1.0.0-release.aab/.apk` (catbox mirror upload timeout — မလုပ်နိုင်ပါ)။
+- **Real-device QA:** new signed APK ဖြင့် `docs/device-testing.md` §14 (location pricing/admin/owner billing) နှင့် §13.4 ကို စမ်းရန် ကျန်။
+
+---
+
+### Previous changes — Admin User Management: stats + owner data summary + access filter fix (2026-12-24)
 
 > **Work state:** commit `dacea45` pushed to `main`; Render deploy live verified (health HTTP 200, `/admin` တွင် User management + `owner-plan` filter + `admin.js?v=16` ပြ, `/admin/stats` unauth 401)။
 
@@ -403,19 +418,19 @@ settings (my + en).
 | iOS bundle id | ✅ (build အတွက် Xcode/CocoaPods/Apple account လိုအပ်) |
 | CI: server lint/typecheck/test/build + Docker build, app analyze/test/release APK | ✅ latest verified run passed |
 | Server deploy files | ✅ `Dockerfile`, `.dockerignore`, `.env.example` |
-| Full test suite | ✅ app **186** / server **88** (2026-12-24; online booking 20 tests + admin user management stats/filter/counts) |
-| Production server deploy | ✅ Render `https://soccer-7do8.onrender.com` (`/api/v1/health` → db connected); `5a60ab4` new logo + admin `?v=14` + public `?v=3` live (Req ၄–၁၀; `publicOwner` returns `remainingMonths` / `remainingDays` / `remainingDaysTotal`; admin owner badge shows remaining months/days from expiry; Edit modal syncs months↔expiry with live preview; plan `Edit`/add modal auto-save; server rejects duplicate plan duration `400 VALIDATION_ERROR`; admin assets `?v=12`); production smoke PASS for account edit, conflict/validation, custom 5-month payment 200,000 MMK, pending guard 409, pending delete 409, monthly/yearly report shape; QA owners cleaned |
-| Admin panel + pricing/payment info | ✅ `/admin` live; location pricing CRUD + owner assignment + light/dark mode + senderName (location-based pricing) |
+| Full test suite | ✅ app **189** / server **88** (2026-12-24; location-based pricing tests across server/admin/Flutter + online booking + admin user management) |
+| Production server deploy | ✅ Render `https://soccer-7do8.onrender.com` (`/api/v1/health` → 200 db connected); commit `0856e92` location-based pricing live verified (`/admin` `admin.css?v=18` + `admin.js?v=17` + `locations-list`; `/api/v1/public/platform` locations 52 / regions 15; `/api/v1/admin/stats` unauth 401); previous live checks: `5a60ab4` logo/admin `?v=14`/public `?v=3`, production smoke PASS for account edit, conflict/validation, custom payment, pending guards, report shape; QA owners cleaned |
+| Admin panel + pricing/payment info | ✅ `/admin` live; location pricing CRUD (52 default locations, fee 0) + owner location assign/filter + light/dark mode + senderName |
 | Public schedule per-owner HTTPS link | ✅ `/schedule/:publicId` live; verified slots/phone/refresh |
 | Privacy policy | ✅ `/privacy` live (my + en) |
-| Signed release build | ✅ AAB 69.7MB (`da638c4e...3a015`) / APK 71.4MB (`19d7c08a...9dad7f`) at `c9c4e9b` — owner Delete/auto-delete/10-min hold/notices/phone notification ပါပြီး; Admin User Management သည် server/web-only ဖြစ်သဖြင့် app rebuild မလို |
+| Signed release build | ✅ AAB 69.7MB (`ec4bfacd...485886`) / APK 71.4MB (`bff85760...c45eaad`) at `0856e92` — location-based pricing app changes ပါပြီး; signing cert SHA-256 `41fec8b9...1a387a`; local copies `~/Desktop/SoccerFieldLedger-v1.0.0-release.aab/.apk`; catbox mirror upload timeout |
 | Emulator QA — owner flows | ✅ register/login/PIN/recovery/home/settings/public link/billing submit/history/sign-out/relogin/restart |
 | Emulator QA — admin flows | ✅ approve/reject (+409 repeat), extend, suspend/activate, read-only banner, app refresh |
 | Emulator QA — offline sync | ✅ airplane mode booking saved locally → reconnect auto sync → server verified, no duplicates |
 | Emulator QA — 12-hour AM/PM display | ✅ app booking form/dropdown/settings expiry + public schedule live |
 | Emulator QA — Requirements ၄–၇ | ✅ custom category add/delete/sync/report; app dark/light theme; booking default 15,000; billing plan chips + senderName; admin plan editor/dark mode (CSP-safe persistence) |
 | Upgrade path QA | ✅ v5-app data → new v6 APK installed over signed old build; PIN unlock, data kept, new Settings sections appear |
-| Real device QA (Android + iOS) | ⏳ device လိုအပ် — biometric, Keychain/Keystore, airplane mode; new Delete/auto-delete/10-min hold/notices/phone notification (`docs/device-testing.md` §13.4) ကို new signed APK ဖြင့် စမ်းရန် |
+| Real device QA (Android + iOS) | ⏳ device လိုအပ် — biometric, Keychain/Keystore, airplane mode; new Delete/auto-delete/10-min hold/notices/phone notification (`docs/device-testing.md` §13.4) နှင့် location-based pricing/admin UI/owner billing (`§14`) ကို new signed APK ဖြင့် စမ်းရန် |
 | Atlas cluster + connection | ✅ production Atlas connected |
 | Atlas backup/monitoring | 🟡 `npm run db:backup` / `db:restore` scripts + first production backup (2026-12-21) ✅; Atlas Backup (paid) + alerts/uptime monitor ဖွင့်ရန် ကျန် |
 | Render paid instance / cold start | ⏳ free plan ~60–70s cold start — launch မတိုင်မီ upgrade စဉ်းစားရန် |
