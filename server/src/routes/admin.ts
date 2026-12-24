@@ -25,10 +25,10 @@ import {
 import {
   PLATFORM_SETTINGS_ID,
   PlatformSettingsModel,
-  effectivePlans,
+  findLocation,
   getPlatformSettings,
   publicPlatformInfo,
-  type PlatformPlan,
+  type PlatformLocation,
 } from '../models/platformSettings';
 import { SettingsModel } from '../models/settings';
 import { issueToken, revokeToken } from '../security/tokens';
@@ -49,6 +49,7 @@ const ownerListSchema = z
     status: z.enum(OWNER_STATUSES).optional(),
     access: z.enum(['active', 'expired', 'suspended']).optional(),
     planType: z.enum(['trial', 'paid']).optional(),
+    locationId: z.string().trim().min(1).max(64).optional(),
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(200).default(50),
   })
@@ -59,6 +60,7 @@ const ownerPatchSchema = z
     ownerName: z.string().trim().min(1).max(100).optional(),
     fieldName: z.string().trim().min(1).max(120).optional(),
     status: z.enum(OWNER_STATUSES).optional(),
+    locationId: z.string().trim().min(1).max(64).nullable().optional(),
   })
   .strict()
   .refine((body) => Object.keys(body).length > 0, {
@@ -82,11 +84,12 @@ const planMonthsSchema = z
   })
   .strict();
 
-const planSchema = z
+const locationSchema = z
   .object({
     id: z.string().trim().min(1).max(64).optional(),
-    durationMonths: z.number().int().min(1).max(120),
-    price: z.number().int().min(0).max(100_000_000),
+    region: z.string().trim().min(1).max(100),
+    township: z.string().trim().min(1).max(100),
+    monthlyPrice: z.number().int().min(0).max(100_000_000),
   })
   .strict();
 
@@ -104,9 +107,7 @@ const reviewSchema = z
 
 const platformPatchSchema = z
   .object({
-    monthlyPrice: z.number().int().min(0).max(100_000_000).optional(),
-    yearlyPrice: z.number().int().min(0).max(100_000_000).optional(),
-    plans: z.array(planSchema).max(20).optional(),
+    locations: z.array(locationSchema).max(100).optional(),
     kbzpayName: z.string().trim().max(100).optional(),
     kbzpayPhone: z.string().trim().max(30).optional(),
     wavepayName: z.string().trim().max(100).optional(),
@@ -203,6 +204,9 @@ adminRouter.get('/owners', async (request, response) => {
   } else if (query.planType === 'paid') {
     and.push({ plan: { $ne: 'trial' } });
   }
+  if (query.locationId) {
+    filter.locationId = query.locationId;
+  }
   if (query.query) {
     const pattern = new RegExp(escapeRegex(query.query), 'i');
     filter.$or = [
@@ -214,15 +218,22 @@ adminRouter.get('/owners', async (request, response) => {
   }
   if (and.length > 0) filter.$and = and;
 
-  const [owners, total] = await Promise.all([
+  const [owners, total, platform] = await Promise.all([
     OwnerModel.find(filter)
       .sort({ createdAt: -1 })
       .skip((query.page - 1) * query.limit)
       .limit(query.limit),
     OwnerModel.countDocuments(filter),
+    getPlatformSettings(),
   ]);
 
-  const items = owners.map((owner) => publicOwner(owner.toObject(), now));
+  const items = owners.map((owner) =>
+    publicOwner(
+      owner.toObject(),
+      now,
+      findLocation(platform, owner.locationId),
+    ),
+  );
 
   response.json({ items, total, page: query.page, limit: query.limit });
 });
@@ -230,18 +241,39 @@ adminRouter.get('/owners', async (request, response) => {
 adminRouter.get('/owners/:id', async (request, response) => {
   const owner = await OwnerModel.findById(request.params.id);
   if (!owner) throw notFound('Owner not found');
-  response.json({ owner: publicOwner(owner.toObject()) });
+  const platform = await getPlatformSettings();
+  response.json({
+    owner: publicOwner(
+      owner.toObject(),
+      new Date(),
+      findLocation(platform, owner.locationId),
+    ),
+  });
 });
 
 adminRouter.patch('/owners/:id', async (request, response) => {
   const body = parse(ownerPatchSchema, request.body);
+  const platform = await getPlatformSettings();
+  if (body.locationId !== undefined && body.locationId !== null) {
+    if (!findLocation(platform, body.locationId)) {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'Selected location is not available', [
+        { field: 'locationId', message: 'Selected location is not available' },
+      ]);
+    }
+  }
   const owner = await OwnerModel.findByIdAndUpdate(
     request.params.id,
     { $set: body },
     { returnDocument: 'after', runValidators: true },
   );
   if (!owner) throw notFound('Owner not found');
-  response.json({ owner: publicOwner(owner.toObject()) });
+  response.json({
+    owner: publicOwner(
+      owner.toObject(),
+      new Date(),
+      findLocation(platform, owner.locationId),
+    ),
+  });
 });
 
 adminRouter.delete('/owners/:id', async (request, response) => {
@@ -271,29 +303,36 @@ adminRouter.post('/owners/:id/extend', async (request, response) => {
   let planKey: string;
   if (body.durationMonths !== undefined) {
     months = body.durationMonths;
-    planKey = body.plan ?? `custom-${months}m`;
+    planKey =
+      body.plan ?? (months === 1 ? 'monthly' : `custom-${months}m`);
   } else {
     const plan = body.plan!;
     if (plan === 'monthly' || plan === 'yearly') {
       months = plan === 'yearly' ? 12 : 1;
       planKey = plan;
     } else {
-      const configured = effectivePlans(await getPlatformSettings()).find(
-        (item) => item.id === plan,
-      );
-      if (!configured) {
+      const match = /^custom-(\d+)m$/.exec(plan);
+      const parsed = match ? Number(match[1]) : 0;
+      if (parsed < 1 || parsed > 120) {
         throw new ApiError(400, 'VALIDATION_ERROR', 'Selected plan is not available', [
           { field: 'plan', message: 'Selected plan is not available' },
         ]);
       }
-      months = configured.durationMonths;
+      months = parsed;
       planKey = plan;
     }
   }
 
   extendOwnerPlanMonths(owner, months, planKey);
   await owner.save();
-  response.json({ owner: publicOwner(owner.toObject()) });
+  const platform = await getPlatformSettings();
+  response.json({
+    owner: publicOwner(
+      owner.toObject(),
+      new Date(),
+      findLocation(platform, owner.locationId),
+    ),
+  });
 });
 
 adminRouter.post('/owners/:id/plan-months', async (request, response) => {
@@ -308,7 +347,14 @@ adminRouter.post('/owners/:id/plan-months', async (request, response) => {
     body.planExpiresAt ? new Date(body.planExpiresAt) : undefined,
   );
   await owner.save();
-  response.json({ owner: publicOwner(owner.toObject()) });
+  const platform = await getPlatformSettings();
+  response.json({
+    owner: publicOwner(
+      owner.toObject(),
+      new Date(),
+      findLocation(platform, owner.locationId),
+    ),
+  });
 });
 
 adminRouter.get('/payments', async (request, response) => {
@@ -326,9 +372,19 @@ adminRouter.get('/payments', async (request, response) => {
   ]);
 
   const ownerIds = [...new Set(payments.map((payment) => payment.ownerId))];
-  const owners = await OwnerModel.find({ _id: { $in: ownerIds } });
+  const [owners, platform] = await Promise.all([
+    OwnerModel.find({ _id: { $in: ownerIds } }),
+    getPlatformSettings(),
+  ]);
   const ownerById = new Map(
-    owners.map((owner) => [owner._id, publicOwner(owner.toObject())]),
+    owners.map((owner) => [
+      owner._id,
+      publicOwner(
+        owner.toObject(),
+        new Date(),
+        findLocation(platform, owner.locationId),
+      ),
+    ]),
   );
 
   response.json({
@@ -362,9 +418,14 @@ adminRouter.post('/payments/:id/approve', async (request, response) => {
   payment.reviewedAt = now;
   await payment.save();
 
+  const platform = await getPlatformSettings();
   response.json({
     payment: publicPayment(payment.toObject()),
-    owner: publicOwner(owner.toObject(), now),
+    owner: publicOwner(
+      owner.toObject(),
+      now,
+      findLocation(platform, owner.locationId),
+    ),
   });
 });
 
@@ -392,40 +453,37 @@ adminRouter.get('/platform-settings', async (_request, response) => {
 adminRouter.put('/platform-settings', async (request, response) => {
   const body = parse(platformPatchSchema, request.body);
   const existingSettings = await getPlatformSettings();
+  const { locations: rawLocations, ...rest } = body;
 
-  const { plans: rawPlans, ...rest } = body;
-  let plans: PlatformPlan[] = existingSettings.plans ?? [];
-  let monthlyPrice = rest.monthlyPrice;
-  let yearlyPrice = rest.yearlyPrice;
-
-  if (rawPlans !== undefined) {
-    const seen = new Set<string>();
-    const seenMonths = new Set<number>();
-    plans = rawPlans.map((plan) => {
-      const id = plan.id && plan.id.trim().length > 0 ? plan.id.trim() : randomUUID();
-      if (seen.has(id)) {
-        throw new ApiError(400, 'VALIDATION_ERROR', `Duplicate plan id: ${id}`, [
-          { field: 'plans', message: 'Plan ids must be unique' },
+  let locations: PlatformLocation[] = existingSettings.locations ?? [];
+  if (rawLocations !== undefined) {
+    const seenIds = new Set<string>();
+    const seenPlaces = new Set<string>();
+    locations = rawLocations.map((location) => {
+      const id =
+        location.id && location.id.trim().length > 0
+          ? location.id.trim()
+          : randomUUID();
+      const region = location.region.trim();
+      const township = location.township.trim();
+      const placeKey = `${region.toLowerCase()}::${township.toLowerCase()}`;
+      if (seenIds.has(id)) {
+        throw new ApiError(400, 'VALIDATION_ERROR', `Duplicate location id: ${id}`, [
+          { field: 'locations', message: 'Location ids must be unique' },
         ]);
       }
-      if (seenMonths.has(plan.durationMonths)) {
+      if (seenPlaces.has(placeKey)) {
         throw new ApiError(
           400,
           'VALIDATION_ERROR',
-          `Duplicate plan duration: ${plan.durationMonths} months`,
-          [{ field: 'plans', message: 'Plan durations must be unique' }],
+          `Duplicate location: ${region} · ${township}`,
+          [{ field: 'locations', message: 'Region and township pairs must be unique' }],
         );
       }
-      seen.add(id);
-      seenMonths.add(plan.durationMonths);
-      return { id, durationMonths: plan.durationMonths, price: plan.price };
+      seenIds.add(id);
+      seenPlaces.add(placeKey);
+      return { id, region, township, monthlyPrice: location.monthlyPrice };
     });
-    // Keep legacy fields aligned for older app builds.
-    monthlyPrice = plans.find((plan) => plan.durationMonths === 1 && plan.price > 0)?.price ?? 0;
-    yearlyPrice = plans.find((plan) => plan.durationMonths === 12 && plan.price > 0)?.price ?? 0;
-  } else if (rest.monthlyPrice !== undefined || rest.yearlyPrice !== undefined) {
-    // Legacy pricing payload clears configured plan durations.
-    plans = [];
   }
 
   const updated = await PlatformSettingsModel.findByIdAndUpdate(
@@ -433,13 +491,28 @@ adminRouter.put('/platform-settings', async (request, response) => {
     {
       $set: {
         ...rest,
-        ...(monthlyPrice !== undefined ? { monthlyPrice } : {}),
-        ...(yearlyPrice !== undefined ? { yearlyPrice } : {}),
-        plans,
+        ...(rawLocations !== undefined
+          ? { locations, locationsInitialized: true }
+          : {}),
       },
     },
     { returnDocument: 'after', runValidators: true },
   );
+
+  // Removing a location leaves its owners unassigned until the admin assigns
+  // them another location (payment is blocked until then).
+  if (rawLocations !== undefined) {
+    const keptIds = new Set(locations.map((location) => location.id));
+    const removedIds = (existingSettings.locations ?? [])
+      .map((location) => location.id)
+      .filter((id) => !keptIds.has(id));
+    if (removedIds.length > 0) {
+      await OwnerModel.updateMany(
+        { locationId: { $in: removedIds } },
+        { $set: { locationId: null } },
+      );
+    }
+  }
 
   response.json(publicPlatformInfo(updated!.toObject()));
 });

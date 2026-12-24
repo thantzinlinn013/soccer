@@ -7,6 +7,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/widgets/design_system.dart';
 import '../../data/remote/api_client.dart';
 import '../../domain/models/billing.dart';
+import '../../domain/models/owner_profile.dart';
 import '../../providers.dart';
 
 /// Subscription status, platform transfer details, payment notice submission
@@ -27,6 +28,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
   final _customMonthsController = TextEditingController(text: '1');
 
   PlatformInfo? _platform;
+  OwnerProfile? _profile;
   List<PaymentRecord> _payments = const [];
   String _plan = 'monthly';
   String _method = 'kbzpay';
@@ -60,6 +62,8 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     final api = ref.read(syncApiProvider);
     try {
       final platform = await api.fetchPlatformInfo();
+      final profile = await api.fetchProfile();
+      await ref.read(authRepositoryProvider).saveAccountProfile(profile);
       List<PaymentRecord> payments = const [];
       try {
         payments = await api.fetchPayments();
@@ -70,14 +74,8 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       if (!mounted) return;
       setState(() {
         _platform = platform;
+        _profile = profile;
         _payments = payments;
-        final plans = platform.effectivePlans;
-        final customAllowed = platform.customMonthlyRate > 0;
-        if (plans.isNotEmpty &&
-            !(_plan == 'custom' && customAllowed) &&
-            !plans.any((plan) => plan.id == _plan)) {
-          _plan = plans.first.id;
-        }
         _loading = false;
       });
     } on ApiException catch (error) {
@@ -97,15 +95,6 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     }
   }
 
-  Future<void> _refreshProfile() async {
-    try {
-      final profile = await ref.read(syncApiProvider).fetchProfile();
-      await ref.read(authRepositoryProvider).saveAccountProfile(profile);
-    } catch (_) {
-      // Best effort; the next sync refreshes it.
-    }
-  }
-
   int? _parseCustomMonths() {
     final value = int.tryParse(_customMonthsController.text.trim());
     if (value == null || value < 1 || value > 120) return null;
@@ -115,17 +104,15 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
   Future<void> _submit() async {
     final platform = _platform;
     if (platform == null || _submitting) return;
-    if (!platform.pricingConfigured) {
+    final profile = _profile;
+    if (profile == null || !profile.pricingConfigured) {
       setState(() => _error = context.l10n.pricingNotConfiguredError);
       return;
     }
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final customMonths = _plan == 'custom' ? _parseCustomMonths() : null;
-    if (_plan == 'custom' &&
-        (platform.customMonthlyRate <= 0 || customMonths == null)) {
-      return;
-    }
+    if (_plan == 'custom' && customMonths == null) return;
 
     setState(() {
       _submitting = true;
@@ -291,15 +278,14 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     final l10n = context.l10n;
     final settings = ref.watch(settingsProvider).value;
     final platform = _platform;
-    final pricingConfigured = platform?.pricingConfigured ?? false;
-    final customRate = platform?.customMonthlyRate ?? 0;
+    final profile = _profile;
+    final customRate = profile?.location?.monthlyPrice ?? 0;
+    final pricingConfigured = profile?.pricingConfigured ?? false;
     final customMonths = _plan == 'custom' ? _parseCustomMonths() : null;
     final selectedPrice = _plan == 'custom'
         ? (customMonths == null ? 0 : customRate * customMonths)
-        : (platform?.priceFor(_plan) ?? 0);
-    final selectedMonths = _plan == 'custom'
-        ? customMonths
-        : platform?.monthsFor(_plan);
+        : customRate;
+    final selectedMonths = _plan == 'custom' ? customMonths : 1;
 
     return Scaffold(
       appBar: AppBar(
@@ -307,12 +293,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         actions: [
           IconButton(
             tooltip: l10n.refresh,
-            onPressed: _loading
-                ? null
-                : () async {
-                    await _refreshProfile();
-                    await _load();
-                  },
+            onPressed: _loading ? null : _load,
             icon: const Icon(Icons.refresh),
           ),
         ],
@@ -403,10 +384,11 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                   ),
                   const SizedBox(height: 12),
                 ],
-                if (platform != null)
+                if (platform != null && profile != null)
                   ..._buildPlatformSection(
                     context,
                     platform,
+                    profile,
                     pricingConfigured,
                     selectedPrice,
                     selectedMonths,
@@ -460,9 +442,10 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                                     const SizedBox(height: 2),
                                     Text(
                                       '${l10n.senderName}: ${payment.senderName} · ${payment.senderPhone}',
-                                      style: theme.textTheme.bodySmall?.copyWith(
-                                        color: scheme.onSurfaceVariant,
-                                      ),
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: scheme.onSurfaceVariant,
+                                          ),
                                     ),
                                   ],
                                   if (payment.reference != null &&
@@ -470,9 +453,10 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                                     const SizedBox(height: 2),
                                     Text(
                                       '${l10n.reference}: ${payment.reference}',
-                                      style: theme.textTheme.bodySmall?.copyWith(
-                                        color: scheme.onSurfaceVariant,
-                                      ),
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: scheme.onSurfaceVariant,
+                                          ),
                                     ),
                                   ],
                                   if (payment.reviewNote != null &&
@@ -482,9 +466,10 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                                       l10n.paymentReviewNote(
                                         payment.reviewNote!,
                                       ),
-                                      style: theme.textTheme.bodySmall?.copyWith(
-                                        color: scheme.onSurfaceVariant,
-                                      ),
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: scheme.onSurfaceVariant,
+                                          ),
                                     ),
                                   ],
                                 ],
@@ -556,6 +541,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
   List<Widget> _buildPlatformSection(
     BuildContext context,
     PlatformInfo platform,
+    OwnerProfile profile,
     bool pricingConfigured,
     int selectedPrice,
     int? selectedMonths,
@@ -563,16 +549,76 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final l10n = context.l10n;
+    final location = profile.location;
+    final monthlyRate = location?.monthlyPrice ?? 0;
+
+    final locationCard = Card(
+      key: const Key('billingLocationCard'),
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            AppIconBadge(
+              icon: Icons.location_on_outlined,
+              size: 40,
+              backgroundColor: scheme.primaryContainer,
+              foregroundColor: scheme.primary,
+              borderRadius: 12,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.billingLocation,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    location?.displayName ?? l10n.billingLocationUnassigned,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    location == null
+                        ? l10n.locationNotAssigned
+                        : location.hasConfiguredPrice
+                        ? '${l10n.billingMonthlyFee}: ${formatMmk(monthlyRate)}/${l10n.perMonth}'
+                        : l10n.billingFeeNotSet,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: location != null && location.hasConfiguredPrice
+                          ? scheme.primary
+                          : scheme.error,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
 
     if (!pricingConfigured) {
       return [
+        locationCard,
         Card(
+          key: const Key('pricingNotConfiguredCard'),
           elevation: 0,
           color: scheme.tertiaryContainer,
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Text(
-              l10n.pricingNotSet,
+              location == null
+                  ? l10n.locationNotAssigned
+                  : l10n.pricingNotSetForLocation,
               style: TextStyle(color: scheme.onTertiaryContainer),
             ),
           ),
@@ -625,58 +671,38 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       );
     }
 
-    final planOptions = platform.effectivePlans
-        .where((plan) => plan.price > 0)
-        .toList();
-    final customRate = platform.customMonthlyRate;
+    final customRate = monthlyRate;
     final customMonths = _parseCustomMonths();
     final hasPendingNotice = _payments.any(
       (payment) => payment.status == 'pending',
     );
-    if (planOptions.isEmpty) {
-      return [
-        Card(
-          elevation: 0,
-          color: scheme.tertiaryContainer,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              l10n.pricingNotSet,
-              style: TextStyle(color: scheme.onTertiaryContainer),
-            ),
-          ),
-        ),
-      ];
-    }
 
     return [
+      locationCard,
       Text(l10n.platformPlans, style: theme.textTheme.titleMedium),
       const SizedBox(height: 8),
       Wrap(
         spacing: 8,
         runSpacing: 8,
         children: [
-          for (final planOption in planOptions)
-            ChoiceChip(
-              label: Text(
-                '${_planLabel(l10n, planOption.id, durationMonths: planOption.durationMonths)} · ${formatMmk(planOption.price)}',
-              ),
-              selected: _plan == planOption.id,
-              onSelected: _submitting
-                  ? null
-                  : (_) => setState(() => _plan = planOption.id),
+          ChoiceChip(
+            key: const Key('monthlyPlanChip'),
+            label: Text('${l10n.planDuration(1)} · ${formatMmk(monthlyRate)}'),
+            selected: _plan == 'monthly',
+            onSelected: _submitting
+                ? null
+                : (_) => setState(() => _plan = 'monthly'),
+          ),
+          ChoiceChip(
+            key: const Key('customPlanChip'),
+            label: Text(
+              '${l10n.customMonthsOption} · ${formatMmk(customRate)}/${l10n.perMonth}',
             ),
-          if (customRate > 0)
-            ChoiceChip(
-              key: const Key('customPlanChip'),
-              label: Text(
-                '${l10n.customMonthsOption} · ${formatMmk(customRate)}/${l10n.perMonth}',
-              ),
-              selected: _plan == 'custom',
-              onSelected: _submitting
-                  ? null
-                  : (_) => setState(() => _plan = 'custom'),
-            ),
+            selected: _plan == 'custom',
+            onSelected: _submitting
+                ? null
+                : (_) => setState(() => _plan = 'custom'),
+          ),
         ],
       ),
       if (platform.instructions.isNotEmpty) ...[
@@ -787,9 +813,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: _method,
-                decoration: InputDecoration(
-                  labelText: l10n.paymentMethod,
-                ),
+                decoration: InputDecoration(labelText: l10n.paymentMethod),
                 items: [
                   DropdownMenuItem(value: 'kbzpay', child: Text(l10n.kbzpay)),
                   DropdownMenuItem(value: 'wavepay', child: Text(l10n.wavepay)),
@@ -840,17 +864,13 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
               const SizedBox(height: 12),
               TextFormField(
                 controller: _referenceController,
-                decoration: InputDecoration(
-                  labelText: l10n.reference,
-                ),
+                decoration: InputDecoration(labelText: l10n.reference),
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _noteController,
                 maxLines: 2,
-                decoration: InputDecoration(
-                  labelText: l10n.paymentNote,
-                ),
+                decoration: InputDecoration(labelText: l10n.paymentNote),
               ),
               const SizedBox(height: 16),
               FilledButton.icon(

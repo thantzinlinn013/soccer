@@ -34,12 +34,13 @@ void main() {
     );
     api = FakeSyncApi();
     api.platform = const PlatformInfo(
-      monthlyPrice: 30000,
-      yearlyPrice: 300000,
-      plans: [
-        PlatformPlan(id: 'p1', durationMonths: 1, price: 30000),
-        PlatformPlan(id: 'p3', durationMonths: 3, price: 80000),
-        PlatformPlan(id: 'p6', durationMonths: 6, price: 150000),
+      locations: [
+        PricingLocation(
+          id: 'yangon-hlaing',
+          region: 'Yangon Region',
+          township: 'Hlaing',
+          monthlyPrice: 30000,
+        ),
       ],
       kbzpayName: 'Owner Name',
       kbzpayPhone: '09123456789',
@@ -77,7 +78,7 @@ void main() {
     );
   }
 
-  testWidgets('billing shows configured plans and requires senderName', (
+  testWidgets('billing shows owner location and submits a monthly payment', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1200, 3200);
@@ -88,13 +89,13 @@ void main() {
     await tester.pumpWidget(wrap(const BillingScreen()));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining(_my.planDuration(1)), findsWidgets);
-    expect(find.textContaining(_my.planDuration(3)), findsWidgets);
-    expect(find.textContaining(_my.planDuration(6)), findsWidgets);
+    expect(find.byKey(const Key('billingLocationCard')), findsOneWidget);
+    expect(find.text('Yangon Region · Hlaing'), findsOneWidget);
+    expect(find.textContaining(_my.billingMonthlyFee), findsOneWidget);
+    expect(find.byKey(const Key('monthlyPlanChip')), findsOneWidget);
+    expect(find.byKey(const Key('customPlanChip')), findsOneWidget);
     expect(find.byKey(const Key('paymentSenderNameField')), findsOneWidget);
 
-    await tester.tap(find.textContaining('${_my.planDuration(3)} ·'));
-    await tester.pump();
     await tester.enterText(
       find.byKey(const Key('paymentSenderNameField')),
       'Daw Hla',
@@ -103,18 +104,21 @@ void main() {
       find.byKey(const Key('paymentSenderPhoneField')),
       '09111111111',
     );
+    await tester.ensureVisible(find.byKey(const Key('submitPaymentButton')));
     await tester.tap(find.byKey(const Key('submitPaymentButton')));
     await tester.pumpAndSettle();
 
     expect(api.submitPaymentCalls, 1);
-    expect(api.submittedPayments.single['plan'], 'p3');
+    expect(api.submittedPayments.single['plan'], 'monthly');
     expect(api.submittedPayments.single['senderName'], 'Daw Hla');
+    expect(api.payments.single.amount, 30000);
+    expect(api.payments.single.durationMonths, 1);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 1));
   });
 
-  testWidgets('billing supports custom months priced from the 1-month plan', (
+  testWidgets('billing supports custom months priced from the location fee', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(1200, 4400);
@@ -294,6 +298,57 @@ void main() {
 
     expect(api.submitPaymentCalls, 0);
     expect(find.text(_my.required), findsWidgets);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
+  testWidgets('billing blocks payment when no location is assigned', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 3200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    api.profile = testProfile(location: null);
+    await tester.pumpWidget(wrap(const BillingScreen()));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('pricingNotConfiguredCard')), findsOneWidget);
+    expect(find.text(_my.locationNotAssigned), findsWidgets);
+    expect(find.byKey(const Key('monthlyPlanChip')), findsNothing);
+    expect(find.byKey(const Key('submitPaymentButton')), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
+  testWidgets('billing blocks payment when location fee is not set', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 3200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    api.profile = testProfile(
+      location: const PricingLocation(
+        id: 'shan-taunggyi',
+        region: 'Shan State',
+        township: 'Taunggyi',
+        monthlyPrice: 0,
+      ),
+    );
+    await tester.pumpWidget(wrap(const BillingScreen()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Shan State · Taunggyi'), findsOneWidget);
+    expect(find.text(_my.billingFeeNotSet), findsOneWidget);
+    expect(find.byKey(const Key('pricingNotConfiguredCard')), findsOneWidget);
+    expect(find.text(_my.pricingNotSetForLocation), findsOneWidget);
+    expect(find.byKey(const Key('monthlyPlanChip')), findsNothing);
+    expect(find.byKey(const Key('submitPaymentButton')), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 1));

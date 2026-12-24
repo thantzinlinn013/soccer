@@ -256,7 +256,15 @@ describe('multi-tenant isolation and subscription guards', () => {
     await request(app)
       .put('/api/v1/admin/platform-settings')
       .set('Authorization', `Bearer ${admin}`)
-      .send({ monthlyPrice: 30000 });
+      .send({
+        locations: [
+          { id: 'loc-yangon', region: 'Yangon Region', township: 'Hlaing', monthlyPrice: 60000 },
+        ],
+      });
+    await request(app)
+      .patch(`/api/v1/admin/owners/${owner.owner.id}`)
+      .set('Authorization', `Bearer ${admin}`)
+      .send({ locationId: 'loc-yangon' });
     const payment = await request(app)
       .post('/api/v1/account/payments')
       .set('Authorization', `Bearer ${owner.token}`)
@@ -267,6 +275,7 @@ describe('multi-tenant isolation and subscription guards', () => {
         senderName: 'U Kyaw',
       });
     expect(payment.status).toBe(201);
+    expect(payment.body.payment.amount).toBe(60000);
   });
 
   it('blocks writes while suspended and restores access after activation', async () => {

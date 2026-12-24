@@ -153,12 +153,27 @@ describe('public schedule', () => {
     const response = await request(app).get('/api/v1/public/platform');
     expect(response.status).toBe(200);
     expect(response.body).toMatchObject({
-      monthlyPrice: 0,
-      yearlyPrice: 0,
       kbzpayName: '',
       wavepayName: '',
       bankName: '',
     });
+    expect(response.body.locations).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: 'yangon-hlaing',
+          region: 'Yangon Region',
+          township: 'Hlaing',
+          monthlyPrice: 0,
+        }),
+        expect.objectContaining({
+          id: 'naypyitaw-zabuthiri',
+          region: 'Naypyitaw Union Territory',
+          township: 'Zabuthiri',
+          monthlyPrice: 0,
+        }),
+      ]),
+    );
+    expect(response.body.locations.length).toBeGreaterThanOrEqual(30);
   });
 
   it('serves the schedule and admin HTML pages', async () => {
@@ -173,6 +188,11 @@ describe('public schedule', () => {
     expect(admin.text).toContain('/admin-assets/theme.js');
     expect(admin.text).toContain('User management');
     expect(admin.text).toContain('stats-grid');
+    expect(admin.text).toContain('owner-location');
+    expect(admin.text).toContain('locations-list');
+    expect(admin.text).toContain('edit-location-modal');
+    expect(admin.text).toContain('edit-owner-location-modal');
+    expect(admin.text).toContain('admin.js?v=17');
     expect(admin.text).not.toContain('localStorage.getItem');
 
     const theme = await request(app).get('/admin-assets/theme.js');

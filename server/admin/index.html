@@ -8,7 +8,7 @@
     <link rel="icon" type="image/png" href="/public/logo.png?v=2" />
     <link rel="apple-touch-icon" href="/public/logo.png?v=2" />
     <script src="/admin-assets/theme.js"></script>
-    <link rel="stylesheet" href="/admin-assets/admin.css?v=17" />
+    <link rel="stylesheet" href="/admin-assets/admin.css?v=18" />
   </head>
   <body>
     <main id="login-view" class="login-shell">
@@ -90,6 +90,9 @@
               <option value="paid">Paid</option>
               <option value="trial">Trial</option>
             </select>
+            <select id="owner-location" aria-label="Location">
+              <option value="">All locations</option>
+            </select>
             <button id="owner-refresh" class="btn" type="button">Search / Refresh</button>
           </div>
         </div>
@@ -130,32 +133,31 @@
           <h2>Pricing &amp; payment info</h2>
         </div>
         <p class="muted">
-          These prices and transfer details are shown to owners in the app.
-          Owners submit a payment notice after transferring; approving it extends
-          their subscription.
+          Set monthly pricing per region/state and township, then assign each
+          owner to a location in User management. Transfer details are shown to
+          owners in the app. Owners submit a payment notice after transferring;
+          approving it extends their subscription.
         </p>
         <form id="settings-form" class="form-grid">
           <fieldset class="wide">
-            <legend>Subscription plans (MMK)</legend>
+            <legend>Locations &amp; monthly fees (MMK)</legend>
             <p class="muted small-text">
-              Choose preset durations (1 / 3 / 6 / 12 months) or add a custom
-              number of months. Owners pick one of these plans and transfer the
-              matching price. Owners can also enter their own number of months;
-              that amount is calculated as months × the 1-month plan price.
-              Leave no plans to show "pricing not set".
+              Pricing is defined by Region/State + Township. Owners are assigned
+              one location in User management. Their payment amount is monthly fee
+              × months (custom months = months × fee). A fee of 0 means "not set"
+              and blocks payments for owners assigned to that location. Changes
+              apply live to assigned owners; already approved payments keep their
+              original amount.
             </p>
             <div class="preset-row">
-              <button class="btn" type="button" data-add-plan="1">+ 1 month</button>
-              <button class="btn" type="button" data-add-plan="3">+ 3 months</button>
-              <button class="btn" type="button" data-add-plan="6">+ 6 months</button>
-              <button class="btn" type="button" data-add-plan="12">+ 1 year</button>
-              <button class="btn" id="add-custom-plan" type="button">+ Custom months</button>
+              <button class="btn" id="add-location" type="button">+ Add location</button>
             </div>
             <p class="muted small-text">
-              Current plans — click Edit to change the months or price (MMK).
-              Plan edits are saved automatically.
+              Default locations are listed below. Click Edit to change the fee
+              (or region/township); Delete removes the location and unassigns its
+              owners. Location changes are saved immediately.
             </p>
-            <div id="plans-list" class="plans-list"></div>
+            <div id="locations-list" class="plans-list locations-list"></div>
           </fieldset>
 
           <fieldset>
@@ -194,34 +196,82 @@
       </section>
     </div>
 
-    <div id="edit-plan-modal" class="modal-backdrop" hidden>
+    <div id="edit-location-modal" class="modal-backdrop" hidden>
       <section
         class="modal-card"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="edit-plan-title"
+        aria-labelledby="edit-location-title"
       >
         <div>
-          <h2 id="edit-plan-title">Edit subscription plan</h2>
-          <p id="edit-plan-subtitle" class="muted small-text"></p>
+          <h2 id="edit-location-title">Edit location</h2>
+          <p id="edit-location-subtitle" class="muted small-text"></p>
         </div>
-        <form id="edit-plan-form" class="stack">
+        <form id="edit-location-form" class="stack">
           <label>
-            <span>Duration (months, 1–120)</span>
-            <input id="edit-plan-months" type="number" min="1" max="120" step="1" required />
+            <span>Region / State</span>
+            <input id="edit-location-region" type="text" list="region-options" maxlength="100" required placeholder="e.g. Yangon Region" />
           </label>
           <label>
-            <span>Monthly fee / plan price (MMK)</span>
-            <input id="edit-plan-price" type="number" min="1" step="1" required />
+            <span>Township</span>
+            <input id="edit-location-township" type="text" maxlength="100" required placeholder="e.g. Hlaing" />
+          </label>
+          <label>
+            <span>Monthly fee (MMK, 0 = not set)</span>
+            <input id="edit-location-price" type="number" min="0" max="100000000" step="1" value="0" required />
           </label>
           <p class="muted small-text">
-            The 1-month plan price is also used to calculate owner-entered custom
-            months. Keep a 1-month plan with a price above zero for custom months.
+            Owners assigned to this location pay this fee per month; custom
+            months = months × fee. Set 0 to leave the fee unset (owners cannot
+            submit payments until a fee is set). Updates apply immediately.
           </p>
-          <p id="edit-plan-error" class="error" role="alert" hidden></p>
+          <p id="edit-location-error" class="error" role="alert" hidden></p>
           <div class="modal-actions">
-            <button id="edit-plan-cancel" class="btn" type="button">Cancel</button>
-            <button id="edit-plan-save" class="btn primary" type="submit">Save plan</button>
+            <button id="edit-location-cancel" class="btn" type="button">Cancel</button>
+            <button id="edit-location-save" class="btn primary" type="submit">Save location</button>
+          </div>
+        </form>
+        <datalist id="region-options">
+          <option value="Yangon Region"></option>
+          <option value="Mandalay Region"></option>
+          <option value="Naypyitaw Union Territory"></option>
+          <option value="Bago Region"></option>
+          <option value="Ayeyarwady Region"></option>
+          <option value="Magway Region"></option>
+          <option value="Sagaing Region"></option>
+          <option value="Tanintharyi Region"></option>
+          <option value="Shan State"></option>
+          <option value="Kachin State"></option>
+          <option value="Kayah State"></option>
+          <option value="Kayin State"></option>
+          <option value="Chin State"></option>
+          <option value="Mon State"></option>
+          <option value="Rakhine State"></option>
+        </datalist>
+      </section>
+    </div>
+
+    <div id="edit-owner-location-modal" class="modal-backdrop" hidden>
+      <section
+        class="modal-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-owner-location-title"
+      >
+        <div>
+          <h2 id="edit-owner-location-title">Assign owner location</h2>
+          <p id="edit-owner-location-owner" class="muted small-text"></p>
+        </div>
+        <form id="edit-owner-location-form" class="stack">
+          <label>
+            <span>Location (Region/State · Township)</span>
+            <select id="edit-owner-location-select" required></select>
+          </label>
+          <p id="edit-owner-location-preview" class="muted small-text" role="status"></p>
+          <p id="edit-owner-location-error" class="error" role="alert" hidden></p>
+          <div class="modal-actions">
+            <button id="edit-owner-location-cancel" class="btn" type="button">Cancel</button>
+            <button id="edit-owner-location-save" class="btn primary" type="submit">Save location</button>
           </div>
         </form>
       </section>
@@ -295,6 +345,6 @@
     </div>
 
     <div id="toast" class="toast" role="status" hidden></div>
-    <script src="/admin-assets/admin.js?v=16" defer></script>
+    <script src="/admin-assets/admin.js?v=17" defer></script>
   </body>
 </html>

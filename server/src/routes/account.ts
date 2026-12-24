@@ -10,9 +10,8 @@ import {
   publicPayment,
 } from '../models/payment';
 import {
-  effectivePlans,
+  findLocation,
   getPlatformSettings,
-  monthlyUnitPrice,
 } from '../models/platformSettings';
 import { parse } from '../utils/validation';
 
@@ -65,7 +64,14 @@ accountRouter.get('/me', async (request, response) => {
   if (!owner) {
     throw new ApiError(401, 'UNAUTHORIZED', 'Account no longer exists');
   }
-  response.json({ owner: publicOwner(owner.toObject()) });
+  const platform = await getPlatformSettings();
+  response.json({
+    owner: publicOwner(
+      owner.toObject(),
+      new Date(),
+      findLocation(platform, owner.locationId),
+    ),
+  });
 });
 
 /** Owner edits their account display name and login phone after signing in. */
@@ -106,7 +112,14 @@ accountRouter.patch('/me', async (request, response) => {
     throw error;
   }
 
-  response.json({ owner: publicOwner(owner.toObject()) });
+  const platform = await getPlatformSettings();
+  response.json({
+    owner: publicOwner(
+      owner.toObject(),
+      new Date(),
+      findLocation(platform, owner.locationId),
+    ),
+  });
 });
 
 accountRouter.get('/payments', async (request, response) => {
@@ -128,16 +141,23 @@ accountRouter.get('/payments', async (request, response) => {
  */
 accountRouter.post('/payments', async (request, response) => {
   const body = parse(paymentSchema, request.body);
+  const owner = await OwnerModel.findById(request.auth!.sub);
+  if (!owner) {
+    throw new ApiError(401, 'UNAUTHORIZED', 'Account no longer exists');
+  }
   const platform = await getPlatformSettings();
-  const plans = effectivePlans(platform);
+  const location = findLocation(platform, owner.locationId);
 
-  if (plans.length === 0) {
-    throw new ApiError(409, 'PRICING_NOT_SET', 'Subscription pricing is not configured yet');
+  if (!location || location.monthlyPrice <= 0) {
+    throw new ApiError(
+      409,
+      'PRICING_NOT_SET',
+      'Subscription pricing is not configured for your location. Please contact admin.',
+    );
   }
 
   let planKey: string;
   let durationMonths: number;
-  let amount: number;
 
   if (body.plan === 'custom') {
     if (body.durationMonths === undefined) {
@@ -145,29 +165,23 @@ accountRouter.post('/payments', async (request, response) => {
         { field: 'durationMonths', message: 'durationMonths is required' },
       ]);
     }
-    const monthlyRate = monthlyUnitPrice(platform);
-    if (monthlyRate <= 0) {
-      throw new ApiError(
-        400,
-        'VALIDATION_ERROR',
-        'Custom months are not available because no monthly price is configured',
-        [{ field: 'plan', message: 'Monthly price is not configured' }],
-      );
-    }
     durationMonths = body.durationMonths;
     planKey = `custom-${durationMonths}m`;
-    amount = monthlyRate * durationMonths;
+  } else if (body.plan === 'monthly') {
+    durationMonths = 1;
+    planKey = 'monthly';
+  } else if (body.plan === 'yearly') {
+    durationMonths = 12;
+    planKey = 'yearly';
   } else {
-    const selected = plans.find((plan) => plan.id === body.plan);
-    if (!selected || selected.price <= 0) {
-      throw new ApiError(400, 'VALIDATION_ERROR', 'Selected plan is not available', [
-        { field: 'plan', message: 'Selected plan is not available' },
-      ]);
-    }
-    planKey = selected.id;
-    durationMonths = selected.durationMonths;
-    amount = selected.price;
+    throw new ApiError(400, 'VALIDATION_ERROR', 'Selected plan is not available', [
+      { field: 'plan', message: 'Selected plan is not available' },
+    ]);
   }
+
+  // Location monthly fee is always read live from platform settings, so a
+  // price update applies immediately to every owner assigned to that location.
+  const amount = location.monthlyPrice * durationMonths;
 
   const pending = await PaymentModel.exists({
     ownerId: request.auth!.sub,

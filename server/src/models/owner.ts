@@ -1,4 +1,5 @@
 import { Schema, model, models, type HydratedDocument } from 'mongoose';
+import type { PlatformLocation } from './platformSettings';
 
 export const OWNER_STATUSES = ['active', 'suspended'] as const;
 export type OwnerStatus = (typeof OWNER_STATUSES)[number];
@@ -25,6 +26,8 @@ export interface Owner {
   /** Cumulative total months granted (0 for trial). */
   planMonths: number;
   planExpiresAt: Date;
+  /** Admin-assigned pricing location (see PlatformSettings.locations). */
+  locationId: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -43,6 +46,7 @@ const ownerSchema = new Schema<Owner>(
     plan: { type: String, default: 'trial', trim: true, maxlength: 64 },
     planMonths: { type: Number, default: 0 },
     planExpiresAt: { type: Date, required: true },
+    locationId: { type: String, default: null, trim: true, maxlength: 64 },
   },
   {
     timestamps: true,
@@ -76,6 +80,8 @@ export interface PublicOwner {
   plan: OwnerPlan;
   planMonths: number;
   planExpiresAt: string;
+  locationId: string | null;
+  location: PlatformLocation | null;
   access: OwnerAccess;
   trial: boolean;
   /** Remaining whole months until expiry (30-day months, Myanmar calendar dates). */
@@ -126,7 +132,11 @@ export function remainingPlanDuration(
   };
 }
 
-export function publicOwner(owner: Owner, now = new Date()): PublicOwner {
+export function publicOwner(
+  owner: Owner,
+  now = new Date(),
+  location: PlatformLocation | null = null,
+): PublicOwner {
   const plan = owner.plan ?? 'trial';
   const remaining = remainingPlanDuration(owner.planExpiresAt, now);
   return {
@@ -139,6 +149,8 @@ export function publicOwner(owner: Owner, now = new Date()): PublicOwner {
     plan,
     planMonths: effectivePlanMonths(owner),
     planExpiresAt: owner.planExpiresAt.toISOString(),
+    locationId: owner.locationId ?? null,
+    location,
     access: ownerAccess(owner, now),
     trial: plan === 'trial',
     remainingMonths: remaining.months,

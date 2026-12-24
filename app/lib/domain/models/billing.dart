@@ -1,30 +1,38 @@
-/// One plan duration + price configured by the platform admin.
-class PlatformPlan {
-  const PlatformPlan({
+/// A pricing location configured by the platform admin:
+/// Region/State + Township and its live monthly fee.
+class PricingLocation {
+  const PricingLocation({
     required this.id,
-    required this.durationMonths,
-    required this.price,
+    required this.region,
+    required this.township,
+    required this.monthlyPrice,
   });
 
-  factory PlatformPlan.fromJson(Map<String, dynamic> json) {
-    return PlatformPlan(
+  factory PricingLocation.fromJson(Map<String, dynamic> json) {
+    return PricingLocation(
       id: json['id'] as String? ?? '',
-      durationMonths: (json['durationMonths'] as num?)?.toInt() ?? 1,
-      price: (json['price'] as num?)?.toInt() ?? 0,
+      region: json['region'] as String? ?? '',
+      township: json['township'] as String? ?? '',
+      monthlyPrice: (json['monthlyPrice'] as num?)?.toInt() ?? 0,
     );
   }
 
   final String id;
-  final int durationMonths;
-  final int price;
+  final String region;
+  final String township;
+
+  /// 0 means the admin has not set a fee yet (payments are blocked).
+  final int monthlyPrice;
+
+  String get displayName => '$region · $township';
+
+  bool get hasConfiguredPrice => monthlyPrice > 0;
 }
 
-/// Subscription pricing and manual transfer details shown to owners.
+/// Platform transfer details and the public location price catalog.
 class PlatformInfo {
   const PlatformInfo({
-    required this.monthlyPrice,
-    required this.yearlyPrice,
-    this.plans = const [],
+    this.locations = const [],
     required this.kbzpayName,
     required this.kbzpayPhone,
     required this.wavepayName,
@@ -36,36 +44,20 @@ class PlatformInfo {
   });
 
   factory PlatformInfo.fromJson(Map<String, dynamic> json) {
-    final monthlyPrice = (json['monthlyPrice'] as num?)?.toInt() ?? 0;
-    final yearlyPrice = (json['yearlyPrice'] as num?)?.toInt() ?? 0;
-    var plans =
-        (json['plans'] as List<dynamic>? ?? const [])
+    final locations =
+        (json['locations'] as List<dynamic>? ?? const [])
             .whereType<Map<String, dynamic>>()
-            .map(PlatformPlan.fromJson)
-            .where((plan) => plan.price > 0 && plan.durationMonths > 0)
+            .map(PricingLocation.fromJson)
+            .where((location) => location.id.isNotEmpty)
             .toList()
-          ..sort(
-            (left, right) =>
-                left.durationMonths.compareTo(right.durationMonths),
-          );
-    if (plans.isEmpty) {
-      // Backward compatibility with older servers exposing only two prices.
-      if (monthlyPrice > 0) {
-        plans = [
-          PlatformPlan(id: 'monthly', durationMonths: 1, price: monthlyPrice),
-        ];
-      }
-      if (yearlyPrice > 0) {
-        plans = [
-          ...plans,
-          PlatformPlan(id: 'yearly', durationMonths: 12, price: yearlyPrice),
-        ];
-      }
-    }
+          ..sort((left, right) {
+            final byRegion = left.region.compareTo(right.region);
+            return byRegion != 0
+                ? byRegion
+                : left.township.compareTo(right.township);
+          });
     return PlatformInfo(
-      monthlyPrice: monthlyPrice,
-      yearlyPrice: yearlyPrice,
-      plans: plans,
+      locations: locations,
       kbzpayName: json['kbzpayName'] as String? ?? '',
       kbzpayPhone: json['kbzpayPhone'] as String? ?? '',
       wavepayName: json['wavepayName'] as String? ?? '',
@@ -77,9 +69,7 @@ class PlatformInfo {
     );
   }
 
-  final int monthlyPrice;
-  final int yearlyPrice;
-  final List<PlatformPlan> plans;
+  final List<PricingLocation> locations;
   final String kbzpayName;
   final String kbzpayPhone;
   final String wavepayName;
@@ -88,55 +78,6 @@ class PlatformInfo {
   final String bankAccountName;
   final String bankAccountNumber;
   final String instructions;
-
-  /// Configured plans, falling back to the two legacy prices when a caller
-  /// constructed [PlatformInfo] without explicit [plans].
-  List<PlatformPlan> get effectivePlans {
-    if (plans.isNotEmpty) return plans;
-    final fallback = <PlatformPlan>[];
-    if (monthlyPrice > 0) {
-      fallback.add(
-        PlatformPlan(id: 'monthly', durationMonths: 1, price: monthlyPrice),
-      );
-    }
-    if (yearlyPrice > 0) {
-      fallback.add(
-        PlatformPlan(id: 'yearly', durationMonths: 12, price: yearlyPrice),
-      );
-    }
-    return fallback;
-  }
-
-  bool get pricingConfigured => effectivePlans.isNotEmpty;
-
-  int priceFor(String plan) {
-    for (final item in effectivePlans) {
-      if (item.id == plan) return item.price;
-    }
-    return plan == 'yearly' ? yearlyPrice : monthlyPrice;
-  }
-
-  int? monthsFor(String plan) {
-    for (final item in effectivePlans) {
-      if (item.id == plan) return item.durationMonths;
-    }
-    return plan == 'yearly'
-        ? 12
-        : plan == 'monthly'
-        ? 1
-        : null;
-  }
-
-  /// Per-month price for owner-entered custom months (the 1-month plan price).
-  int get customMonthlyRate {
-    for (final plan in effectivePlans) {
-      if (plan.durationMonths == 1 && plan.price > 0) return plan.price;
-    }
-    return monthlyPrice > 0 ? monthlyPrice : 0;
-  }
-
-  /// Amount due for a custom duration, calculated server-side the same way.
-  int priceForCustomMonths(int months) => customMonthlyRate * months;
 }
 
 class PaymentRecord {
@@ -186,7 +127,7 @@ class PaymentRecord {
   final String id;
   final String ownerId;
 
-  /// `monthly` | `yearly` | configured plan id.
+  /// `monthly` | `yearly` | `custom-<N>m`.
   final String plan;
   final int durationMonths;
   final int amount;

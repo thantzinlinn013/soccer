@@ -10,6 +10,10 @@ import {
   normalizePhone,
   publicOwner,
 } from '../models/owner';
+import {
+  findLocation,
+  getPlatformSettings,
+} from '../models/platformSettings';
 import { SettingsModel } from '../models/settings';
 import { hashSecret, verifySecret } from '../security/secrets';
 import { issueToken, revokeToken } from '../security/tokens';
@@ -101,9 +105,14 @@ authRouter.post('/login', async (request, response) => {
     throw new ApiError(401, 'INVALID_CREDENTIALS', 'Phone or password is incorrect');
   }
 
+  const platform = await getPlatformSettings();
   response.json({
     ...issueToken(owner._id, 'owner'),
-    owner: publicOwner(owner.toObject()),
+    owner: publicOwner(
+      owner.toObject(),
+      new Date(),
+      findLocation(platform, owner.locationId),
+    ),
   });
 });
 
@@ -113,9 +122,14 @@ authRouter.post('/refresh', requireAuth, async (request, response) => {
     throw new ApiError(401, 'UNAUTHORIZED', 'Account no longer exists');
   }
   await revokeToken(request.auth!);
+  const platform = await getPlatformSettings();
   response.json({
     ...issueToken(owner._id, 'owner'),
-    owner: publicOwner(owner.toObject()),
+    owner: publicOwner(
+      owner.toObject(),
+      new Date(),
+      findLocation(platform, owner.locationId),
+    ),
   });
 });
 

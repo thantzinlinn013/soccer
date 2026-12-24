@@ -367,6 +367,27 @@ textarea:focus {
   gap: 10px;
 }
 
+.locations-list {
+  max-height: 520px;
+  overflow-y: auto;
+  padding-right: 4px;
+  align-content: start;
+}
+
+.location-group {
+  display: grid;
+  gap: 6px;
+}
+
+.location-region {
+  margin: 6px 2px 0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
 .plan-row {
   display: flex;
   align-items: center;

@@ -58,7 +58,7 @@
 | `PHONE_TAKEN` | 409 | ဖုန်းနံပါတ်နဲ့ owner အကောင့် ရှိပြီးသား |
 | `ACCOUNT_SUSPENDED` | 403 | Admin မှ suspend လုပ်ထားသော အကောင့် (`access`, `planExpiresAt` ပါ) |
 | `SUBSCRIPTION_EXPIRED` | 403 | Trial/plan သက်တမ်းကုန် (`access`, `planExpiresAt` ပါ) |
-| `PRICING_NOT_SET` | 409 | Platform ဈေးနှုန်း မသတ်မှတ်သေးသဖြင့် payment submit ပိတ် |
+| `PRICING_NOT_SET` | 409 | Owner ရဲ့ location မသတ်မှတ်ရသေးခြင်း သို့မဟုတ် ထို location ရဲ့ monthly fee `0` ဖြစ်သဖြင့် payment submit ပိတ် |
 | `PAYMENT_ALREADY_REVIEWED` | 409 | Admin က ထပ် approve/reject လုပ်ရန် ကြိုးစားမှု |
 | `PAYMENT_PENDING_EXISTS` | 409 | Owner တွင် pending payment notice တစ်စောင် ရှိနေပြီး ထပ်တင်ရန် ကြိုးစားမှု |
 | `PAYMENT_REVIEW_PENDING` | 409 | Pending payment notice ကို admin မစစ်ခင် owner က ဖျက်ရန် ကြိုးစားမှု |
@@ -110,6 +110,8 @@ Owner အကောင့်အသစ် ဖွင့်သည်။ ၇ ရက�
     "status": "active",
     "plan": "trial",
     "planExpiresAt": "2026-12-27T10:00:00Z",
+    "locationId": null,
+    "location": null,
     "access": "active",
     "trial": true
   }
@@ -153,10 +155,34 @@ Auth required။ လက်ရှိ owner profile + derived `access` (`active`/`
 **Response 200**
 
 ```json
-{ "owner": { "id": "...", "phone": "...", "ownerName": "...", "fieldName": "...", "publicId": "...", "status": "active", "plan": "monthly", "planMonths": 1, "planExpiresAt": "2027-01-19T10:00:00Z", "access": "active", "trial": false, "remainingMonths": 0, "remainingDays": 27, "remainingDaysTotal": 27 } }
+{
+  "owner": {
+    "id": "...",
+    "phone": "...",
+    "ownerName": "...",
+    "fieldName": "...",
+    "publicId": "...",
+    "status": "active",
+    "plan": "custom-3m",
+    "planMonths": 3,
+    "planExpiresAt": "2027-03-19T10:00:00Z",
+    "locationId": "yangon-hlaing",
+    "location": {
+      "id": "yangon-hlaing",
+      "region": "Yangon Region",
+      "township": "Hlaing",
+      "monthlyPrice": 30000
+    },
+    "access": "active",
+    "trial": false,
+    "remainingMonths": 2,
+    "remainingDays": 25,
+    "remainingDaysTotal": 85
+  }
+}
 ```
 
-> App ရဲ့ sync engine က ဒီ endpoint ကို အရင် fetch ပြီး profile/subscription cache ကို local မှာ သိမ်းသည်။ `access != active` ဆို read-only mode ဝင်သည်။
+> `location` ကို `PlatformSettings.locations` မှ **live** resolve လုပ်သည် — admin fee ပြောင်းလဲမှုကို owner profile response တွင် ချက်ချင်းတွေ့ရသည်။ Owner ကို location မသတ်မှတ်ရသေးရင် `locationId: null`, `location: null`။ App ရဲ့ sync engine က ဒီ endpoint ကို အရင် fetch ပြီး profile/subscription cache ကို local မှာ သိမ်းသည်။ `access != active` ဆို read-only mode ဝင်သည်။
 
 ### PATCH `/account/me`
 
@@ -191,7 +217,8 @@ Auth required (write guard မလို — expired/suspended owner လည်း
 
 ```json
 {
-  "plan": "3m",
+  "plan": "custom",
+  "durationMonths": 3,
   "method": "kbzpay",
   "senderName": "U Kyaw",
   "senderPhone": "09 123 456 789",
@@ -200,11 +227,12 @@ Auth required (write guard မလို — expired/suspended owner လည်း
 }
 ```
 
-- `plan`: platform admin သတ်မှတ်ထားသော configured plan id (legacy `monthly`/`yearly` လည်း ရ) **သို့မဟုတ် `"custom"`**။
-- `durationMonths`: `plan = "custom"` ဖြစ်ရင် မဖြစ်မနေ ပို့ရမည် (int ၁–၁၂၀); configured plan အတွက် မလိုပါ။
-- Custom month rate = 1-month plan price (`monthlyUnitPrice(platformSettings)`); server က `plan = "custom-{N}m"`, `amount = monthlyRate × N` အဖြစ် တွက်သည်။ 1-month plan price မရှိရင် `400 VALIDATION_ERROR`။
+- `plan`: `monthly` (1 month)၊ `yearly` (12 months) **သို့မဟုတ် `"custom"`**။ Global plan catalog ကို location-based pricing ဖြင့် အစားထိုးထားသည်။
+- `durationMonths`: `plan = "custom"` ဖြစ်ရင် မဖြစ်မနေ ပို့ရမည် (int ၁–၁၂၀); `monthly`/`yearly` အတွက် မလိုပါ။
+- Server က owner ရဲ့ assigned location ကို `PlatformSettings.locations` မှ live ဖတ်ပြီး `amount = location.monthlyPrice × durationMonths` ကို တွက်သည် — `monthly` = fee × 1, `yearly` = fee × 12, `custom` = fee × N; `plan = "custom-{N}m"` သိမ်းသည်။
+- Owner တွင် location မရှိ သို့မဟုတ် location ရဲ့ `monthlyPrice <= 0` ဖြစ်ရင် `409 PRICING_NOT_SET` (message တွင် admin ကို ဆက်သွယ်ရန် ပါသည်)။
 - `method`: `kbzpay` \| `wavepay` \| `bank`; `senderName` (ငွေလွှဲအကောင့် အမည်) မဖြစ်မနေ ၁–၁၀၀ စာလုံး; `senderPhone` ဖုန်းပုံစံ ၆–၃၀; `reference` ≤ ၁၀၀; `note` ≤ ၅၀၀။
-- `amount` ကို client မပို့ရ — server က ရွေးထားသော plan/ဈေးနှုန်းမှ derive လုပ်သည်။
+- `amount` ကို client မပို့ရ — server က သတ်မှတ်ထားသော location fee မှ derive လုပ်သည်။ Fee ပြောင်းလဲမှုသည် assigned owner အားလုံးအတွက် ချက်ချင်း live ဖြစ်ပြီး တင်ပြီး/approve ပြီး payment records များရဲ့ `amount` ကို မပြောင်းပါ။
 - Owner တစ်ဦးတွင် `pending` notice တစ်စောင်သာ ရှိနိုင်သည် — ရှိနေစဉ် ထပ်တင်ရင် `409 PAYMENT_PENDING_EXISTS`။
 
 **Response 201:** `{ "payment": { ...publicPayment } }` (`senderName`, `durationMonths`, `deletedByOwnerAt: null` ပါ)
@@ -628,13 +656,9 @@ Platform ဈေးနှုန်းနဲ့ manual transfer အချက်အ
 
 ```json
 {
-  "monthlyPrice": 30000,
-  "yearlyPrice": 300000,
-  "plans": [
-    { "id": "monthly", "durationMonths": 1, "price": 30000 },
-    { "id": "3m-uuid", "durationMonths": 3, "price": 80000 },
-    { "id": "6m-uuid", "durationMonths": 6, "price": 150000 },
-    { "id": "yearly", "durationMonths": 12, "price": 300000 }
+  "locations": [
+    { "id": "yangon-hlaing", "region": "Yangon Region", "township": "Hlaing", "monthlyPrice": 30000 },
+    { "id": "shan-taunggyi", "region": "Shan State", "township": "Taunggyi", "monthlyPrice": 0 }
   ],
   "kbzpayName": "U Aung",
   "kbzpayPhone": "09xxxxxxxxx",
@@ -647,7 +671,8 @@ Platform ဈေးနှုန်းနဲ့ manual transfer အချက်အ
 }
 ```
 
-- `plans`: admin သတ်မှတ်ထားသော plan catalog (durationMonths 1–120, price > 0); app က ဒီ list ကို plan chips အဖြစ် ပြသည်။ `monthlyPrice`/`yearlyPrice` က legacy client အတွက် ဆက်ပေးထားပြီး 1m/12m plan ကနေ derive လုပ်သည်။ Plan မရှိ / ဈေးနှုန်း ၀ ဆိုရင် `plans: []` နှင့် `PRICING_NOT_SET`။
+- `locations`: Region/State + Township အလိုက် pricing locations များ (region/township အလိုက် sort လုပ်ထားသည်)။ Default starter locations (တိုင်းဒေသကြီး/ပြည်နယ် ၁၅ ခုမှ မြို့နယ် ၅၂ ခု) ကို ပထမဆုံးအကြိမ် seed လုပ်ပြီး `monthlyPrice: 0` (မသတ်မှတ်ရေး) ထားသည် — admin က သတ်မှတ်နိုင်သည်။ Location အားလုံးကို admin က add/edit/delete လုပ်နိုင်သည်။
+- Owner တစ်ဦးချင်းရဲ့ ဈေးနှုန်းကို `/account/me` ရဲ့ `location` (live resolved) မှ ရသည်။ Owner ရဲ့ location fee `0` သို့မဟုတ် unassigned ဖြစ်ရင် payment submit ကို `409 PRICING_NOT_SET` ဖြင့် ပိတ်သည်။
 
 ### GET `/public/schedule/:publicId?date=YYYY-MM-DD`
 
@@ -699,7 +724,7 @@ Login မလိုဘဲ ဖွင့်နိုင်သော မြန်မ
 ## 9. Admin (platform admin, role `admin`)
 
 Admin token ကို `POST /admin/login` ကနေ ရသည်။ Credentials က env `ADMIN_USERNAME` (default `admin`) / `ADMIN_PASSWORD` (production ≥ ၈ လုံး မဖြစ်မနေ)။ Admin token ကို `requireAdmin` က စစ်သည်။
-Web panel: `GET /admin` (`/admin-assets/*` assets)။ `/` က `/admin` သို့ redirect လုပ်သည်။ Admin UI ၏ **User management** tab တွင် Total / Active / Paid / Trial / Expired / Suspended summary cards, owner search/filter (status/access/planType), owner info (name, field, phone, public link, plan duration, expiry) နှင့် manage actions (suspend/activate, extend, edit months/expiry, delete) ပါသည်။
+Web panel: `GET /admin` (`/admin-assets/*` assets)။ `/` က `/admin` သို့ redirect လုပ်သည်။ Admin UI ၏ **User management** tab တွင် Total / Active / Paid / Trial / Expired / Suspended summary cards, owner search/filter (status/access/planType/**location**), owner info (name, field, phone, public link, plan duration, expiry, location) နှင့် manage actions (assign location, suspend/activate, extend monthly/yearly/custom months, edit months/expiry, delete) ပါသည်။ **Pricing & payment info** tab တွင် Region/State + Township location pricing CRUD (monthly fee MMK, `0` = fee not set) နှင့် transfer details ရှိသည်။
 
 ### POST `/admin/login`
 
@@ -730,12 +755,12 @@ Admin User Management dashboard အတွက် summary counts များ။
 
 ### GET `/admin/owners`
 
-**Query:** `query` (phone/ownerName/fieldName/publicId — case-insensitive), `status` (`active`/`suspended`), `access` (`active`/`expired`/`suspended` — တိကျသော access အလိုက် server-side filter; pagination/total နှင့် ကိုက်ညီသည်), `planType` (`paid`/`trial`), `page` (default 1), `limit` (default 50, max 200)။
+**Query:** `query` (phone/ownerName/fieldName/publicId — case-insensitive), `status` (`active`/`suspended`), `access` (`active`/`expired`/`suspended` — တိကျသော access အလိုက် server-side filter; pagination/total နှင့် ကိုက်ညီသည်), `planType` (`paid`/`trial`), `locationId` (assigned pricing location filter), `page` (default 1), `limit` (default 50, max 200)။
 
 **Response 200**
 
 ```json
-{ "items": [ { "id": "...", "phone": "...", "ownerName": "...", "fieldName": "...", "publicId": "...", "status": "active", "plan": "trial", "planMonths": 0, "planExpiresAt": "...", "access": "active", "trial": true, "remainingMonths": 0, "remainingDays": 7, "remainingDaysTotal": 7 } ], "total": 1, "page": 1, "limit": 50 }
+{ "items": [ { "id": "...", "phone": "...", "ownerName": "...", "fieldName": "...", "publicId": "...", "status": "active", "plan": "trial", "planMonths": 0, "planExpiresAt": "...", "locationId": "yangon-hlaing", "location": { "id": "yangon-hlaing", "region": "Yangon Region", "township": "Hlaing", "monthlyPrice": 30000 }, "access": "active", "trial": true, "remainingMonths": 0, "remainingDays": 7, "remainingDaysTotal": 7 } ], "total": 1, "page": 1, "limit": 50 }
 ```
 
 ### GET `/admin/owners/:id`
@@ -744,9 +769,10 @@ Admin User Management dashboard အတွက် summary counts များ။
 
 ### PATCH `/admin/owners/:id`
 
-**Request:** `{ "ownerName"?, "fieldName"?, "status"?: "active" | "suspended" }` (အနည်းဆုံး တစ်ခု)
+**Request:** `{ "ownerName"?, "fieldName"?, "status"?: "active" | "suspended", "locationId"?: string | null }` (အနည်းဆုံး တစ်ခု)
 
-**Response 200:** `{ "owner": publicOwner }`။ Suspend လုပ်ရင် owner ရဲ့ write အားလုံး `403 ACCOUNT_SUSPENDED`။
+- `locationId`: ရှိပြီးသား location id ကို assign လုပ်သည်; `null` ဖြင့် unassign လုပ်သည်။ မရှိသော location id ဆို `400 VALIDATION_ERROR`။
+- **Response 200:** `{ "owner": publicOwner }` (`locationId` + live `location` ပါ)။ Suspend လုပ်ရင် owner ရဲ့ write အားလုံး `403 ACCOUNT_SUSPENDED`။
 
 ### DELETE `/admin/owners/:id`
 
@@ -762,9 +788,9 @@ Admin User Management dashboard အတွက် summary counts များ။
 
 ### POST `/admin/owners/:id/extend`
 
-**Request:** `{ "plan": "monthly" | "yearly" | "<configured plan id>" }` သို့မဟုတ် `{ "durationMonths": 1..120, "plan"?: "custom-2m" }`
+**Request:** `{ "plan": "monthly" | "yearly" }` သို့မဟုတ် `{ "durationMonths": 1..120, "plan"?: "custom-2m" }` (legacy `custom-Nm` plan string ကိုလည်း လက်ခံသည်)
 
-**Response 200:** `{ "owner": publicOwner }` — `planExpiresAt = max(now, currentExpiry) + durationDays(months)` (၁ လ = ၃၀ ရက်၊ ၁၂ လ = ၃၆၅ ရက်၊ အခြား N လ = N×၃၀ ရက်); `plan` update ဖြစ်ပြီး `planMonths` သည် **စုစုပေါင်း** (`ယခင် planMonths + durationMonths`; trial = 0) ဖြစ်သည်။ Plan id မရှိရင် `400 VALIDATION_ERROR`။
+**Response 200:** `{ "owner": publicOwner }` — `planExpiresAt = max(now, currentExpiry) + durationDays(months)` (၁ လ = ၃၀ ရက်၊ ၁၂ လ = ၃၆၅ ရက်၊ အခြား N လ = N×၃၀ ရက်); `plan` update ဖြစ်ပြီး `planMonths` သည် **စုစုပေါင်း** (`ယခင် planMonths + durationMonths`; trial = 0) ဖြစ်သည်။ မမှန်သော plan/duration ဆို `400 VALIDATION_ERROR`။ Global plan catalog မရှိတော့ပါ။
 
 ### POST `/admin/owners/:id/plan-months`
 
@@ -787,7 +813,7 @@ Admin က ရွေးထားသော စုစုပေါင်းလနှ
 **Response 200**
 
 ```json
-{ "items": [ { "id": "pay-uuid", "ownerId": "owner-uuid", "plan": "3m-uuid", "durationMonths": 3, "amount": 80000, "method": "kbzpay", "senderPhone": "09123456789", "senderName": "U Kyaw", "reference": "REF123", "note": null, "status": "pending", "reviewNote": null, "reviewedAt": null, "deletedByOwnerAt": null, "createdAt": "...", "owner": { "...": "publicOwner" } } ], "total": 1, "page": 1, "limit": 50 }
+{ "items": [ { "id": "pay-uuid", "ownerId": "owner-uuid", "plan": "custom-3m", "durationMonths": 3, "amount": 90000, "method": "kbzpay", "senderPhone": "09123456789", "senderName": "U Kyaw", "reference": "REF123", "note": null, "status": "pending", "reviewNote": null, "reviewedAt": null, "deletedByOwnerAt": null, "createdAt": "...", "owner": { "...": "publicOwner" } } ], "total": 1, "page": 1, "limit": 50 }
 ```
 
 ### POST `/admin/payments/:id/approve`
@@ -812,13 +838,17 @@ Admin က ရွေးထားသော စုစုပေါင်းလနှ
 
 ### GET `/admin/platform-settings`
 
-**Response 200:** `publicPlatformInfo` (see `/public/platform`)။ မရှိသေးရင် default (0/empty) ကို upsert လုပ်ပြီး ပြန်။
+**Response 200:** `publicPlatformInfo` (see `/public/platform`) — `locations` array (default starter Myanmar locations ပါ) + transfer details။ မရှိသေးရင် default locations (fee 0) + empty transfer fields ကို upsert လုပ်ပြီး ပြန်။ `locationsInitialized` flag ဖြင့် default seeding ကို တစ်ကြိမ်သာ လုပ်ပြီး admin ဖျက်ထားသော location များကို ပြန်မဖြည့်ပါ။
 
 ### PUT `/admin/platform-settings`
 
-**Request:** `publicPlatformInfo` fields (partial) — `plans: [{ "id"?: string, "durationMonths": 1..120, "price": 1..100000000 }]`, KBZPay/WavePay/bank fields, `instructions`; legacy `monthlyPrice`/`yearlyPrice` int ≥ 0 (client က `plans` မပို့ဘဲ legacy fields ပို့ရင် `plans` ရှင်းပြီး legacy pricing mode ပြန်သုံး။ `plans` ပို့ရင် 1m/12m price ကို `monthlyPrice`/`yearlyPrice` သို့ auto derive လုပ်။ `id` မပါရင် server က UUID generate လုပ်; id ထပ်ရင် သို့မဟုတ် `durationMonths` ထပ်ရင် `400 VALIDATION_ERROR`။)
+**Request:** `publicPlatformInfo` fields (partial) — `locations: [{ "id"?: string, "region": string (1–100), "township": string (1–100), "monthlyPrice": int 0..100000000 }]`, KBZPay/WavePay/bank fields, `instructions`။
 
-**Response 200:** updated `publicPlatformInfo` — `/api/v1/public/platform` မှာ ချက်ချင်းထင်ဟပ်။ /admin UI တွင် presets (1/3/6/12 months) + custom months ထည့်နိုင်ပြီး plan တစ်ခုစီကို `Edit` modal (လအရေအတွက် + ကျသင့်ငွေ) ဖြင့် ပြင်နိုင်သည်; Edit/Add/Remove လုပ်ရင် `PUT /admin/platform-settings` ဖြင့် ချက်ချင်း save ဖြစ်သည်။ Owner custom months ဈေးနှုန်းသည် 1-month plan price ကို အခြေခံသည်။
+- `locations` ကို အစားထိုး save လုပ်သည် (max 100)။ `id` မပါရင် server က UUID generate လုပ်; id ထပ် သို့မဟုတ် `region + township` (case-insensitive) ထပ်ရင် `400 VALIDATION_ERROR`။
+- `monthlyPrice: 0` = fee မသတ်မှတ်သေးခြင်း (owner payment blocked); > 0 = ထို location ရဲ့ 1 month fee။ Location များကို admin က add/edit/delete လုပ်နိုင်သည်။
+- Location တစ်ခုကို ဖျက်လိုက်ရင် ထို location ကို assign ထားသော owners အားလုံး၏ `locationId` ကို `null` ပြောင်းပြီး payment blocked ဖြစ်စေသည်။
+
+**Response 200:** updated `publicPlatformInfo` — `/api/v1/public/platform`, `/account/me`, admin owners list တို့မှာ ချက်ချင်းထင်ဟပ်။ /admin UI ၏ **Pricing & payment info** tab တွင် Region/State အလိုက် group လုပ်ထားသော location list, `Edit` (region/township/fee), `Delete` နှင့် `+ Add location` modal ရှိပြီး Edit/Add/Remove လုပ်ရင် `PUT /admin/platform-settings` ဖြင့် ချက်ချင်း save ဖြစ်သည်။ Owner fee `monthly` = fee × 1, `yearly` = fee × 12, custom months = fee × N ဖြင့် တွက်သည်။
 
 ---
 
@@ -895,7 +925,7 @@ Auto-delete sets `deletedAt`, `deletedBy: 'system'` and `deleteReason` (`confirm
 - [x] PIN/recovery/lockout = device-local သာ; server endpoints (`/auth/setup`, PIN `/auth/login`, `/auth/credentials`, `/auth/recovery`, `/auth/change-pin`, server lockout) ဖျက်ပြီး
 - [x] Owner-scoped tenant data; cross-tenant id → 404; sync foreign id → `FORBIDDEN`
 - [x] Expired/suspended read-only: write endpoints + `/sync/push` ကို 403; reads ဆက်
-- [x] Payment amount server-derived (custom months = 1-month price × months); one-time review only; one pending notice per owner; owner soft delete reviewed history with admin audit retained
+- [x] Payment amount server-derived from assigned location fee (monthly = fee, yearly = fee × 12, custom months = fee × N); one-time review only; one pending notice per owner; owner soft delete reviewed history with admin audit retained
 - [x] Public schedule per owner `/schedule/:publicId` + `/api/v1/public/schedule/:publicId`; platform info `/api/v1/public/platform`
 - [x] Admin web panel `/admin` static (CSP-safe, sessionStorage token; light/dark theme toggle localStorage)
-- [x] Plan catalog in `PlatformSettings.plans`; payment requires `senderName`; custom expense categories sync via `expenseCategories`
+- [x] Location-based pricing in `PlatformSettings.locations` (Region/State + Township + monthlyPrice, default starter locations fee 0, admin CRUD); owner `locationId` assignment; payment requires `senderName`; custom expense categories sync via `expenseCategories`

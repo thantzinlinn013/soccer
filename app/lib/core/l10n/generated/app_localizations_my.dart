@@ -670,7 +670,27 @@ class AppLocalizationsMy extends AppLocalizations {
       'ဈေးနှုန်း မသတ်မှတ်ရသေးပါ။ Platform admin ကို ဆက်သွယ်ပါ။';
 
   @override
-  String get platformPlans => 'အစီအစဉ် ရွေးပါ';
+  String get billingLocation => 'သင့်တည်နေရာ';
+
+  @override
+  String get billingMonthlyFee => 'လစဉ်ကြေး';
+
+  @override
+  String get billingLocationUnassigned => 'မသတ်မှတ်ရသေးပါ';
+
+  @override
+  String get billingFeeNotSet => 'လစဉ်ကြေး မသတ်မှတ်ရသေးပါ';
+
+  @override
+  String get locationNotAssigned =>
+      'သင့်အကောင့်အတွက် တည်နေရာ မသတ်မှတ်ရသေးပါ။ တည်နေရာနှင့် လစဉ်ကြေး သတ်မှတ်ရန် platform admin ကို ဆက်သွယ်ပါ။';
+
+  @override
+  String get pricingNotSetForLocation =>
+      'သင့်တည်နေရာအတွက် ဈေးနှုန်း မသတ်မှတ်ရသေးပါ။ Platform admin ကို ဆက်သွယ်ပါ။';
+
+  @override
+  String get platformPlans => 'ကာလ ရွေးပါ';
 
   @override
   String get perMonth => 'တစ်လ';
@@ -726,7 +746,8 @@ class AppLocalizationsMy extends AppLocalizations {
       'ငွေပေးချေမှု ပို့ပြီးပါပြီ။ Admin အတည်ပြုချက်ကို စောင့်ပါ။';
 
   @override
-  String get pricingNotConfiguredError => 'သက်တမ်း ဈေးနှုန်း မသတ်မှတ်ရသေးပါ။';
+  String get pricingNotConfiguredError =>
+      'သင့်တည်နေရာအတွက် ဈေးနှုန်း မသတ်မှတ်ရသေးပါ။ Platform admin ကို ဆက်သွယ်ပါ။';
 
   @override
   String get paymentHistory => 'ကျွန်ုပ်၏ ငွေပေးချေမှု အကြောင်းကြားချက်များ';

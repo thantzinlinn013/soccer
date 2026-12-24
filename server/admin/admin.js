@@ -9,14 +9,14 @@
   var state = {
     token: null,
     tab: 'owners',
-    plans: [],
-    plansLoaded: false,
+    locations: [],
+    locationsLoaded: false,
     owners: { page: 1, limit: 20, total: 0, items: [] },
     payments: { page: 1, limit: 20, total: 0, items: [] },
     editingOwnerId: null,
-    editingPlanIndex: null,
-    editingPlanIsNew: false,
-    editingPlanMonths: 1,
+    editingLocationIndex: null,
+    editingLocationIsNew: false,
+    editingOwnerLocationOwnerId: null,
   };
 
   var nodes = {
@@ -33,6 +33,7 @@
     ownerStatus: document.getElementById('owner-status'),
     ownerAccess: document.getElementById('owner-access'),
     ownerPlan: document.getElementById('owner-plan'),
+    ownerLocation: document.getElementById('owner-location'),
     ownerRefresh: document.getElementById('owner-refresh'),
     ownerError: document.getElementById('owner-error'),
     statsGrid: document.getElementById('stats-grid'),
@@ -53,9 +54,16 @@
     toast: document.getElementById('toast'),
     loginThemeToggle: document.getElementById('login-theme-toggle'),
     appThemeToggle: document.getElementById('app-theme-toggle'),
-    plansList: document.getElementById('plans-list'),
-    addCustomPlan: document.getElementById('add-custom-plan'),
-    addPlanButtons: document.querySelectorAll('[data-add-plan]'),
+    locationsList: document.getElementById('locations-list'),
+    addLocation: document.getElementById('add-location'),
+    editOwnerLocationModal: document.getElementById('edit-owner-location-modal'),
+    editOwnerLocationOwner: document.getElementById('edit-owner-location-owner'),
+    editOwnerLocationForm: document.getElementById('edit-owner-location-form'),
+    editOwnerLocationSelect: document.getElementById('edit-owner-location-select'),
+    editOwnerLocationPreview: document.getElementById('edit-owner-location-preview'),
+    editOwnerLocationError: document.getElementById('edit-owner-location-error'),
+    editOwnerLocationCancel: document.getElementById('edit-owner-location-cancel'),
+    editOwnerLocationSave: document.getElementById('edit-owner-location-save'),
     editMonthsModal: document.getElementById('edit-months-modal'),
     editMonthsOwner: document.getElementById('edit-months-owner'),
     editMonthsForm: document.getElementById('edit-months-form'),
@@ -72,15 +80,16 @@
     deleteOwnerError: document.getElementById('delete-owner-error'),
     deleteOwnerCancel: document.getElementById('delete-owner-cancel'),
     deleteOwnerConfirm: document.getElementById('delete-owner-confirm'),
-    editPlanModal: document.getElementById('edit-plan-modal'),
-    editPlanTitle: document.getElementById('edit-plan-title'),
-    editPlanSubtitle: document.getElementById('edit-plan-subtitle'),
-    editPlanForm: document.getElementById('edit-plan-form'),
-    editPlanMonths: document.getElementById('edit-plan-months'),
-    editPlanPrice: document.getElementById('edit-plan-price'),
-    editPlanError: document.getElementById('edit-plan-error'),
-    editPlanCancel: document.getElementById('edit-plan-cancel'),
-    editPlanSave: document.getElementById('edit-plan-save'),
+    editLocationModal: document.getElementById('edit-location-modal'),
+    editLocationTitle: document.getElementById('edit-location-title'),
+    editLocationSubtitle: document.getElementById('edit-location-subtitle'),
+    editLocationForm: document.getElementById('edit-location-form'),
+    editLocationRegion: document.getElementById('edit-location-region'),
+    editLocationTownship: document.getElementById('edit-location-township'),
+    editLocationPrice: document.getElementById('edit-location-price'),
+    editLocationError: document.getElementById('edit-location-error'),
+    editLocationCancel: document.getElementById('edit-location-cancel'),
+    editLocationSave: document.getElementById('edit-location-save'),
   };
 
   function loadToken() {
@@ -153,6 +162,23 @@
   function money(value) {
     var number = Number(value || 0);
     return number.toLocaleString('en-US') + ' MMK';
+  }
+
+  function locationPlace(location) {
+    if (!location) return 'Unassigned';
+    return (location.region || '') + ' · ' + (location.township || '');
+  }
+
+  function locationFee(location) {
+    if (!location) return 'Unassigned';
+    return Number(location.monthlyPrice) > 0
+      ? money(location.monthlyPrice) + '/month'
+      : 'Fee not set';
+  }
+
+  function ownerLocationText(owner) {
+    if (!owner || !owner.location) return 'Unassigned';
+    return locationPlace(owner.location) + ' · ' + locationFee(owner.location);
   }
 
   function toDateTimeLocal(value) {
@@ -491,26 +517,18 @@
       '<div><span>Public ID</span>' +
       escapeHtml(owner.publicId) +
       '</div>' +
+      '<div><span>Location</span>' +
+      escapeHtml(ownerLocationText(owner)) +
+      '</div>' +
       '</div>' +
       '<div class="actions">' +
+      '<button class="btn" data-action="edit-location-owner" type="button">Location…</button>' +
       (suspended
         ? '<button class="btn" data-action="activate" type="button">Activate</button>'
         : '<button class="btn danger" data-action="suspend" type="button">Suspend</button>') +
-      (state.plans.length
-        ? state.plans
-            .map(function (plan) {
-              return (
-                '<button class="btn" data-action="extend-plan" data-plan="' +
-                escapeHtml(plan.id) +
-                '" type="button">+' +
-                escapeHtml(planDurationText(plan.durationMonths)) +
-                '</button>'
-              );
-            })
-            .join('') +
-          '<button class="btn" data-action="extend-custom" type="button">Custom months…</button>'
-        : '<button class="btn" data-action="extend-monthly" type="button">Extend 30 days</button>' +
-          '<button class="btn" data-action="extend-yearly" type="button">Extend 365 days</button>') +
+      '<button class="btn" data-action="extend-monthly" type="button">+1 month</button>' +
+      '<button class="btn" data-action="extend-yearly" type="button">+12 months</button>' +
+      '<button class="btn" data-action="extend-custom" type="button">Custom months…</button>' +
       '</div>' +
       '</article>'
     );
@@ -542,6 +560,9 @@
       if (nodes.ownerAccess.value) params.set('access', nodes.ownerAccess.value);
       if (nodes.ownerPlan && nodes.ownerPlan.value) {
         params.set('planType', nodes.ownerPlan.value);
+      }
+      if (nodes.ownerLocation && nodes.ownerLocation.value) {
+        params.set('locationId', nodes.ownerLocation.value);
       }
       var data = await api('GET', '/owners?' + params.toString());
       state.owners.items = data.items || [];
@@ -745,9 +766,187 @@
     }
   }
 
-  async function ownerAction(id, action, card, button) {
+  function findOwnerById(id) {
+    for (var i = 0; i < state.owners.items.length; i += 1) {
+      if (state.owners.items[i].id === id) return state.owners.items[i];
+    }
+    return null;
+  }
+
+  function groupLocations() {
+    var groups = {};
+    state.locations.forEach(function (location) {
+      var region = location.region || 'Other';
+      if (!groups[region]) groups[region] = [];
+      groups[region].push(location);
+    });
+    return groups;
+  }
+
+  function locationOptionLabel(location) {
+    return (
+      location.township +
+      ' — ' +
+      (Number(location.monthlyPrice) > 0
+        ? money(location.monthlyPrice) + '/month'
+        : 'fee not set')
+    );
+  }
+
+  function populateOwnerLocationFilter() {
+    if (!nodes.ownerLocation) return;
+    var current = nodes.ownerLocation.value;
+    var groups = groupLocations();
+    var html = '<option value="">All locations</option>';
+    Object.keys(groups)
+      .sort()
+      .forEach(function (region) {
+        html += '<optgroup label="' + escapeHtml(region) + '">';
+        groups[region].forEach(function (location) {
+          html +=
+            '<option value="' +
+            escapeHtml(location.id) +
+            '">' +
+            escapeHtml(locationOptionLabel(location)) +
+            '</option>';
+        });
+        html += '</optgroup>';
+      });
+    nodes.ownerLocation.innerHTML = html;
+    if (
+      current &&
+      state.locations.some(function (location) {
+        return location.id === current;
+      })
+    ) {
+      nodes.ownerLocation.value = current;
+    }
+  }
+
+  function populateOwnerLocationSelect(selectedId) {
+    if (!nodes.editOwnerLocationSelect) return;
+    var groups = groupLocations();
+    var html = '<option value="">Unassigned (payment blocked)</option>';
+    Object.keys(groups)
+      .sort()
+      .forEach(function (region) {
+        html += '<optgroup label="' + escapeHtml(region) + '">';
+        groups[region].forEach(function (location) {
+          html +=
+            '<option value="' +
+            escapeHtml(location.id) +
+            '"' +
+            (location.id === selectedId ? ' selected' : '') +
+            '>' +
+            escapeHtml(locationOptionLabel(location)) +
+            '</option>';
+        });
+        html += '</optgroup>';
+      });
+    nodes.editOwnerLocationSelect.innerHTML = html;
+    nodes.editOwnerLocationSelect.value = selectedId || '';
+  }
+
+  function updateOwnerLocationPreview() {
+    if (!nodes.editOwnerLocationPreview || !nodes.editOwnerLocationSelect) return;
+    var selectedId = nodes.editOwnerLocationSelect.value;
+    var location = null;
+    for (var i = 0; i < state.locations.length; i += 1) {
+      if (state.locations[i].id === selectedId) {
+        location = state.locations[i];
+        break;
+      }
+    }
+    if (!location) {
+      nodes.editOwnerLocationPreview.textContent =
+        'Unassigned — the owner cannot submit payments until a location with a monthly fee is assigned.';
+      return;
+    }
+    var fee = Number(location.monthlyPrice) || 0;
+    if (fee <= 0) {
+      nodes.editOwnerLocationPreview.textContent =
+        location.region +
+        ' · ' +
+        location.township +
+        ' — monthly fee is not set (0 MMK). Payments are blocked until the admin sets a fee on the Pricing & payment info tab.';
+      return;
+    }
+    nodes.editOwnerLocationPreview.textContent =
+      location.region +
+      ' · ' +
+      location.township +
+      ' — monthly fee ' +
+      money(fee) +
+      '. 1 month = ' +
+      money(fee) +
+      '; custom months = months × ' +
+      money(fee) +
+      '. Fee changes apply live.';
+  }
+
+  function showOwnerLocationError(message) {
+    if (!nodes.editOwnerLocationError) return;
+    nodes.editOwnerLocationError.textContent = message;
+    nodes.editOwnerLocationError.hidden = false;
+  }
+
+  function openOwnerLocation(ownerId) {
+    var owner = findOwnerById(ownerId);
+    if (!owner || !nodes.editOwnerLocationModal) return;
+    state.editingOwnerLocationOwnerId = ownerId;
+    nodes.editOwnerLocationOwner.textContent =
+      (owner.ownerName || '') +
+      ' · ' +
+      (owner.phone || '') +
+      ' · ' +
+      ownerLocationText(owner);
+    populateOwnerLocationSelect(owner.location ? owner.location.id : '');
+    nodes.editOwnerLocationError.hidden = true;
+    nodes.editOwnerLocationError.textContent = '';
+    updateOwnerLocationPreview();
+    nodes.editOwnerLocationModal.hidden = false;
+    nodes.editOwnerLocationSelect.focus();
+  }
+
+  function closeOwnerLocation() {
+    if (!nodes.editOwnerLocationModal) return;
+    nodes.editOwnerLocationModal.hidden = true;
+    state.editingOwnerLocationOwnerId = null;
+  }
+
+  async function saveOwnerLocation(event) {
+    event.preventDefault();
+    if (!state.editingOwnerLocationOwnerId) return;
+    nodes.editOwnerLocationError.hidden = true;
+    var selected = nodes.editOwnerLocationSelect.value || null;
+    nodes.editOwnerLocationSave.disabled = true;
+    try {
+      var result = await api(
+        'PATCH',
+        '/owners/' + encodeURIComponent(state.editingOwnerLocationOwnerId),
+        { locationId: selected }
+      );
+      var updatedOwner = result && result.owner ? result.owner : null;
+      closeOwnerLocation();
+      toast('Owner location updated');
+      if (updatedOwner) updateOwnerCard(updatedOwner);
+      await loadOwners();
+    } catch (error) {
+      if (error.message !== 'Unauthorized') {
+        showOwnerLocationError(error.message);
+      }
+    } finally {
+      nodes.editOwnerLocationSave.disabled = false;
+    }
+  }
+
+  async function ownerAction(id, action, card) {
     if (action === 'edit-months') {
       openEditMonths(id);
+      return;
+    }
+    if (action === 'edit-location-owner') {
+      openOwnerLocation(id);
       return;
     }
     var buttons = card.querySelectorAll('button');
@@ -770,12 +969,6 @@
           plan: plan,
         });
         toast('Subscription extended (' + planText(plan, plan === 'yearly' ? 12 : 1) + ')');
-      } else if (action === 'extend-plan') {
-        var selectedPlan = button ? button.getAttribute('data-plan') : '';
-        result = await api('POST', '/owners/' + encodeURIComponent(id) + '/extend', {
-          plan: selectedPlan,
-        });
-        toast('Subscription extended');
       } else if (action === 'extend-custom') {
         var answer = window.prompt('Extend by how many months? (1-120)', '2');
         if (answer === null) {
@@ -834,6 +1027,9 @@
       '</span>' +
       '</div>' +
       '<div class="meta-grid">' +
+      '<div><span>Location</span>' +
+      escapeHtml(ownerLocationText(owner)) +
+      '</div>' +
       '<div><span>Method</span>' +
       escapeHtml(payment.method) +
       '</div>' +
@@ -948,261 +1144,250 @@
     'instructions',
   ];
 
-  function normalizePlans(data) {
-    var plans = Array.isArray(data.plans) ? data.plans : [];
-    if (!plans.length) {
-      plans = [];
-      if (Number(data.monthlyPrice) > 0) {
-        plans.push({
-          id: 'monthly',
-          durationMonths: 1,
-          price: Number(data.monthlyPrice),
-        });
-      }
-      if (Number(data.yearlyPrice) > 0) {
-        plans.push({
-          id: 'yearly',
-          durationMonths: 12,
-          price: Number(data.yearlyPrice),
-        });
-      }
-    }
-    return plans
-      .map(function (plan) {
+  function normalizeLocations(data) {
+    var locations = Array.isArray(data && data.locations) ? data.locations : [];
+    return locations
+      .map(function (location) {
         return {
-          id: plan.id || '',
-          durationMonths: Number(plan.durationMonths || 0),
-          price: Number(plan.price || 0),
+          id: location.id || '',
+          region: location.region || '',
+          township: location.township || '',
+          monthlyPrice: Number(location.monthlyPrice || 0),
         };
       })
+      .filter(function (location) {
+        return location.id && location.region && location.township;
+      })
       .sort(function (left, right) {
-        return left.durationMonths - right.durationMonths;
+        return (
+          left.region.localeCompare(right.region) ||
+          left.township.localeCompare(right.township)
+        );
       });
   }
 
-  function renderPlans() {
-    if (!state.plans.length) {
-      nodes.plansList.innerHTML =
-        '<p class="muted small-text">No plans yet. Add a preset duration or a custom one.</p>';
+  function renderLocations() {
+    if (!nodes.locationsList) return;
+    if (!state.locations.length) {
+      nodes.locationsList.innerHTML =
+        '<p class="muted small-text">No locations yet. Add a region/state and township.</p>';
       return;
     }
-    nodes.plansList.innerHTML = state.plans
-      .map(function (plan, index) {
+    var groups = {};
+    state.locations.forEach(function (location, index) {
+      if (!groups[location.region]) groups[location.region] = [];
+      groups[location.region].push({ location: location, index: index });
+    });
+    nodes.locationsList.innerHTML = Object.keys(groups)
+      .sort()
+      .map(function (region) {
         return (
-          '<div class="plan-row" data-index="' +
-          index +
-          '">' +
-          '<div class="plan-summary">' +
-          '<strong>' +
-          escapeHtml(planDurationText(plan.durationMonths)) +
-          '</strong>' +
-          '<span>' +
-          escapeHtml(money(plan.price)) +
-          '</span>' +
-          (Number(plan.durationMonths) === 1
-            ? '<span class="muted small-text">1-month rate for custom months</span>'
-            : '') +
-          '</div>' +
-          '<div class="plan-actions">' +
-          '<button class="btn small" type="button" data-edit-plan="' +
-          index +
-          '">Edit</button>' +
-          '<button class="btn danger small" type="button" data-remove-plan="' +
-          index +
-          '">Remove</button>' +
-          '</div>' +
+          '<div class="location-group">' +
+          '<h4 class="location-region">' +
+          escapeHtml(region) +
+          '</h4>' +
+          groups[region]
+            .map(function (item) {
+              var location = item.location;
+              var index = item.index;
+              var fee = Number(location.monthlyPrice) || 0;
+              return (
+                '<div class="plan-row" data-location-index="' +
+                index +
+                '">' +
+                '<div class="plan-summary">' +
+                '<strong>' +
+                escapeHtml(location.township) +
+                '</strong>' +
+                (fee > 0
+                  ? '<span class="badge neutral">' +
+                    escapeHtml(money(fee)) +
+                    '/month</span>'
+                  : '<span class="badge trial">Fee not set — payments blocked</span>') +
+                '</div>' +
+                '<div class="plan-actions">' +
+                '<button class="btn small" type="button" data-edit-location="' +
+                index +
+                '">Edit</button>' +
+                '<button class="btn danger small" type="button" data-remove-location="' +
+                index +
+                '">Delete</button>' +
+                '</div>' +
+                '</div>'
+              );
+            })
+            .join('') +
           '</div>'
         );
       })
       .join('');
   }
 
-  function validatePlans(plans) {
-    var seenMonths = {};
+  function validateLocations(locations) {
+    var seenPlaces = {};
     var payload = [];
-    for (var i = 0; i < plans.length; i += 1) {
-      var months = parseInt(plans[i].durationMonths, 10) || 0;
-      var price = parseInt(plans[i].price, 10) || 0;
-      if (months < 1 || months > 120) {
-        throw new Error('Plan duration must be between 1 and 120 months.');
+    for (var i = 0; i < locations.length; i += 1) {
+      var region = String(locations[i].region || '').trim();
+      var township = String(locations[i].township || '').trim();
+      var price = parseInt(locations[i].monthlyPrice, 10);
+      if (Number.isNaN(price)) price = 0;
+      if (!region) {
+        throw new Error('Region / State is required.');
       }
-      if (price <= 0) {
-        throw new Error('Each plan price must be greater than zero.');
+      if (!township) {
+        throw new Error('Township is required.');
       }
-      if (seenMonths[months]) {
-        throw new Error('A ' + planDurationText(months) + ' plan already exists.');
+      if (price < 0 || price > 100000000) {
+        throw new Error('Monthly fee must be between 0 and 100,000,000 MMK.');
       }
-      seenMonths[months] = true;
-      var entry = { durationMonths: months, price: price };
-      if (plans[i].id) entry.id = plans[i].id;
+      var key = (region + '::' + township).toLowerCase();
+      if (seenPlaces[key]) {
+        throw new Error('Location already exists: ' + region + ' · ' + township);
+      }
+      seenPlaces[key] = true;
+      var entry = { region: region, township: township, monthlyPrice: price };
+      if (locations[i].id) entry.id = locations[i].id;
       payload.push(entry);
     }
     return payload;
   }
 
-  async function persistPlans(plans, successMessage) {
+  async function persistLocations(locations, successMessage) {
     var saved = await api('PUT', '/platform-settings', {
-      plans: validatePlans(plans),
+      locations: validateLocations(locations),
     });
-    state.plans = normalizePlans(saved);
-    state.plansLoaded = true;
-    renderPlans();
+    state.locations = normalizeLocations(saved);
+    state.locationsLoaded = true;
+    renderLocations();
+    populateOwnerLocationFilter();
     nodes.settingsSaved.hidden = false;
     if (successMessage) toast(successMessage);
   }
 
-  function availablePlanId(months, plans, skipIndex) {
-    var preferred = months === 1 ? 'monthly' : months === 12 ? 'yearly' : '';
-    if (!preferred) return '';
-    for (var i = 0; i < plans.length; i += 1) {
-      if (i !== skipIndex && plans[i].id === preferred) return '';
-    }
-    return preferred;
-  }
-
-  function openEditPlan(index, presetMonths) {
-    if (!nodes.editPlanModal) return;
-    var plan = null;
+  function openEditLocation(index) {
+    if (!nodes.editLocationModal) return;
+    var location = null;
     if (index !== null && index !== undefined) {
-      plan = state.plans[index];
-      if (!plan) return;
+      location = state.locations[index];
+      if (!location) return;
     }
-    state.editingPlanIndex = plan ? index : null;
-    state.editingPlanIsNew = !plan;
-    state.editingPlanMonths = plan
-      ? Number(plan.durationMonths)
-      : Number(presetMonths || 1);
-    if (nodes.editPlanTitle) {
-      nodes.editPlanTitle.textContent = plan
-        ? 'Edit subscription plan'
-        : 'Add subscription plan';
+    state.editingLocationIndex = location ? index : null;
+    state.editingLocationIsNew = !location;
+    if (nodes.editLocationTitle) {
+      nodes.editLocationTitle.textContent = location
+        ? 'Edit location'
+        : 'Add location';
     }
-    nodes.editPlanSubtitle.textContent = plan
-      ? 'Edit ' +
-        planDurationText(plan.durationMonths) +
-        ' plan · ' +
-        money(plan.price)
-      : 'New plan · enter months and price';
-    nodes.editPlanMonths.value = String(state.editingPlanMonths);
-    nodes.editPlanPrice.value =
-      plan && Number(plan.price) > 0 ? String(plan.price) : '';
-    nodes.editPlanError.hidden = true;
-    nodes.editPlanError.textContent = '';
-    nodes.editPlanModal.hidden = false;
-    if (plan && Number(plan.price) > 0) nodes.editPlanMonths.focus();
-    else nodes.editPlanPrice.focus();
+    nodes.editLocationSubtitle.textContent = location
+      ? (location.region || '') +
+        ' · ' +
+        (location.township || '') +
+        ' · ' +
+        locationFee(location)
+      : 'New region/state + township pricing location';
+    nodes.editLocationRegion.value = location ? location.region : '';
+    nodes.editLocationTownship.value = location ? location.township : '';
+    nodes.editLocationPrice.value = location
+      ? String(Number(location.monthlyPrice) || 0)
+      : '0';
+    nodes.editLocationError.hidden = true;
+    nodes.editLocationError.textContent = '';
+    nodes.editLocationModal.hidden = false;
+    nodes.editLocationRegion.focus();
   }
 
-  function closeEditPlan() {
-    if (!nodes.editPlanModal) return;
-    nodes.editPlanModal.hidden = true;
-    state.editingPlanIndex = null;
-    state.editingPlanIsNew = false;
+  function closeEditLocation() {
+    if (!nodes.editLocationModal) return;
+    nodes.editLocationModal.hidden = true;
+    state.editingLocationIndex = null;
+    state.editingLocationIsNew = false;
   }
 
-  function showEditPlanError(message) {
-    nodes.editPlanError.textContent = message;
-    nodes.editPlanError.hidden = false;
+  function showEditLocationError(message) {
+    nodes.editLocationError.textContent = message;
+    nodes.editLocationError.hidden = false;
   }
 
-  async function saveEditPlan(event) {
+  async function saveEditLocation(event) {
     event.preventDefault();
-    nodes.editPlanError.hidden = true;
-    var months = parseInt(nodes.editPlanMonths.value, 10);
-    if (!months || months < 1 || months > 120) {
-      showEditPlanError('Enter a number of months between 1 and 120.');
+    nodes.editLocationError.hidden = true;
+    var region = nodes.editLocationRegion.value.trim();
+    var township = nodes.editLocationTownship.value.trim();
+    var rawPrice = nodes.editLocationPrice.value.trim();
+    var price = rawPrice === '' ? 0 : parseInt(rawPrice, 10);
+    if (!region) {
+      showEditLocationError('Region / State is required.');
       return;
     }
-    var price = parseInt(nodes.editPlanPrice.value, 10);
-    if (!price || price < 1) {
-      showEditPlanError('Enter a plan price greater than zero (MMK).');
+    if (!township) {
+      showEditLocationError('Township is required.');
       return;
     }
-    var index = state.editingPlanIndex;
-    var isNew = state.editingPlanIsNew || index === null;
-    var candidate = state.plans.slice();
-    for (var i = 0; i < candidate.length; i += 1) {
-      if (i !== index && Number(candidate[i].durationMonths) === months) {
-        showEditPlanError(
-          'A ' + planDurationText(months) + ' plan already exists.'
-        );
-        return;
-      }
+    if (Number.isNaN(price) || price < 0 || price > 100000000) {
+      showEditLocationError('Enter a monthly fee between 0 and 100,000,000 MMK.');
+      return;
     }
-    var id = '';
-    if (!isNew && state.plans[index]) {
-      var oldPlan = state.plans[index];
-      if (Number(oldPlan.durationMonths) === months) id = oldPlan.id || '';
-      else id = availablePlanId(months, candidate, index);
-    } else {
-      id = availablePlanId(months, candidate, -1);
-    }
-    var updated = { id: id, durationMonths: months, price: price };
+    var index = state.editingLocationIndex;
+    var isNew = state.editingLocationIsNew || index === null;
+    var candidate = state.locations.slice();
+    var existingId = !isNew && state.locations[index] ? state.locations[index].id : '';
+    var updated = {
+      id: existingId,
+      region: region,
+      township: township,
+      monthlyPrice: price,
+    };
     if (isNew) candidate.push(updated);
     else candidate[index] = updated;
-    candidate.sort(function (left, right) {
-      return left.durationMonths - right.durationMonths;
-    });
-    nodes.editPlanSave.disabled = true;
+    nodes.editLocationSave.disabled = true;
     try {
-      await persistPlans(candidate, isNew ? 'Plan added' : 'Plan updated');
-      closeEditPlan();
+      await persistLocations(candidate, isNew ? 'Location added' : 'Location updated');
+      closeEditLocation();
     } catch (error) {
       if (error.message !== 'Unauthorized') {
-        showEditPlanError(error.message);
+        showEditLocationError(error.message);
       }
     } finally {
-      nodes.editPlanSave.disabled = false;
+      nodes.editLocationSave.disabled = false;
     }
   }
 
-  async function removePlan(index) {
-    var plan = state.plans[index];
-    if (!plan) return;
+  async function removeLocation(index) {
+    var location = state.locations[index];
+    if (!location) return;
     if (
       !window.confirm(
-        'Remove the ' +
-          planDurationText(plan.durationMonths) +
-          ' plan (' +
-          money(plan.price) +
-          ')?'
+        'Delete ' +
+          location.region +
+          ' · ' +
+          location.township +
+          '? Owners assigned to this location will become unassigned and cannot submit payments until reassigned.'
       )
     ) {
       return;
     }
-    var remaining = state.plans.filter(function (_plan, planIndex) {
-      return planIndex !== index;
+    var remaining = state.locations.filter(function (_location, locationIndex) {
+      return locationIndex !== index;
     });
     try {
-      await persistPlans(remaining, 'Plan removed');
+      await persistLocations(remaining, 'Location deleted');
     } catch (error) {
       if (error.message !== 'Unauthorized') toast(error.message);
     }
   }
 
-  function addPlan(durationMonths) {
-    var months = Number(durationMonths);
-    if (!months || months < 1 || months > 120) {
-      toast('Enter a number of months between 1 and 120');
-      return;
-    }
-    var exists = state.plans.some(function (plan) {
-      return Number(plan.durationMonths) === months;
-    });
-    if (exists) {
-      toast('A ' + planDurationText(months) + ' plan already exists');
-      return;
-    }
-    openEditPlan(null, months);
+  function addLocation() {
+    openEditLocation(null);
   }
 
-  async function loadPlans() {
+  async function loadLocations() {
     try {
       var data = await api('GET', '/platform-settings');
-      state.plans = normalizePlans(data);
-      state.plansLoaded = true;
+      state.locations = normalizeLocations(data);
+      state.locationsLoaded = true;
+      populateOwnerLocationFilter();
     } catch (_) {
-      state.plansLoaded = true;
+      state.locationsLoaded = true;
     }
   }
 
@@ -1215,9 +1400,10 @@
         var input = document.getElementById(field);
         if (input) input.value = data[field] == null ? '' : data[field];
       });
-      state.plans = normalizePlans(data);
-      state.plansLoaded = true;
-      renderPlans();
+      state.locations = normalizeLocations(data);
+      state.locationsLoaded = true;
+      renderLocations();
+      populateOwnerLocationFilter();
     } catch (error) {
       if (error.message !== 'Unauthorized') {
         showError(nodes.settingsError, error.message);
@@ -1230,16 +1416,7 @@
     showError(nodes.settingsError, '');
     nodes.settingsSaved.hidden = true;
 
-    var plans = [];
-    try {
-      plans = validatePlans(state.plans);
-    } catch (error) {
-      showError(nodes.settingsError, error.message);
-      return;
-    }
-
     var payload = {
-      plans: plans,
       kbzpayName: document.getElementById('kbzpayName').value.trim(),
       kbzpayPhone: document.getElementById('kbzpayPhone').value.trim(),
       wavepayName: document.getElementById('wavepayName').value.trim(),
@@ -1253,8 +1430,9 @@
     button.disabled = true;
     try {
       var saved = await api('PUT', '/platform-settings', payload);
-      state.plans = normalizePlans(saved);
-      renderPlans();
+      state.locations = normalizeLocations(saved);
+      renderLocations();
+      populateOwnerLocationFilter();
       nodes.settingsSaved.hidden = false;
       toast('Platform settings saved');
     } catch (error) {
@@ -1280,7 +1458,7 @@
       saveToken(data.token);
       nodes.loginPassword.value = '';
       showApp();
-      loadPlans().then(function () {
+      loadLocations().then(function () {
         if (state.tab === 'owners') renderOwners();
       });
       switchTab('owners');
@@ -1331,6 +1509,12 @@
       loadOwners();
     });
   }
+  if (nodes.ownerLocation) {
+    nodes.ownerLocation.addEventListener('change', function () {
+      state.owners.page = 1;
+      loadOwners();
+    });
+  }
   nodes.ownerPrev.addEventListener('click', function () {
     if (state.owners.page > 1) {
       state.owners.page -= 1;
@@ -1350,8 +1534,7 @@
     ownerAction(
       card.getAttribute('data-owner-id'),
       button.getAttribute('data-action'),
-      card,
-      button
+      card
     );
   });
 
@@ -1423,21 +1606,39 @@
       if (event.target === nodes.editMonthsModal) closeEditMonths();
     });
   }
-  if (nodes.editPlanForm) {
-    nodes.editPlanForm.addEventListener('submit', saveEditPlan);
+  if (nodes.editLocationForm) {
+    nodes.editLocationForm.addEventListener('submit', saveEditLocation);
   }
-  if (nodes.editPlanCancel) {
-    nodes.editPlanCancel.addEventListener('click', closeEditPlan);
+  if (nodes.editLocationCancel) {
+    nodes.editLocationCancel.addEventListener('click', closeEditLocation);
   }
-  if (nodes.editPlanModal) {
-    nodes.editPlanModal.addEventListener('click', function (event) {
-      if (event.target === nodes.editPlanModal) closeEditPlan();
+  if (nodes.editLocationModal) {
+    nodes.editLocationModal.addEventListener('click', function (event) {
+      if (event.target === nodes.editLocationModal) closeEditLocation();
+    });
+  }
+  if (nodes.editOwnerLocationForm) {
+    nodes.editOwnerLocationForm.addEventListener('submit', saveOwnerLocation);
+  }
+  if (nodes.editOwnerLocationCancel) {
+    nodes.editOwnerLocationCancel.addEventListener('click', closeOwnerLocation);
+  }
+  if (nodes.editOwnerLocationSelect) {
+    nodes.editOwnerLocationSelect.addEventListener('change', updateOwnerLocationPreview);
+  }
+  if (nodes.editOwnerLocationModal) {
+    nodes.editOwnerLocationModal.addEventListener('click', function (event) {
+      if (event.target === nodes.editOwnerLocationModal) closeOwnerLocation();
     });
   }
   document.addEventListener('keydown', function (event) {
     if (event.key !== 'Escape') return;
-    if (nodes.editPlanModal && !nodes.editPlanModal.hidden) {
-      closeEditPlan();
+    if (nodes.editLocationModal && !nodes.editLocationModal.hidden) {
+      closeEditLocation();
+      return;
+    }
+    if (nodes.editOwnerLocationModal && !nodes.editOwnerLocationModal.hidden) {
+      closeOwnerLocation();
       return;
     }
     if (nodes.editMonthsModal && !nodes.editMonthsModal.hidden) {
@@ -1453,41 +1654,32 @@
   }
   updateThemeButtons();
 
-  for (var p = 0; p < nodes.addPlanButtons.length; p += 1) {
-    nodes.addPlanButtons[p].addEventListener('click', function (event) {
-      addPlan(event.currentTarget.getAttribute('data-add-plan'));
-    });
+  if (nodes.addLocation) {
+    nodes.addLocation.addEventListener('click', addLocation);
   }
-  if (nodes.addCustomPlan) {
-    nodes.addCustomPlan.addEventListener('click', function () {
-      var answer = window.prompt('How many months? (1-120)', '2');
-      if (answer === null) return;
-      addPlan(parseInt(answer, 10));
-    });
-  }
-  if (nodes.plansList) {
-    nodes.plansList.addEventListener('click', function (event) {
-      var editButton = event.target.closest('[data-edit-plan]');
+  if (nodes.locationsList) {
+    nodes.locationsList.addEventListener('click', function (event) {
+      var editButton = event.target.closest('[data-edit-location]');
       if (editButton) {
-        var editIndex = parseInt(editButton.getAttribute('data-edit-plan'), 10);
-        if (!Number.isNaN(editIndex)) openEditPlan(editIndex);
+        var editIndex = parseInt(editButton.getAttribute('data-edit-location'), 10);
+        if (!Number.isNaN(editIndex)) openEditLocation(editIndex);
         return;
       }
-      var removeButton = event.target.closest('[data-remove-plan]');
+      var removeButton = event.target.closest('[data-remove-location]');
       if (!removeButton) return;
       var removeIndex = parseInt(
-        removeButton.getAttribute('data-remove-plan'),
+        removeButton.getAttribute('data-remove-location'),
         10
       );
       if (Number.isNaN(removeIndex)) return;
-      removePlan(removeIndex);
+      removeLocation(removeIndex);
     });
   }
 
   state.token = loadToken();
   if (state.token) {
     showApp();
-    loadPlans().then(function () {
+    loadLocations().then(function () {
       if (state.tab === 'owners') renderOwners();
     });
     switchTab('owners');

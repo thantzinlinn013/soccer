@@ -1,6 +1,6 @@
 # Data Model — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** Draft v1.1 — Phase 10 multi-tenant SaaS + online booking/MMQR + owner booking archive/notices
+> **Status:** Draft v1.2 — Phase 10 multi-tenant SaaS + online booking/MMQR + owner booking archive/notices + location-based pricing
 > **Database:** MongoDB Atlas (cloud) + SQLite (local)
 > **Last updated:** 2026-12-24
 
@@ -10,13 +10,13 @@
 
 | Collection | အကြောင်းအရာ |
 | ---------- | ------------ |
-| `owners` | ကွင်းပိုင်ရှင် အကောင့် (phone/password hash, field, publicId, status, plan, expiry) |
+| `owners` | ကွင်းပိုင်ရှင် အကောင့် (phone/password hash, field, publicId, status, plan, expiry, locationId) |
 | `settings` | Owner တစ်ဦးချင်း app setting (`_id = ownerId`) — language, slot, ownerPhone |
 | `bookings` | ဘွတ်ကင် / ပွဲ မှတ်တမ်း (owner-scoped) |
 | `onlineBookings` | Client online booking request + MMQR prepayment + archive metadata (owner-scoped) |
 | `expenses` | ထွက်ငွေ မှတ်တမ်း (owner-scoped) |
 | `payments` | Manual subscription payment notice (pending/approved/rejected) |
-| `platformSettings` | Platform-wide pricing + KBZPay/WavePay/bank အချက်အလက် (singleton) |
+| `platformSettings` | Platform-wide location pricing (`locations`: Region/State · Township · monthly fee) + KBZPay/WavePay/bank အချက်အလက် (singleton) |
 | `revokedtokens` | Refresh/logout လုပ်ထားတဲ့ `jti` (TTL) |
 
 > PIN/recovery hashes ကို server မှာ လုံးဝ မသိမ်းတော့ပါ။ Device local (Keychain/Keystore + SQLite mirror) မှာပဲ သိမ်းသည်။
@@ -43,16 +43,18 @@
 | `fieldName` | string | ✅ | — | ၁–၁၂၀ စာလုံး |
 | `publicId` | string | ✅ | — | unique ၁၀ လုံး hex — public schedule slug |
 | `status` | string | ✅ | `"active"` | `active` \| `suspended` |
-| `plan` | string | ✅ | `"trial"` | `trial` \| `monthly` \| `yearly` \| configured/custom plan id |
+| `plan` | string | ✅ | `"trial"` | `trial` \| `monthly` \| `yearly` \| `custom-{N}m` (payment approve/admin extend မှ သတ်မှတ်; global plan catalog မရှိ) |
 | `planMonths` | int | ✅ | `0` | စုစုပေါင်းခွင့်ပြုလ (cumulative across extend/approve); trial = 0 |
 | `planExpiresAt` | Date | ✅ | register + 7d | subscription expiry (UTC) |
+| `locationId` | string \| null | ❌ | `null` | admin-assigned pricing location id (`platformSettings.locations`); မသတ်မှတ်ရသေးရင် `null` |
 | `createdAt` / `updatedAt` | Date | ✅ | — | timestamps |
 
-**Derived fields (`publicOwner`)**: `id`, `phone`, `ownerName`, `fieldName`, `publicId`, `status`, `plan`, `planMonths`, `planExpiresAt`, `access` (`active` \| `expired` \| `suspended`), `trial` boolean, `remainingMonths` / `remainingDays` / `remainingDaysTotal`။
+**Derived fields (`publicOwner`)**: `id`, `phone`, `ownerName`, `fieldName`, `publicId`, `status`, `plan`, `planMonths`, `planExpiresAt`, `locationId`, `location` (`{ id, region, township, monthlyPrice }` \| `null` — `platformSettings.locations` မှ **live** resolve), `access` (`active` \| `expired` \| `suspended`), `trial` boolean, `remainingMonths` / `remainingDays` / `remainingDaysTotal`။
 
 - `access` = `suspended` (status suspended) သို့မဟုတ် `expired` (`planExpiresAt <= now`) သို့မဟုတ် `active`။
 - Trial = register + 7d; durationDays(months) = `months === 12 ? 365 : months * 30`; extend/approve က `max(now, currentExpiry)` ကနေ တွက်။ `planMonths` မရှိတဲ့ legacy owner ကို plan `yearly`=12 / တစ်ခြား=1 ဟု derive။ Extend/approve တိုင်း `planMonths = effectivePlanMonths(owner) + durationMonths`။ Admin correction `setOwnerPlanMonths` က expiry ကို `(new − old) × 30d` ချိန်ညှိသည်။
 - `remainingMonths` / `remainingDays` / `remainingDaysTotal` ကို `remainingPlanDuration(planExpiresAt, now)` မှ တွက်သည် — Myanmar calendar date (UTC+6:30) ကွာခြားရက် `totalDays` ကို ၃၀ ရက်လဖြင့် `months = floor(totalDays / 30)`, `days = totalDays % 30`; expiry ကုန်ပြီးဆိုရင် ၀။ ဥပမာ Dec 23, 2026 → May 22, 2027 = 150 ရက် = `5 months 0 days`။ Admin owner card badge သည် ဒီ derived values ကို ပြပြီး expiry နှင့် အမြဲကိုက်ညီသည်။
+- `location` သည် derived/live — admin က location fee ပြောင်းလျှင် assigned owners အားလုံး၏ response တွင် ချက်ချင်းထင်ဟပ်; payment record ရဲ့ `amount` ကို မပြောင်းပါ။ Location ဖျက်လျှင် affected owners ၏ `locationId` ကို `null` ပြောင်းသည်။
 
 ---
 
@@ -126,7 +128,7 @@ booked ──(endTime ကုန် / manual)──▶ completed
 
 **Owner delete cascade (latest)**
 
-Admin က `DELETE /admin/owners/:id` လုပ်ရင် ထို owner ၏ `bookings`, `expenses`, `expenseCategories`, `settings` (`_id = ownerId`) နှင့် `owners` document ကို ဖျက်သည်။ `payments` ကို **မဖျက်ဘဲ** audit အတွက် ချန်ထားသည် — admin payments list တွင် `owner: null` ဖြစ်ပြီး UI က `Deleted owner` ပြသည်။ ဖျက်ခံရသော owner token သည် auth middleware တွင် owner မရှိတော့၍ `401 UNAUTHORIZED` ဖြစ်သည်။
+Admin က `DELETE /admin/owners/:id` လုပ်ရင် ထို owner ၏ `bookings`, `expenses`, `expenseCategories`, `onlineBookings`, `settings` (`_id = ownerId`) နှင့် `owners` document ကို ဖျက်သည်။ `payments` ကို **မဖျက်ဘဲ** audit အတွက် ချန်ထားသည် — admin payments list တွင် `owner: null` ဖြစ်ပြီး UI က `Deleted owner` ပြသည်။ ဖျက်ခံရသော owner token သည် auth middleware တွင် owner မရှိတော့၍ `401 UNAUTHORIZED` ဖြစ်သည်။
 
 **ဥပမာ document**
 
@@ -262,9 +264,9 @@ Manual subscription payment notice (owner ငွေလွှဲပြီး admi
 | ----- | ---- | -------- | ------- | -------- |
 | `_id` | string (UUID) | ✅ | — | |
 | `ownerId` | string | ✅ | — | |
-| `plan` | string | ✅ | — | configured plan id (legacy `monthly`/`yearly` လည်း ရ) သို့မဟုတ် `custom-{N}m` (owner custom months) |
-| `durationMonths` | int | ✅ | — | plan duration (1–120); legacy payment ဆို 0 → derive |
-| `amount` | int | ✅ | — | ရွေးထားသော plan price သို့မဟုတ် custom months ဆို 1-month price × N ကနေ server derive (client amount လက်မခံ) |
+| `plan` | string | ✅ | — | `monthly` \| `yearly` \| `custom-{N}m` (owner custom months; payment approve/extend) |
+| `durationMonths` | int | ✅ | — | duration in months (1–120); legacy payment ဆို 0 → derive (`yearly`=12, အခြား=1) |
+| `amount` | int | ✅ | — | တင်ချိန်ရှိ owner location monthly fee × durationMonths (server derive; client amount လက်မခံ); fee နောက်မှပြောင်းလည်း ဤ record amount မပြောင်း |
 | `method` | string | ✅ | — | `kbzpay` \| `wavepay` \| `bank` |
 | `senderPhone` | string | ✅ | — | လွှဲငွေသုံးဖုန်း |
 | `senderName` | string | ✅ | — | ငွေလွှဲအကောင့် အမည် (၁–၁၀၀ စာလုံး) |
@@ -280,6 +282,7 @@ Manual subscription payment notice (owner ငွေလွှဲပြီး admi
 
 **Rules**
 
+- တင်ချိန် validation — owner တွင် `locationId` မရှိ သို့မဟုတ် ထို location ၏ `monthlyPrice <= 0` ဖြစ်ရင် `409 PRICING_NOT_SET` (message: "Subscription pricing is not configured for your location. Please contact admin.")။
 - Approve → owner plan = payment.plan၊ `planMonths = effectivePlanMonths + durationMonths` (cumulative)၊ `planExpiresAt = max(now, currentExpiry) + durationDays(durationMonths)`၊ payment.status = approved။
 - Reject → status = rejected သာ (owner expiry မပြောင်း)။
 - Reviewed payment ကို ထပ်ပြောင်းရင် `409 PAYMENT_ALREADY_REVIEWED`။
@@ -296,16 +299,15 @@ Singleton (`_id = "platform-settings"`)။ Admin panel မှ ပြင်နိ
 | Field | Type | Default | မှတ်ချက် |
 | ----- | ---- | ------- | -------- |
 | `_id` | string | `"platform-settings"` | fixed |
-| `plans` | Array<{id, durationMonths, price}> | `[]` | Admin သတ်မှတ် plan catalog (duration 1–120 months, price > 0) |
-| `monthlyPrice` | int | `0` | Legacy field; `plans` ထဲက 1-month plan price နှင့် auto align |
-| `yearlyPrice` | int | `0` | Legacy field; `plans` ထဲက 12-month plan price နှင့် auto align |
+| `locations` | Array<{id, region, township, monthlyPrice}> | seed ၅၂ ခု (fee 0) | Location-based pricing — Region/State + Township + monthly fee (MMK, int `0..100000000`); `0` = fee not set; max 100; admin CRUD; id သို့မဟုတ် `region + township` (case-insensitive) ထပ် မရ |
+| `locationsInitialized` | boolean | `false` → seed ပြီး `true` | Default starter locations (တိုင်းဒေသကြီး/ပြည်နယ် ၁၅ ခုမှ မြို့နယ် ၅၂ ခု) ကို တစ်ကြိမ်သာ seed လုပ်ရန် flag; admin ဖျက်ထားသည်များကို ပြန်မဖြည့်ပါ |
 | `kbzpayName` / `kbzpayPhone` | string | `""` | KBZPay လွှဲရမည့် အကောင့် |
 | `wavepayName` / `wavepayPhone` | string | `""` | WavePay အကောင့် |
 | `bankName` / `bankAccountName` / `bankAccountNumber` | string | `""` | ဘဏ်အကောင့် |
 | `instructions` | string | `""` | owner တွေကို ပြမည့် လမ်းညွှန် (max 1000) |
 | `createdAt` / `updatedAt` | Date | — | public view မပါ |
 
-> `effectivePlans(settings)` = `plans` မရှိရင် legacy `monthlyPrice`/`yearlyPrice` (1m/12m) ကနေ fallback လုပ်သည်။ Plan တစ်ခုမှ မရှိ / ဈေးနှုန်း ၀ ဖြစ်ရင် payment submit ကို `409 PRICING_NOT_SET` နဲ့ ပိတ်သည်။ `monthlyUnitPrice(settings)` = 1-month plan price (မရှိရင် legacy `monthlyPrice`) — owner custom months ဈေးနှုန်း တွက်ရာတွင် သုံးသည်။
+> Global plan catalog (`plans`) ကို ဖယ်ရှားပြီး `locations` ဖြင့် အစားထိုးထားသည်။ `effectiveLocations(settings)` သည် `locationsInitialized` မဖြစ်သေးရင် `DEFAULT_LOCATIONS` (fee 0) ကို ပြန်ပေးပြီး ပထမဆုံး save/read တွင် seed လုပ်သည်။ Owner payment submit သည် သက်ဆိုင်ရာ location ၏ `monthlyPrice` ကို live ဖတ်ပြီး `amount = monthlyPrice × durationMonths` (`monthly` = 1, `yearly` = 12, `custom` = N) တွက်သည်။ Owner တွင် location မရှိ သို့မဟုတ် fee ≤ 0 ဆို `409 PRICING_NOT_SET`။ Admin location ဖျက်လျှင် affected owners အားလုံး၏ `locationId` ကို `null` ပြောင်းသည်။
 
 ---
 
@@ -418,6 +420,7 @@ Flutter App (SQLite)  ←→  Sync Queue  ←→  Node.js API  ←→  MongoDB A
 - [x] Multi-tenant isolation — every owner-scoped query filters by JWT `ownerId`; cross-tenant ids → 404 / sync `FORBIDDEN`
 - [x] PIN/recovery hashes device-local only; server stores account password hash (bcrypt)
 - [x] Payment amount derived from `platformSettings`; admin review once only
+- [x] Location-based pricing — `PlatformSettings.locations` (Region/State + Township + monthlyPrice, default starters fee 0, all admin add/edit/delete-able); owner `locationId` assignment; missing/unpriced location → `PRICING_NOT_SET`; fee changes live for assigned owners while payment records keep original amount
 - [x] Expired/suspended → read-only (write guard on server + UI guard + sync push skip)
 - [x] Online booking owner Delete = list-only soft delete (`deletedAt`) — linked `Booking` ledger/report untouched; active holds can never be manually deleted
 - [x] Auto-archive stale `OnlineBooking` via lazy sweep; system notices stored locally and shown only in the Online booking screen; phone pending notification dedupes per booking id

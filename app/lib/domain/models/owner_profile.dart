@@ -1,3 +1,5 @@
+import 'billing.dart';
+
 enum OwnerAccess {
   active('active'),
   expired('expired'),
@@ -27,6 +29,7 @@ class OwnerProfile {
     required this.plan,
     this.planMonths = 0,
     required this.planExpiresAt,
+    this.location,
     required this.access,
     required this.trial,
   });
@@ -44,6 +47,9 @@ class OwnerProfile {
       planExpiresAt:
           DateTime.tryParse(json['planExpiresAt'] as String? ?? '')?.toUtc() ??
           DateTime.now().toUtc(),
+      location: json['location'] is Map<String, dynamic>
+          ? PricingLocation.fromJson(json['location'] as Map<String, dynamic>)
+          : null,
       access: OwnerAccess.fromValue(json['access'] as String?),
       trial: json['trial'] as bool? ?? (json['plan'] == 'trial'),
     );
@@ -62,8 +68,16 @@ class OwnerProfile {
   /// Paid plan duration in months (0 for trial).
   final int planMonths;
   final DateTime planExpiresAt;
+
+  /// Admin-assigned pricing location resolved live from platform settings.
+  final PricingLocation? location;
   final OwnerAccess access;
   final bool trial;
 
   bool get isActive => access == OwnerAccess.active;
+
+  /// Owners can submit payments only when assigned to a location whose
+  /// monthly fee has been configured (> 0).
+  bool get pricingConfigured =>
+      location != null && location!.hasConfiguredPrice;
 }

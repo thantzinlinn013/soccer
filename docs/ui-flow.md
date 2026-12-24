@@ -58,7 +58,7 @@ Admin (browser, `/admin`, admin login):
 | 14 | Settings | Appearance (System/Light/Dark)၊ Expense categories (custom add/delete)၊ Account (name/phone edit)၊ Subscription၊ Public page/phone၊ PIN၊ biometric၊ sync၊ sign out |
 | 15 | Forgot PIN | Recovery code ထည့် (device verify) |
 | 16 | Change PIN | PIN အသစ် သတ်မှတ် |
-| 17 | Billing (`/billing`) | Subscription plan/expiry၊ ဈေးနှုန်း/လွှဲငွေအချက်အလက်၊ payment notice form၊ history |
+| 17 | Billing (`/billing`) | Subscription plan/expiry၊ assigned Location (Region · Township) + monthly fee၊ လွှဲငွေအချက်အလက်၊ 1 month / Custom months payment notice form၊ history |
 | 18 | Public Schedule (web, `/schedule/:publicId`) | Customer တွေ အား/မအား + owner phone ကြည့်ရုံ |
 | 19 | Admin Web Panel (`/admin`) | Platform admin — owners, payments, pricing/payment info |
 
@@ -300,17 +300,18 @@ Owner ဖုန်းနံပါတ် + "ဖုန်းဆက်မည်" (t
 ```
 Settings → Subscription & billing (သို့) ReadOnlyBanner → Renew
   ▼
-Billing Screen
+Billing Screen (loads /public/platform + /account/me; profile saved locally)
   ├── Subscription summary: plan / access / expiry
-  ├── Plans: admin သတ်မှတ်ထားသော plan chips (ဥပမာ 1 month, 3 months, 6 months, N months, 1 year) + ဈေးနှုန်း
-  ├── Custom months chip: "Custom months · {monthlyRate}/month" (1-month plan price ရှိမှ ပြ)
+  ├── Location card (`billingLocationCard`): Location = "Region · Township" (e.g. "Yangon Region · Hlaing") + Monthly fee: 30,000 MMK/month (or "Fee not set")
+  ├── Pricing not configured card (`pricingNotConfiguredCard`) — owner location unassigned OR monthly fee 0:
+  │     "Location not assigned — contact platform admin" / "Pricing is not set for your location — contact platform admin"
+  │     (payment form hidden; server also returns 409 PRICING_NOT_SET)
+  ├── Duration chips: 1 month (monthlyPlanChip) + Custom months (customPlanChip)
   ├── Transfer info: KBZPay (name/phone), WavePay (name/phone), Bank (name/account name/account number)
   ├── Instructions
   ▼
-Pricing မသတ်မှတ်သေးရင် (plan မရှိ / 0) → "ဈေးနှုန်း မသတ်မှတ်သေးပါ" notice + form မပြ (server က PRICING_NOT_SET)
-  ▼
-Payment notice form
-  ├── Plan: configured plan chips (selected plan + duration/price); custom ဆို months field (၁–၁၂၀) + breakdown "months × monthlyPrice = total"
+Payment notice form (location configured ဖြစ်မှသာ ပြ)
+  ├── Duration: monthly / custom ဆို months field (၁–၁၂၀) + breakdown "months × {location monthly fee} = total"
   ├── Method: KBZPay / WavePay / Bank
   ├── Transfer account name / senderName (required, ≤ 100)
   ├── Sender phone (required)
@@ -329,7 +330,8 @@ Reviewed (approved/rejected) history card → delete icon → confirm → DELETE
 
 | အချက် | မှတ်ချက် |
 | ----- | -------- |
-| Amount | Server က platform pricing ကနေ derive — configured plan price သို့မဟုတ် custom months ဆို 1-month price × months; form မှာ amount မထည့် |
+| Amount | Server က owner ရဲ့ assigned location monthly fee (live) မှ derive — monthly = fee × 1, custom months = fee × N; form မှာ amount မထည့်; location fee ပြောင်းလဲမှုကို refresh/reopen တွင် ချက်ချင်းတွေ့ရ; တင်ပြီး/approve ပြီး payment records ရဲ့ amount မပြောင်း |
+| Location | Owner တစ်ဦးကို admin က location တစ်ခုသာ assign လုပ်သည်; unassigned/fee 0 ဆို payment form မပြ၊ admin ကို ဆက်သွယ်ရန် notice ပြ (server `409 PRICING_NOT_SET`) |
 | History | နောက်ဆုံး payment notices ၅၀ (plan duration, amount, senderName, phone, pending/approved/rejected, reviewNote, createdAt); owner ဖျက်ထားသော record မပါ |
 | One pending notice | Pending notice ရှိနေစဉ် submit form ပိတ်; admin approve/reject ပြီး refresh လုပ်မှ ထပ်ပို့နိုင် |
 | Delete history | Reviewed record ကိုသာ ဖျက်နိုင် (confirm dialog); pending ကို မဖျက်နိုင် |
@@ -379,21 +381,24 @@ Login (ADMIN_USERNAME / ADMIN_PASSWORD) → token in sessionStorage
 Tabs:
   ├── User management
   │     summary cards: Total users (+ new in 7 days), Active users (active access / subscription), Paid owners, Trial owners, Expired, Suspended
-  │     search (phone/owner/field/publicId) + status + access + plan type (Paid/Trial) filter (accurate server-side) + paging
-  │     card: owner/field/phone/plan duration/expiry/access/public link (owner business data counts မပြ)
+  │     search (phone/owner/field/publicId) + status + access + plan type (Paid/Trial) + location filter (accurate server-side) + paging
+  │     card: owner/field/phone/plan duration/expiry/access/public link/location + monthly fee (or "Not set") (owner business data counts မပြ)
   │     badge: remaining months/days from today to expiry (Myanmar date, 30-day months; e.g. Dec 23, 2026 → May 22, 2027 = 5 months; leftover days show as `X months Y days`); extend response updates badge + expiry immediately
   │     `Edit` beside month badge → modal (Months from today 1–120 + expiry datetime; changing months auto-sets expiry = today + durationDays(months); editing expiry auto-updates months + live badge preview; `Recalculate expiry from today` button; Save sends both and updates card immediately)
   │     modal အောက်က Danger zone: `Delete account…` → confirm နှစ်ဆင့် (`Keep account` / `Delete permanently`) → DELETE /admin/owners/:id → owner + bookings/expenses/categories/online booking requests/settings ဖျက်; payments audit ကျန်; card/list refresh
-  │     actions: Suspend / Activate, configured plan extend buttons (+1 month / +3 months / …) + Custom months…
+  │     actions: Location… (Assign owner location modal: select Region · Township + live fee/unset preview; Save → PATCH /admin/owners/:id locationId), Suspend / Activate, extend buttons (+1 month / +12 months / Custom months…), Edit months…, Delete account…
   ├── Payments
   │     filter (pending default / all / approved / rejected) + paging
   │     card: owner (ဖျက်ထားသော owner ဆို `Deleted owner`), plan duration, amount, method, Transfer account name (senderName), sender phone, reference, note, createdAt
   │     actions: Approve (extends by payment duration) / Reject — optional reviewNote
   └── Pricing & payment info
-        Plan catalog editor: preset buttons 1 / 3 / 6 / 12 months + Custom months; rows show duration (months) + price (MMK) + Edit + Remove
-        Edit / Add modal: duration months (1–120) + monthly fee / plan price (MMK) → Save persists immediately (PUT /admin/platform-settings); duplicate duration rejected
+        Locations & monthly fees (MMK) — grouped by Region/State; default 52 starter locations (fee 0) seeded once; all locations add/edit/delete-able
+        rows: Township + monthly fee (or "Fee not set") + Edit + Delete; `+ Add location`
+        Edit / Add modal: Region/State (datalist of 15 regions/states incl. Naypyitaw) + Township + Monthly fee (MMK, min 0)
+          → Save persists immediately (PUT /admin/platform-settings); duplicate id or region+township (case-insensitive) rejected (400)
+        Delete confirm warns: assigned owners will be unassigned and blocked from payment until reassigned
         KBZPay/WavePay/Bank fields; instructions
-        Save → PUT /admin/platform-settings → app/billing/public platform မှာ ချက်ချင်းထင်ဟပ်
+        Save → PUT /admin/platform-settings → app/billing/public platform/owner profile မှာ ချက်ချင်းထင်ဟပ်
   ▼
 Topbar / Login: Light mode ⇄ Dark mode toggle (localStorage `sfl.admin.theme`; first load system preference; CSP-safe `/admin-assets/theme.js` in head for flash-free load)
   ▼
@@ -404,7 +409,7 @@ Sign out → POST /admin/logout → token revoke + sessionStorage clear
 - Dark mode က CSS variables (`[data-theme="dark"]`) + `color-scheme` ဖြင့် login, cards, forms, badges, toast အားလုံး လိုက်ပြောင်း; accent button text contrast ကို dark အတွက် သီးသန့် သတ်မှတ်။
 - Reviewed payment ကို ထပ် approve/reject လုပ်ရင် "already reviewed" error ပြ။
 - Owner account ဖျက်ထားသော payment ကို approve/reject မပြတော့ဘဲ "Owner account was deleted; this payment record is kept for audit." note ပြသည်။
-- Admin assets cache version: `admin.css?v=17`, `admin.js?v=16` (User management stats + paid/trial filter; no owner business data counts); public schedule CSS `?v=4` / JS `?v=3`; privacy CSS `?v=3`; logo `?v=2`။
+- Admin assets cache version: `admin.css?v=18`, `admin.js?v=17` (location-based pricing CRUD + owner location assign/filter; User management stats + paid/trial filter; no owner business data counts); public schedule CSS `?v=4` / JS `?v=3`; privacy CSS `?v=3`; logo `?v=2`။
 - **Blue/White Design System (production UI/UX)** — App, admin, public schedule နှင့် privacy အားလုံးတွင် primary blue `#2563EB` / deep `#1D4ED8` / dark `#1E40AF`, soft `#EFF6FF`, container `#DBEAFE`, sky tertiary `#0EA5E9`, ink `#0F172A`, muted `#64748B`, line `#E2E8F0`, page `#F5F8FF`; dark mode navy `#070D1A`/`#0F172A`/primary `#60A5FA`။ Rounded 14–24 cards/inputs/buttons/dialogs, gradient hero cards, modern tabs/chips/segmented controls, elevated blue FAB။ Theme colors ကို app `AppTheme` နှင့် web CSS variables များမှ ဗဟိုချုပ်ထိန်းသည်။
 
 ### 3.17 Online Booking Requests — Delete, auto-delete notice, phone notification (2026-12-24)
@@ -457,7 +462,7 @@ pending_review detection (30s periodic sync + list refresh + sync pull):
 | Phone ရှိပြီးသား (register) | "ဒီဖုန်းနံပါတ် သုံးပြီးသား" error (`PHONE_TAKEN`) |
 | Phone/password မှား | "ဖုန်း သို့ စကားဝှက် မမှန်" (`INVALID_CREDENTIALS`) |
 | Expired/suspended | Read-only banner + write buttons disable; server 403 |
-| Pricing မသတ်မှတ်သေး | Billing form ပိတ် + notice (`PRICING_NOT_SET`) |
+| Pricing မသတ်မှတ်သေး | Owner location unassigned သို့မဟုတ် location fee 0 → Billing form ပိတ် + contact admin notice (`PRICING_NOT_SET`) |
 | Sync error | Data မဖျက်၊ retry button |
 | Offline မှာ complete | Local မှာ complete၊ နောက် sync |
 | Deposit > price | Error ပြ |

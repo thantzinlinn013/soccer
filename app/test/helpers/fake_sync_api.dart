@@ -13,6 +13,12 @@ OwnerProfile testProfile({
   String status = 'active',
   String plan = 'trial',
   DateTime? planExpiresAt,
+  PricingLocation? location = const PricingLocation(
+    id: 'yangon-hlaing',
+    region: 'Yangon Region',
+    township: 'Hlaing',
+    monthlyPrice: 30000,
+  ),
   OwnerAccess access = OwnerAccess.active,
 }) {
   return OwnerProfile(
@@ -25,6 +31,7 @@ OwnerProfile testProfile({
     plan: plan,
     planExpiresAt:
         planExpiresAt ?? DateTime.now().toUtc().add(const Duration(days: 30)),
+    location: location,
     access: access,
     trial: plan == 'trial',
   );
@@ -45,8 +52,14 @@ class FakeSyncApi implements SyncApi {
   ApiException? registerError;
   ApiException? updateAccountError;
   PlatformInfo platform = const PlatformInfo(
-    monthlyPrice: 30000,
-    yearlyPrice: 300000,
+    locations: [
+      PricingLocation(
+        id: 'yangon-hlaing',
+        region: 'Yangon Region',
+        township: 'Hlaing',
+        monthlyPrice: 30000,
+      ),
+    ],
     kbzpayName: 'Owner Name',
     kbzpayPhone: '09123456789',
     wavepayName: '',
@@ -148,6 +161,7 @@ class FakeSyncApi implements SyncApi {
       plan: profile.plan,
       planMonths: profile.planMonths,
       planExpiresAt: profile.planExpiresAt,
+      location: profile.location,
       access: profile.access,
       trial: profile.trial,
     );
@@ -187,13 +201,20 @@ class FakeSyncApi implements SyncApi {
       'reference': reference,
       'note': note,
     });
+    final location = profile.location;
+    final rate = location?.monthlyPrice ?? 0;
+    if (location == null || rate <= 0) {
+      throw ApiException(
+        409,
+        'PRICING_NOT_SET',
+        'Subscription pricing is not configured for your location. Please contact admin.',
+      );
+    }
     final isCustom = plan == 'custom';
     final months = isCustom
         ? (durationMonths ?? 1)
-        : (platform.monthsFor(plan) ?? 1);
-    final amount = isCustom
-        ? platform.priceForCustomMonths(months)
-        : platform.priceFor(plan);
+        : (plan == 'yearly' ? 12 : 1);
+    final amount = rate * months;
     final payment = PaymentRecord(
       id: 'payment-${payments.length + 1}',
       ownerId: profile.id,
@@ -351,7 +372,9 @@ class FakeSyncApi implements SyncApi {
       payment: booking.payment,
       reviewNote: reviewNote,
       reviewedAt: now,
-      bookingId: status == 'confirmed' ? 'booking-${booking.id}' : booking.bookingId,
+      bookingId: status == 'confirmed'
+          ? 'booking-${booking.id}'
+          : booking.bookingId,
       cancelledAt: booking.cancelledAt,
       cancelledBy: booking.cancelledBy,
       noRefund: booking.noRefund,

@@ -1343,10 +1343,46 @@ abstract class AppLocalizations {
   /// **'Pricing is not set yet. Please contact the platform admin.'**
   String get pricingNotSet;
 
+  /// No description provided for @billingLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Your location'**
+  String get billingLocation;
+
+  /// No description provided for @billingMonthlyFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly fee'**
+  String get billingMonthlyFee;
+
+  /// No description provided for @billingLocationUnassigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Unassigned'**
+  String get billingLocationUnassigned;
+
+  /// No description provided for @billingFeeNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly fee not set yet'**
+  String get billingFeeNotSet;
+
+  /// No description provided for @locationNotAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'No location is assigned to your account yet. Please contact the platform admin to set your location and monthly fee.'**
+  String get locationNotAssigned;
+
+  /// No description provided for @pricingNotSetForLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Pricing is not configured for your location yet. Please contact the platform admin.'**
+  String get pricingNotSetForLocation;
+
   /// No description provided for @platformPlans.
   ///
   /// In en, this message translates to:
-  /// **'Choose a plan'**
+  /// **'Choose duration'**
   String get platformPlans;
 
   /// No description provided for @perMonth.
@@ -1454,7 +1490,7 @@ abstract class AppLocalizations {
   /// No description provided for @pricingNotConfiguredError.
   ///
   /// In en, this message translates to:
-  /// **'Subscription pricing has not been configured yet.'**
+  /// **'Pricing is not configured for your location. Please contact the platform admin.'**
   String get pricingNotConfiguredError;
 
   /// No description provided for @paymentHistory.

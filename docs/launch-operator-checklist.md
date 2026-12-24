@@ -137,13 +137,17 @@ npm run db:backup
 
 1. https://soccer-7do8.onrender.com/admin → login။
 2. **Pricing & payment info** tab။
-3. ပြင်နိုင်သည့်အရာ — subscription plans (1/3/6/12 months preset သို့မဟုတ် custom months + ဈေးနှုန်း),
-   KBZPay / WavePay အကောင့်အမည်နှင့် ဖုန်း, bank အချက်အလက်, instructions။
-   Owner ကိုယ်တိုင်ရွေးသော custom months ကျသင့်ငွေသည် **1-month plan price × months** ဖြစ်သည်။
-4. **Save** နှိပ်ပါ။
-5. App → Billing → refresh → ဈေးနှုန်း/အချက်အလက် အသစ်ပေါ်လား စစ်ပါ။
-6. ⚠️ **Subscription plans မသတ်မှတ်ရသေးရင် / ဈေးနှုန်း 0 ဖြစ်နေရင်** owner app က
-   `PRICING_NOT_SET` ပြပြီး payment submit ပိတ်ထားမည် — ဈေးနှုန်း ထည့်ထားကြောင်း သေချာပါ။
+3. ပြင်နိုင်သည့်အရာ —
+   - **Locations & monthly fees (MMK):** Region/State · Township တစ်ခုချင်းစီရဲ့ monthly fee သတ်မှတ်ခြင်း (default starter locations ၅၂ ခု fee 0 ဖြင့် ကြိုထည့်ထား; add/edit/delete လုပ်နိုင်; location ဖျက်လျှင် ထို location ရှိ owners unassign ဖြစ်ပြီး payment blocked ဖြစ်မည်)
+   - KBZPay / WavePay အကောင့်အမည်နှင့် ဖုန်း, bank အချက်အလက်, instructions။
+
+   Owner ကိုယ်တိုင်ရွေးသော custom months ကျသင့်ငွေသည် **ထို owner ရဲ့ location monthly fee × months** ဖြစ်သည်။
+4. User management → owner ကို **Location…** ဖြင့် သက်ဆိုင်ရာ Region · Township assign လုပ်ပါ။
+5. **Save** နှိပ်ပါ။
+6. App → Billing → refresh → Location card, monthly fee, အချက်အလက် အသစ်ပေါ်လား စစ်ပါ။
+7. ⚠️ **Owner ကို location မသတ်မှတ်ရသေးရင် / location fee 0 ဖြစ်နေရင်** owner app က
+   contact-admin notice ပြပြီး payment submit ပိတ်ထားမည် (`PRICING_NOT_SET`) — location နှင့် fee
+   သတ်မှတ်ထားကြောင်း သေချာပါ။
 
 ---
 

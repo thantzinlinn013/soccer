@@ -102,13 +102,25 @@ void main() {
     expect(await store.read(), isNull);
   });
 
-  test('submits a payment notice and reads platform info', () async {
+  test('submits a payment notice and reads platform locations', () async {
     final client = MockClient((request) async {
       if (request.url.path == '/api/v1/public/platform') {
         return http.Response(
           jsonEncode({
-            'monthlyPrice': 30000,
-            'yearlyPrice': 300000,
+            'locations': [
+              {
+                'id': 'yangon-hlaing',
+                'region': 'Yangon Region',
+                'township': 'Hlaing',
+                'monthlyPrice': 30000,
+              },
+              {
+                'id': 'shan-taunggyi',
+                'region': 'Shan State',
+                'township': 'Taunggyi',
+                'monthlyPrice': 0,
+              },
+            ],
             'kbzpayName': 'KBZ',
             'kbzpayPhone': '0999',
             'wavepayName': '',
@@ -153,8 +165,20 @@ void main() {
     );
 
     final info = await api.fetchPlatformInfo();
-    expect(info.monthlyPrice, 30000);
-    expect(info.pricingConfigured, isTrue);
+    expect(info.locations, hasLength(2));
+    final hlaing = info.locations.firstWhere(
+      (location) => location.id == 'yangon-hlaing',
+    );
+    expect(hlaing.region, 'Yangon Region');
+    expect(hlaing.township, 'Hlaing');
+    expect(hlaing.monthlyPrice, 30000);
+    expect(hlaing.displayName, 'Yangon Region · Hlaing');
+    expect(hlaing.hasConfiguredPrice, isTrue);
+    final taunggyi = info.locations.firstWhere(
+      (location) => location.id == 'shan-taunggyi',
+    );
+    expect(taunggyi.monthlyPrice, 0);
+    expect(taunggyi.hasConfiguredPrice, isFalse);
 
     final payment = await api.submitPayment(
       plan: 'monthly',
@@ -409,52 +433,41 @@ void main() {
     expect((await store.read())!.token, 'token-2');
   });
 
-  test('reads configured plans and submits a custom plan payment', () async {
+  test('reads platform locations sorted by region and township', () async {
     final client = MockClient((request) async {
-      if (request.url.path == '/api/v1/public/platform') {
-        return http.Response(
-          jsonEncode({
-            'monthlyPrice': 30000,
-            'yearlyPrice': 300000,
-            'plans': [
-              {'id': '1m', 'durationMonths': 1, 'price': 30000},
-              {'id': '3m', 'durationMonths': 3, 'price': 80000},
-              {'id': '6m', 'durationMonths': 6, 'price': 150000},
-              {'id': '12m', 'durationMonths': 12, 'price': 300000},
-              {'id': 'custom-2m', 'durationMonths': 2, 'price': 55000},
-            ],
-            'kbzpayName': 'KBZ',
-            'kbzpayPhone': '0999',
-            'wavepayName': '',
-            'wavepayPhone': '',
-            'bankName': '',
-            'bankAccountName': '',
-            'bankAccountNumber': '',
-            'instructions': '',
-          }),
-          200,
-          headers: {'content-type': 'application/json'},
-        );
-      }
-      final body = jsonDecode(request.body) as Map<String, dynamic>;
-      expect(body['plan'], '3m');
-      expect(body['senderName'], 'Daw Hla');
+      expect(request.url.path, '/api/v1/public/platform');
       return http.Response(
         jsonEncode({
-          'payment': {
-            'id': 'payment-2',
-            'ownerId': 'owner-1',
-            'plan': '3m',
-            'durationMonths': 3,
-            'amount': 80000,
-            'method': 'wavepay',
-            'senderPhone': '09111111111',
-            'senderName': 'Daw Hla',
-            'status': 'pending',
-            'createdAt': DateTime.now().toUtc().toIso8601String(),
-          },
+          'locations': [
+            {
+              'id': 'yangon-hlaing',
+              'region': 'Yangon Region',
+              'township': 'Hlaing',
+              'monthlyPrice': 30000,
+            },
+            {
+              'id': 'mandalay-chanayethazan',
+              'region': 'Mandalay Region',
+              'township': 'Chanayethazan',
+              'monthlyPrice': 25000,
+            },
+            {
+              'id': 'yangon-mayangone',
+              'region': 'Yangon Region',
+              'township': 'Mayangone',
+              'monthlyPrice': 35000,
+            },
+          ],
+          'kbzpayName': 'KBZ',
+          'kbzpayPhone': '0999',
+          'wavepayName': '',
+          'wavepayPhone': '',
+          'bankName': '',
+          'bankAccountName': '',
+          'bankAccountNumber': '',
+          'instructions': '',
         }),
-        201,
+        200,
         headers: {'content-type': 'application/json'},
       );
     });
@@ -465,20 +478,45 @@ void main() {
     );
 
     final info = await api.fetchPlatformInfo();
-    expect(info.effectivePlans, hasLength(5));
-    expect(info.monthsFor('3m'), 3);
-    expect(info.priceFor('3m'), 80000);
-    expect(info.customMonthlyRate, 30000);
-    expect(info.priceForCustomMonths(5), 150000);
+    expect(info.locations, hasLength(3));
+    expect(info.locations.map((location) => location.id).toList(), [
+      'mandalay-chanayethazan',
+      'yangon-hlaing',
+      'yangon-mayangone',
+    ]);
+  });
 
-    final payment = await api.submitPayment(
-      plan: '3m',
-      method: 'wavepay',
-      senderPhone: '09111111111',
-      senderName: 'Daw Hla',
+  test('reads assigned location pricing on the owner profile', () async {
+    final client = MockClient((request) async {
+      expect(request.method, 'GET');
+      expect(request.url.path, '/api/v1/account/me');
+      expect(request.headers['Authorization'], 'Bearer token-1');
+      return http.Response(
+        jsonEncode({
+          'owner': ownerJson()
+            ..['locationId'] = 'yangon-hlaing'
+            ..['location'] = {
+              'id': 'yangon-hlaing',
+              'region': 'Yangon Region',
+              'township': 'Hlaing',
+              'monthlyPrice': 45000,
+            },
+        }),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    final api = ApiClient(
+      InMemoryTokenStore(token),
+      client: client,
+      baseUrl: 'http://test/api/v1',
     );
-    expect(payment.durationMonths, 3);
-    expect(payment.senderName, 'Daw Hla');
+
+    final profile = await api.fetchProfile();
+    expect(profile.location, isNotNull);
+    expect(profile.location!.displayName, 'Yangon Region · Hlaing');
+    expect(profile.location!.monthlyPrice, 45000);
+    expect(profile.pricingConfigured, isTrue);
   });
 
   test('reads settings, lists online bookings and approves or rejects them', () async {
@@ -513,7 +551,9 @@ void main() {
     };
     final client = MockClient((request) async {
       expect(request.headers['Authorization'], 'Bearer token-1');
-      requests.add('${request.method} ${request.url.path}${request.url.hasQuery ? '?${request.url.query}' : ''}');
+      requests.add(
+        '${request.method} ${request.url.path}${request.url.hasQuery ? '?${request.url.query}' : ''}',
+      );
       if (request.url.path.endsWith('/settings')) {
         return http.Response(
           jsonEncode({
@@ -527,7 +567,12 @@ void main() {
       }
       if (request.url.path.endsWith('/online-bookings')) {
         return http.Response(
-          jsonEncode({'items': [onlineJson()], 'total': 1, 'page': 1, 'limit': 200}),
+          jsonEncode({
+            'items': [onlineJson()],
+            'total': 1,
+            'page': 1,
+            'limit': 200,
+          }),
           200,
           headers: {'content-type': 'application/json'},
         );
@@ -562,14 +607,23 @@ void main() {
     final settings = await api.fetchSettings();
     expect(settings['onlineBookingPrice'], 25000);
 
-    final list = await api.fetchOnlineBookings(status: 'pending_review', limit: 200);
+    final list = await api.fetchOnlineBookings(
+      status: 'pending_review',
+      limit: 200,
+    );
     expect(list, hasLength(1));
     expect(list.single.payment!.transactionRef, 'TXN-1');
     expect(list.single.price, 25000);
 
-    final approved = await api.approveOnlineBooking('online-1', reviewNote: 'Paid');
+    final approved = await api.approveOnlineBooking(
+      'online-1',
+      reviewNote: 'Paid',
+    );
     expect(approved.status, 'confirmed');
-    final rejected = await api.rejectOnlineBooking('online-1', reviewNote: 'No slip');
+    final rejected = await api.rejectOnlineBooking(
+      'online-1',
+      reviewNote: 'No slip',
+    );
     expect(rejected.status, 'rejected');
 
     expect(requests, [

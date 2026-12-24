@@ -278,14 +278,12 @@
 1. Booking → အသစ် → ကွင်းကြေး field တွင် **15,000** ကြိုဖြည့်ထားလား?
 2. တခြားဂဏန်းနဲ့ ပြင်ပြီး သိမ်း → သိမ်းတဲ့ price မှန်/မမှန်; edit တွင် မူလ price ပြလား?
 
-### 8.4 Plans + senderName + admin dark mode (Requirements ၅b, ၇)
-1. Admin → Pricing & payment info → 1/3/6/12 months preset နှင့် Custom months ထည့်၊ ဈေးနှုန်းသတ်မှတ် → Save။
-   - ရှိပြီးသား plan တစ်ခုရဲ့ **Edit** → လအရေအတွက်နှင့် ကျသင့်ငွေ (MMK) ပြောင်း → Save plan → row နှင့် owner app Billing plan chip ချက်ချင်း update ဖြစ်လား? လတူတူ plan ထပ်ထည့်ရင် error ပြလား?
-2. Owner app Billing → plan chips အားလုံး ပေါ်လား? Plan ရွေးလျှင် duration/price ပြောင်းလား?
-3. Payment notice တွင် **ငွေလွှဲအကောင့် အမည်** + ဖုန်းနံပါတ် ထည့် → submit → history တွင် ပြလား?
-4. Admin → Payments → ခုနက payment card တွင် **Transfer account name** နှင့် duration ပြလား?
+### 8.4 senderName + admin dark mode (Requirement ၇ — plan catalog ကို §14 location pricing ဖြင့် အစားထိုးပြီး)
+1. Owner app Billing → location card တွင် `Region · Township` + monthly fee ပြလား? **1 month** နှင့် **Custom months** chip သာ ရှိလား?
+2. Payment notice တွင် **ငွေလွှဲအကောင့် အမည်** + ဖုန်းနံပါတ် ထည့် → submit → history တွင် ပြလား?
+3. Admin → Payments → ခုနက payment card တွင် **Transfer account name** နှင့် duration ပြလား?
    Approve → expiry က payment duration အတိုင်း တိုးလား?
-5. Admin login/topbar → **Dark mode / Light mode** toggle → refresh ပြီးလည်း မှတ်ထားလား?
+4. Admin login/topbar → **Dark mode / Light mode** toggle → refresh ပြီးလည်း မှတ်ထားလား?
    Login screen, owners cards, payments, settings form, toast အားလုံး ဖတ်ရလွယ်လား?
 
 
@@ -293,7 +291,7 @@
 
 ## 9. Payment custom months, one pending notice, delete history (2026-12-23 အသစ်)
 
-1. Admin → Pricing & payment info → 1-month plan price သတ်မှတ်ထားကြောင်း စစ်ပါ (ဥပမာ 40,000) → Save။
+1. Admin → Pricing & payment info → owner ရဲ့ location (ဥပမာ Yangon Region · Hlaing) monthly fee ကို 40,000 သတ်မှတ်ထားကြောင်း စစ်ပါ → Save။ (location pricing အသေးစိတ်ကို §14 ကြည့်ပါ)
 2. App → Subscription & billing → **Custom months** chip ရွေး → လအရေအတွက် (ဥပမာ 7) ထည့် →
    breakdown တွင် `7 × 40,000 = 280,000` ကဲ့သို့ မှန်ကန်စွာ ပြလား? 0 / 121 ထည့်ရင် validation error ပြလား?
 3. Sender name + phone ဖြည့် → Submit → history တွင် `Custom months · 7 months` + amount ပြလား?
@@ -320,7 +318,7 @@
 ## 11. Admin expiry-matched plan months + edit months (2026-12-23 အသစ်)
 
 1. Admin owner card တွင် expiry နှင့် active ဘေးက badge ကိုက်ညီလား? ဥပမာ expiry `May 22, 2027` (ယနေ့ Dec 23, 2026) ဆိုရင် badge က `5 months` (150 ရက်) ဖြစ်လား? ရက်ပိုရှိရင် `X months Y days` ပြလား?
-2. `+1 month` / configured plan button နှိပ်ပါ → expiry ၃၀ ရက်တိုးပြီး badge လည်း (`5 months` → `6 months`) ချက်ချင်းလိုက်ပြောင်းလား?
+2. `+1 month` (သို့) `+12 months` button နှိပ်ပါ → expiry ၃၀ / ၃၆၅ ရက်တိုးပြီး badge လည်း ချက်ချင်းလိုက်ပြောင်းလား?
 3. Admin owner card → active/month badge ဘေးက `Edit` → modal တွင် လက်ရှိကျန်လ prefill ဖြစ်ပြီး badge preview ပြလား? လ 3 ထည့်ပါ → expiry field က ယနေ့ကနေ ၉၀ ရက်အလိုလိုပြောင်းလား? Save → expiry နှင့် badge `3 months` ကိုက်ညီလား?
 4. `Edit` → expiry ကို ကိုယ်တိုင်ရွေးပါ → months field နှင့် badge preview update ဖြစ်လား? Save → badge နှင့် expiry ကိုက်ညီလား?
 5. လ 0 သို့မဟုတ် 121 ထည့်ပါ → error ပြပြီး မပြောင်းလဲဘူးလား?
@@ -427,3 +425,34 @@
 3. ထို request အတွက် refresh/sync ထပ်လုပ်ပါ → notification ထပ်မပေါ်ဘူးလား (booking id တစ်ခုလျှင် တစ်ကြိမ်)? အခြား request အသစ် `pending_review` ဝင်လာရင် notification အသစ်တစ်ခု ထပ်ပေါ်လား? `awaiting_payment` hold အတွက် notification မပေါ်ရ။
 4. Notification permission ငြင်းထားရင်/ပိတ်ထားရင် app/sync error မတက်ဘဲ Home bell/card ဆက်အလုပ်လုပ်လား? Permission ပြန်ဖွင့်ပြီး request အသစ်ဝင်လာရင် notification ပေါ်လာလား?
 5. **Limitation စစ်ရန်:** app ကို recent apps မှ လုံးဝပိတ်/killed ထားပြီး client payment တင်ပါ → ဖုန်း notification ချက်ချင်း မပေါ်နိုင်ပါ (FCM/APNs မရှိသေး)။ App ပြန်ဖွင့်/login/sync လုပ်ရင် ဖုန်း notification နှင့် Home card/bell ပေါ်လာလား? ဤ limitation ကို bug မဟုတ်ဟု မှတ်ထားပါ။
+
+---
+
+## 14. Location-based Pricing — Region/State · Township (2026-12-24 အသစ်)
+
+> **ပြင်ဆင်မှု:** Global plan catalog (1/3/6/12 presets) ကို ဖယ်ရှားပြီး **Region/State + Township တစ်ခုချင်းစီရဲ့ monthly fee** ဖြင့် သတ်မှတ်သည်။ Owner တစ်ဦးကို location တစ်ခု assign လုပ်ပြီး payment amount = `location.monthlyPrice × months`။
+
+### 14.1 Admin — Locations & monthly fees
+1. Admin → **Pricing & payment info** → **Locations & monthly fees (MMK)** တွင် default starter locations **၅၂ ခု** (Yangon/Mandalay/Naypyitaw/Shan/… ၁၅ ခုသော တိုင်းဒေသကြီး/ပြည်နယ်) Region/State အလိုက် group ဖြစ်ပြီး fee အားလုံး `Fee not set` (0) ပြလား?
+2. `Yangon Region · Hlaing` ကို **Edit** → Monthly fee `30000` → **Save location** → row တွင် `30,000 MMK` ပြလား? Page refresh ပြီးလည်း ဆက်ရှိလား?
+3. **+ Add location** → Region `Yangon Region`, Township `Test Ward`, Monthly fee `25000` → Save → list ထဲ ထည့်ဝင်လား? တူညီသော `Region + Township` (case-insensitive) ထပ်ထည့်ရင် error ပြလား?
+4. Location တစ်ခုကို **Delete** → confirm dialog တွင် affected owners unassign ဖြစ်မည်ဟု သတိပေးလား? Confirm ပြီးနောက် row ပျောက်ပြီး refresh ပြီးလည်း ပြန်မပေါ်လား (default seed ပြန်မဖြည့်)?
+5. KBZPay/WavePay/bank fields + instructions save → `/api/v1/public/platform` တွင် `locations` + transfer details ချက်ချင်းထင်ဟပ်လား?
+
+### 14.2 Admin — Owner location assignment
+1. User management → **Location** filter တွင် `Hlaing (30,000)` ရွေး → Hlaing assigned owners သာ ပြပြီး total/pagination ကိုက်ညီလား?
+2. Owner card တွင် `Location: Yangon Region · Hlaing · 30,000 MMK/month` ပြလား? Location မသတ်မှတ်ရသေးသော owner တွင် `Not set` ပြလား?
+3. Owner card → **Location…** → modal တွင် location select + live fee/unset preview ပြ → `Yangon Region · Hlaing` ရွေး → Save → card ချက်ချင်း update ဖြစ်လား? Refresh ပြီးလည်း ဆက်ရှိလား?
+4. Owner card ရဲ့ extend buttons များသည် **+1 month / +12 months / Custom months…** သာ ဖြစ်ပြီး payment approve က payment duration အတိုင်း expiry တိုးလား?
+5. Assigned location တစ်ခုကို Pricing tab မှ **Delete** → ထို owner ရဲ့ card တွင် `Location: Not set` ဖြစ်သွားပြီး app billing တွင် payment form ပိတ်သွားလား?
+
+### 14.3 Owner app — Billing with location fee
+1. Billing screen တွင် **Location card** (`Region · Township`, `Monthly fee: 30,000 MMK/month`) ပြလား? Global plan chips (3 months / 6 months / 1 year) မရှိတော့ဘဲ **1 month** နှင့် **Custom months** သာ ရှိလား?
+2. **1 month** ရွေး → breakdown/amount `30,000` ပြလား? Sender name/phone ဖြည့် → Submit → history တွင် 1 month + 30,000 ပြလား?
+3. **Custom months** ရွေး → `3` ရိုက် → breakdown `3 × 30,000 = 90,000` ပြလား? Submit → admin Payment card တွင် `Custom 3 months` + 90,000 ပြလား? Approve → expiry ရက် ၉၀ တိုးလား?
+4. Admin က ထို location fee ကို `30000 → 40000` ပြောင်းပါ → Owner app Billing ကို refresh/reopen → `40,000 MMK/month` ချက်ချင်းပြပြီး အသစ်တင်မည့် payment breakdown က 40,000 × months ဖြစ်လား?
+   - ရှိပြီးသား submitted/approved payment history records ရဲ့ amount (30,000/90,000) မပြောင်းဘူးလား?
+5. Owner ကို **unassign** လုပ်ပါ (Location… → မသတ်မှတ်) → Billing တွင် `Location not assigned` + contact admin notice ပြပြီး payment form လုံးဝ မပြဘူးလား? API ဖြင့် payment submit ကြည့်ရင် `409 PRICING_NOT_SET` ပြန့်?
+6. Location fee ကို `0` ပြန်ထားပါ → Billing တွင် `Fee not set` + contact admin notice ပြပြီး form ပိတ်လား? Fee `35000` ပြန်သတ်မှတ်ရင် form ပြန်ပေါ်လား?
+7. App ကို offline ထားပြီး Billing ဖွင့်ရင် cached profile/location ပြလား? Online ပြန်ရင် refresh တွင် fee အသစ် update ဖြစ်လား?
+8. Android 13+ ဖုန်းတွင် signed APK အသစ်ဖြင့် Billing flow အားလုံး (location card, 1 month, custom months, unassigned/fee-0 blocked notice) စမ်းပြီး မှတ်တမ်းတင်ပါ။

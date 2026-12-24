@@ -1,7 +1,7 @@
 # Requirements — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** မူကြမ်း (Draft v1.2 — Phase 10 SaaS + Requirements ၄–၁၀ + latest ၁–၃)
-> **Last updated:** 2026-12-23
+> **Status:** မူကြမ်း (Draft v1.3 — Phase 10 SaaS + Requirements ၄–၁၀ + latest ၁–၃ + Location-based pricing)
+> **Last updated:** 2026-12-24
 
 ---
 
@@ -24,9 +24,9 @@
 - UI ကို **မြန်မာ / English** ၂ ဘာသာ ရွေးနိုင်ရမည်; app ကို **System / Light / Dark** theme ရွေးနိုင်ရမည်
 - Booking form တွင် ကွင်းကြေးကို default **15,000 MMK** ဖြည့်ထားပြီး ကိုယ်တိုင်ပြင်နိုင်ရမည်
 - ထွက်ငွေ အမျိုးအစားကို default ၅ မျိုးအပြင် ကိုယ်ပိုင် custom category ထပ်ထည့်/ဖျက်နိုင်ရမည်
-- Admin က subscription plan များကို ၁လ/၃လ/၆လ/၁နှစ် preset နှင့် ကိုယ်ပိုင် duration (months) ဖြင့် သတ်မှတ်နိုင်ရမည်
+- Admin က **location-based pricing** — တိုင်းဒေသကြီး/ပြည်နယ် + မြို့နယ် (Region/State · Township) အလိုက် monthly fee (MMK) သတ်မှတ်နိုင်ရမည်; default starter locations (တိုင်းဒေသကြီး/ပြည်နယ် ၁၅ ခုမှ မြို့နယ် ၅၂ ခု) ကို ကြိုထည့်ထားပြီး fee `0` (မသတ်မှတ်ရေး) မှ admin က သတ်မှတ်နိုင်မည်; location အားလုံးကို add/edit/delete လုပ်နိုင်မည်
 - Customer တွေအတွက် **register/login မလို** public schedule web page (view-only) — အား/မအား slot နဲ့ owner ဖုန်းနံပါတ် ကြည့်နိုင်ရမည်
-- Owner က payment notice မတင်မီ လိုချင်သော လအရေအတွက် (custom months ၁–၁၂၀) ကို ကိုယ်တိုင်ရွေးနိုင်ပြီး ကျသင့်ငွေကို admin သတ်မှတ်ထားသော 1-month plan price × months ဖြင့် တွက်ပြမည်
+- Owner ကို admin က location တစ်ခု assign လုပ်မည်; owner က payment notice မတင်မီ ၁ လ (monthly) သို့မဟုတ် လိုချင်သော လအရေအတွက် (custom months ၁–၁၂၀) ကို ရွေးနိုင်ပြီး ကျသင့်ငွေကို **သက်ဆိုင်ရာ location ၏ monthly fee × months** ဖြင့် တွက်ပြမည်; location မသတ်မှတ်ရသေးခြင်း သို့မဟုတ် fee `0` ဖြစ်ခြင်းတို့ကြောင့် payment မတင်နိုင်ရင် admin ကို ဆက်သွယ်ရန် notice ပြမည်
 - ငွေတစ်ခါလွှဲလျှင် payment notice တစ်စောင်သာ ပို့နိုင်မည် — pending notice ရှိနေစဉ် နောက်တစ်စောင် မပို့နိုင်; admin approve/reject ပြီးမှ ထပ်ပို့နိုင်
 - Admin approve/reject ပြီးသော payment record ကို owner က app payment history မှ ဖျက်နိုင်မည် (owner list မှ ပျောက်; admin audit record ဆက်ရှိ)
 - App (owner) နှင့် customer public schedule တွင် လက်ရှိ Myanmar အချိန်ကို မြင်နိုင်ပြီး လက်ရှိအချိန်ကျရောက်နေသော slot/booking ကို သီးသန့်အရောင်ဖြင့် highlight ပြမည်
@@ -201,10 +201,11 @@
 
 **Acceptance Criteria**
 
-- Subscription & billing screen: current plan/status/expiry၊ platform က သတ်မှတ်ထားသမျှ plan (၁လ/၃လ/၆လ/၁နှစ်/ကိုယ်ပိုင် months) နှင့် ဈေးနှုန်း၊ KBZPay/WavePay/bank အချက်အလက်၊ instructions၊ payment history
-- Pricing မသတ်မှတ်ရသေးရင် (plan မရှိ / ဈေးနှုန်း ၀) message ပြ + submit ပိတ် (`PRICING_NOT_SET`)
-- Payment notice: plan (configured plan id **သို့မဟုတ် `custom` + `durationMonths` ၁–၁၂၀**)၊ method (`kbzpay`/`wavepay`/`bank`)၊ senderPhone၊ **senderName (ငွေလွှဲအကောင့် အမည်, required ≤ ၁၀၀)**၊ reference (optional)၊ note (optional)
-- Amount နှင့် durationMonths ကို server က platform plan ကနေ derive လုပ်; client ပို့တဲ့ amount လက်မခံ။ Custom months အတွက် `amount = 1-month plan price × months`; billing screen တွင် breakdown ပြ
+- Subscription & billing screen: current plan/status/expiry၊ owner ရဲ့ assigned **Location (Region · Township)** နှင့် ထို location ၏ **monthly fee (MMK)**၊ KBZPay/WavePay/bank အချက်အလက်၊ instructions၊ payment history
+- Owner ရဲ့ location မသတ်မှတ်ရသေးခြင်း သို့မဟုတ် location fee `0` ဖြစ်ခြင်းတို့ကြောင့် pricing မသတ်မှတ်ရသေးရင် **contact platform admin** notice ပြပြီး payment form ပိတ်ထားမည်; server က `409 PRICING_NOT_SET` ပြန်မည်
+- Payment notice: duration (1 month / `plan: "monthly"` **သို့မဟုတ်** custom months `plan: "custom"` + `durationMonths` ၁–၁၂၀)၊ method (`kbzpay`/`wavepay`/`bank`)၊ senderPhone၊ **senderName (ငွေလွှဲအကောင့် အမည်, required ≤ ၁၀၀)**၊ reference (optional)၊ note (optional)
+- Amount နှင့် durationMonths ကို server က owner ရဲ့ assigned location monthly fee (live) နှင့် တွက်; client ပို့တဲ့ amount လက်မခံ။ `monthly` = fee × 1, `yearly` (legacy/admin) = fee × 12, custom N လ = fee × N; billing screen တွင် breakdown ပြ
+- Admin က location fee ပြောင်းရင် assigned owner အားလုံး၏ billing screen/`/account/me` တွင် ချက်ချင်း live ပြောင်းမည်; တင်ပြီး/approve ပြီး payment records များ၏ amount/duration ကို မပြောင်းပါ
 - Pending notice တစ်စောင်သာ ရှိနိုင်သည် — ထပ်တင်ရင် `409 PAYMENT_PENDING_EXISTS`; app က form ကို ပိတ်ပြီး pending banner ပြ
 - Reviewed (approved/rejected) payment ကို owner က history မှ ဖျက်နိုင်သည် (soft delete `deletedByOwnerAt`); pending ကို မဖျက်နိုင် (`409 PAYMENT_REVIEW_PENDING`); admin audit list တွင် ဆက်ရှိ
 - Plan: `trial` (၇ ရက်); ၁ လ = ရက် ၃၀၊ ၁၂ လ = ရက် ၃၆၅၊ အခြား custom N လ = N × ၃၀ ရက်
@@ -253,11 +254,11 @@
 **Acceptance Criteria**
 
 - `/admin` login (username/password — env `ADMIN_USERNAME`/`ADMIN_PASSWORD`); token ကို `sessionStorage` မှာ သိမ်း; sign out
-- Owners list + search (phone/owner/field/publicId) + filter status/access + paging; card မှာ plan/expiry/access/public link
-- Owner card: activate/suspend၊ configured plan များအတိုင်း extend (ဥပမာ +1 month/+3 months/+6 months/+1 year) သို့မဟုတ် custom months ထည့်၊ `Edit months…` ဖြင့် စုစုပေါင်းလ ပြန်ပြင်
+- Owners list + search (phone/owner/field/publicId) + filter status/access/plan type/**location** + paging; card မှာ plan/expiry/access/public link/location (fee သို့မဟုတ် `Not set`) နှင့် data counts မပြ
+- Owner card: **Location…** (assign/unassign location; fee preview)၊ activate/suspend၊ **+1 month / +12 months / Custom months…** extend၊ `Edit months…` ဖြင့် စုစုပေါင်းလ ပြန်ပြင်
 - Owner `Edit` modal အောက်တွင် **Delete account** — confirm နှစ်ဆင့်ပြီး `DELETE /admin/owners/:id`; owner + bookings/expenses/expense categories/online booking requests/settings ဖျက်; payment audit record များ ဆက်ရှိ (owner မရှိတော့သော record ကို `Deleted owner` + audit note ဖြင့်ပြ); ဖျက်ပြီးသား owner ရဲ့ login/old token/public link မအလုပ်လုပ်
 - Payments list (status filter + paging): approve (သက်တမ်းတိုး) / reject — review note ထည့်နိုင်; reviewed ကို repeat ရင် 409; card မှာ senderName (Transfer account name) နှင့် durationMonths ပြ; owner ဖျက်ထားသော record ကို audit အဖြစ် ဆက်ပြ (Deleted by owner marker)
-- Pricing & payment info edit: subscription plans (1/3/6/12 months preset + custom months + ဈေးနှုန်း; ရှိပြီးသား plan ကို `Edit` ဖြင့် လအရေအတွက်နှင့် ကျသင့်ငွေ ပြန်ပြင်နိုင်ပြီး ချက်ချင်း save)၊ KBZPay/WavePay/bank အချက်အလက်, instructions — /public/platform မှာ ချက်ချင်းထင်ဟပ်; custom months rate = 1-month plan price
+- Pricing & payment info edit: **Locations & monthly fees (MMK)** — Region/State အလိုက် group လုပ်ထားသော location list; `+ Add location` (Region/State, Township, Monthly fee)၊ `Edit` နှင့် `Delete` (delete confirm တွင် affected owners unassign ဖြစ်မည်ဟု သတိပေး); default starter locations ၅၂ ခု (fee `0`) ကို ကြိုထည့်ထား; location အားလုံး add/edit/delete လုပ်နိုင်သည်; KBZPay/WavePay/bank အချက်အလက်, instructions — /public/platform, `/account/me`, admin owners list တွင် ချက်ချင်းထင်ဟပ်
 - Web panel light & dark mode toggle (login နှင့် app topbar); localStorage မှတ်ထား; first load တွင် system preference လိုက်
 - CDN မသုံး၊ responsive၊ CSP-safe (external JS/CSS self-hosted)
 
@@ -295,13 +296,13 @@
 | FR-26  | Expired/suspended read-only (app + server write guard) | Must |
 | FR-27  | Multi-tenant isolation (`ownerId`, cross-tenant 404/`FORBIDDEN`) | Must |
 | FR-28  | Web admin panel (owners, payments, platform pricing/payment info) | Must |
-| FR-29  | Platform pricing/payment info configurable; `PRICING_NOT_SET` ကာကွယ် | Must |
+| FR-29  | Location-based pricing + payment info configurable; unassigned location သို့မဟုတ် fee ≤ 0 ဆို `PRICING_NOT_SET` ကာကွယ် | Must |
 | FR-30  | Custom expense categories (add / soft delete / sync / report) | Must |
 | FR-31  | App theme System / Light / Dark (Settings) | Must |
-| FR-32  | Admin plan catalog: 1/3/6/12m presets + custom duration months; existing plans editable (months + price) | Must |
+| FR-32  | Admin location catalog: Region/State + Township + monthly fee (MMK); default starter locations fee 0; all locations add/edit/delete-able; deleting a location unassigns its owners and blocks payments | Must |
 | FR-33  | Booking form default field fee 15,000 MMK (editable) | Must |
 | FR-34  | Payment notice `senderName` required; admin web dark mode | Must |
-| FR-35  | Owner custom payment months (1–120); amount = 1-month plan price × months; breakdown shown | Must |
+| FR-35  | Owner custom payment months (1–120); amount = assigned location monthly fee × months; breakdown shown; fee/monthly/yearly live update for assigned owners while submitted/approved payment records keep original amount | Must |
 | FR-36  | One pending payment notice per owner at a time (server + app guard) | Must |
 | FR-37  | Owner can delete reviewed payment history record; admin audit retained | Must |
 | FR-38  | Monthly/yearly report shows only expense categories with expenses (hide zero categories) | Must |
@@ -310,7 +311,8 @@
 | FR-41  | App နှင့် public schedule တွင် လက်ရှိ Myanmar အချိန် (AM/PM) ပြပြီး လက်ရှိ slot/booking ကို highlight ပြ | Must |
 | FR-42  | ပွဲမစမီ cancel လုပ်သော ပွဲများကို နေ့စဉ် cancelled စာရင်း/count မှ မထည့်; slot ပြန်လွတ်/ပြန်ဘွတ်ကင်ရ; record မဖျက် | Must |
 | FR-43  | Admin က အသုံးမပြုတော့သော owner account ကို Edit modal မှ delete လုပ်နိုင် (data ဖျက်; payment audit ကျန်) | Must |
-| FR-44  | Admin User Management — Total / Active (active access) / Paid / Trial / Expired / Suspended counts, new users (7 days), owner info + subscription/payment status, accurate server-side access/planType filter + pagination (owner business data counts မပြ) | Must |
+| FR-44  | Admin User Management — Total / Active (active access) / Paid / Trial / Expired / Suspended counts, new users (7 days), owner info + subscription/payment status, accurate server-side access/planType/locationId filter + pagination (owner business data counts မပြ) | Must |
+| FR-45  | Owner location assignment (single location, nullable) + location filter in admin; payment uses assigned location fee live; missing/unpriced location → `PRICING_NOT_SET` with contact-admin notice (app + server) | Must |
 
 ---
 
@@ -342,13 +344,13 @@
 | BR-22 | Owner တစ်ဦးစီမှာ `ownerId` သီးသန့်; booking/expense/settings/payment query အားလုံး owner-scoped။ Cross-tenant id → 404 (sync push → `FORBIDDEN`)။ |
 | BR-23 | Register = ၇ ရက် trial; ၁ လ = ၃၀ ရက်၊ ၁၂ လ = ၃၆၅ ရက်၊ အခြား custom N လ = N×၃၀ ရက်။ Extend/approve က `max(now, currentExpiry)` ကနေ တွက်။ |
 | BR-24 | Expired/suspended အကောင့် = read-only; write endpoints အားလုံး 403 (`SUBSCRIPTION_EXPIRED`/`ACCOUNT_SUSPENDED`)။ |
-| BR-25 | Payment amount/duration ကို ရွေးထားတဲ့ configured plan ကနေ derive; custom months (၁–၁၂၀) ဆို `plan='custom'` + `durationMonths` ပို့ပြီး server က 1-month plan price × months ဖြင့် တွက်; plan မရှိ/ pricing ၀ ဖြစ်ရင် `PRICING_NOT_SET` (409)။ Payment တစ်ခုကို တစ်ခါပဲ approve/reject လုပ်နိုင် (`PAYMENT_ALREADY_REVIEWED` 409)။ `senderName` (ငွေလွှဲအကောင့် အမည်) မဖြစ်မနေ ထည့်ရမည်။ |
+| BR-25 | Payment amount/duration ကို owner ရဲ့ assigned location monthly fee (live) မှ derive; `monthly` = fee × 1, `yearly` = fee × 12, custom months (၁–၁၂၀) ဆို `plan='custom'` + `durationMonths` ပို့ပြီး server က fee × months ဖြင့် တွက် (`plan='custom-{N}m'`); owner တွင် location မရှိ သို့မဟုတ် fee ≤ 0 ဖြစ်ရင် `409 PRICING_NOT_SET` (contact admin message)။ Fee ပြောင်းလဲမှုက assigned owners အားလုံးအတွက် live ဖြစ်ပြီး တင်ပြီး/approve ပြီး payment records ရဲ့ amount ကို မပြောင်းပါ။ Payment တစ်ခုကို တစ်ခါပဲ approve/reject လုပ်နိုင် (`PAYMENT_ALREADY_REVIEWED` 409)။ `senderName` (ငွေလွှဲအကောင့် အမည်) မဖြစ်မနေ ထည့်ရမည်။ |
 | BR-32 | Owner တစ်ဦးတွင် `pending` payment notice တစ်စောင်သာ ရှိနိုင်သည် (partial unique index); ထပ်တင်ရင် `409 PAYMENT_PENDING_EXISTS`; approve/reject ပြီးမှ ထပ်တင်နိုင်သည်။ |
 | BR-33 | Owner က reviewed (approved/rejected) payment ကို history မှ ဖျက်နိုင်သည် — soft delete `deletedByOwnerAt`; owner GET list မှ မပြ၊ admin audit list တွင် ဆက်ရှိ။ pending ကို ဖျက်ရင် `409 PAYMENT_REVIEW_PENDING`။ |
 | BR-34 | Report UI သည် လစဉ်/နှစ်စဉ် expense breakdown တွင် ထွက်ငွေ > 0 ရှိသော category များကိုသာ ပြသည် (0 category များ ဖြင်; လုံးဝမရှိရင် "ထွက်ငွေ မရှိသေးပါ")။ |
 | BR-35 | Owner account name/phone ကို `PATCH /account/me` ဖြင့် ပြင်နိုင်သည်; phone ကို normalize လုပ်ပြီး unique စစ် (`PHONE_TAKEN` 409); token `sub` မပြောင်းလို့ current session ဆက်ရ။ |
 | BR-36 | `planMonths` သည် သိမ်းထားသော စုစုပေါင်းခွင့်ပြုလ (cumulative); extend/approve တစ်ခါတိုင်း `planMonths = ယခင် planMonths + durationMonths`။ `publicOwner` တွင် expiry မှ ယနေ့ (Myanmar date UTC+6:30) အထိ ကျန်လ/ရက် `remainingMonths` / `remainingDays` / `remainingDaysTotal` ကို ၁ လ = ၃၀ ရက်ဖြင့် တွက်ပြီး ပြန်ပေးသည် (expired ဆိုရင် ၀)။ Admin badge သည် remaining ကို ပြပြီး expiry နှင့် အမြဲကိုက်ညီသည်; Admin `POST /admin/owners/:id/plan-months` ဖြင့် လ (1–120) နှင့် optional `planExpiresAt` ကို ပြန်ပြင်နိုင်သည်; admin UI တွင် လပြောင်းရင် expiry ကို ယနေ့ကနေ `durationDays(months)` ဖြင့် auto-sync၊ expiry ပြောင်းရင် လ/badge preview auto-sync; `planExpiresAt` မပါရင် server က expiry ကို `(new − old) × 30 ရက်` ချိန်ညှိ (expired owner ကို တိုးလျှင် ယနေ့ကနေ `durationDays(months)`); trial/custom ကို `custom-Nm`။ |
-| BR-37 | Plan catalog တွင် `durationMonths` 1–120 နှင့် `price` > 0 ဖြစ်ရမည်; duration ထပ်မရ (server `400 VALIDATION_ERROR`)။ Admin က existing plan ရဲ့ လနှင့် ကျသင့်ငွေကို `Edit` modal မှ ပြင်ပြီး `PUT /admin/platform-settings` ဖြင့် ချက်ချင်း save လုပ်သည်; 1-month plan price ပြောင်းရင် owner custom months rate ချက်ချင်းပြောင်းသည်။ |
+| BR-37 | Location catalog (`PlatformSettings.locations`) တွင် `region`/`township` 1–100 စာလုံး နှင့် `monthlyPrice` int `0..100000000` (`0` = fee not set); `id` ထပ် သို့မဟုတ် `region + township` (case-insensitive) ထပ်ရင် `400 VALIDATION_ERROR`။ Default starter locations ၅၂ ခုကို `locationsInitialized` flag ဖြင့် တစ်ကြိမ်သာ seed လုပ်ပြီး admin ဖျက်ထားသော location များကို ပြန်မဖြည့်ပါ။ Admin က location အားလုံးကို `PUT /admin/platform-settings` ဖြင့် ချက်ချင်း save/add/edit/delete လုပ်နိုင်သည်။ Location ဖျက်လျှင် ထို location ရှိသော owners အားလုံး၏ `locationId` ကို `null` ပြောင်းပြီး payment blocked ဖြစ်စေသည်။ Global plan catalog (1/3/6/12 presets) ကို ဖယ်ရှားထားသည်။ |
 | BR-38 | Current-time highlight — `now` သည် Myanmar wall clock (UTC+6:30) ဖြင့် slot `[startTime, endTime)` အတွင်းရှိလျှင် အဲဒီ slot/booking ကို highlight ပြသည်; app ticker 10s, public page clock 15s (data 60s refresh); storage/API က `HH:mm` 24h, UI က 12h AM/PM။ |
 | BR-39 | Advance cancellation — `cancelledAt` (true UTC) သည် ပွဲ `date + startTime` (Myanmar wall clock) မတိုင်မီဖြစ်လျှင် slot release သာ; နေ့စဉ် cancelled count/list နှင့် day view cancelled tile မှ ဖယ်ပြီး slot ပြန်လွတ်စေသည်။ Late cancellation (cancel ချိန် ≥ start) က cancelled စာရင်း/count ထဲ ပါသည်။ Record ကို ဘယ်တော့မှ မဖျက်ပါ; မအမ်း deposit ဝင်ငွေ ဆက်တွက်သည်။ |
 | BR-40 | Admin owner delete — `DELETE /admin/owners/:id` သည် owner + tenant data (bookings, expenses, expense categories, online booking requests, settings) ကို hard delete လုပ်ပြီး payments ကို audit အတွက် ချန်ထားသည်; owner auth middleware က owner မရှိတော့လျှင် `401 UNAUTHORIZED` ပြန်; Edit modal မှ confirm နှစ်ဆင့်ဖြင့်သာ ဖျက်နိုင်သည်။ |
@@ -395,7 +397,7 @@
 | - | ----------- | ------------------- |
 | ၄ | **Custom expense categories** — default ၅ မျိုးအပြင် ကိုယ်ပိုင် အမျိုးအစား ထပ်ထည့်နိုင်ရန် | Expense form တွင် add-category button/dialog; Settings → Expense categories တွင် add/delete; server `expenseCategories` collection + sync + report map; soft delete ဖြစ်လို့ historical data မပျက် |
 | ၅ | **App light & dark mode** — Settings မှာ ရွေးနိုင်ရန် | Settings → Appearance → System / Light / Dark; `settings.themeMode`; `AppTheme.dark`; MaterialApp `themeMode` |
-| ၅b | **Admin plan presets + custom duration** — လစဉ်/နှစ်စဉ်ကြေးကို ၁လ/၃လ/၆လ/၁နှစ်/ကိုယ်တိုင်သတ်မှတ် duration ဖြင့် သတ်မှတ်နိုင်ရန် | `PlatformSettings.plans = [{id, durationMonths, price}]`; admin Plans editor (presets + custom months); billing screen plan chips ကို configured plans အတိုင်း ပြ; admin owner extend ကို plan/custom months ဖြင့် လုပ်နိုင်; payment approve က payment durationMonths အတိုင်း တိုး |
+| ၅b | **Admin plan presets + custom duration** — လစဉ်/နှစ်စဉ်ကြေးကို ၁လ/၃လ/၆လ/၁နှစ်/ကိုယ်တိုင်သတ်မှတ် duration ဖြင့် သတ်မှတ်နိုင်ရန် (**location-based pricing ဖြင့် အစားထိုးပြီး — §14 ကိုကြည့်**) | `PlatformSettings.plans` catalog ကို ဖယ်ရှားပြီး `PlatformSettings.locations` (Region/State + Township + monthlyPrice) ဖြင့် အစားထိုးသည်; payment approve က payment durationMonths အတိုင်း ဆက်တိုး |
 | ၆ | **Booking default fee** — ဘွတ်ကင်တင်လျှင် ကွင်းကြေး default `15000` ဖြည့်ထားပြီး ကိုယ်တိုင်ပြင်နိုင်ရမည် | Booking form အသစ်တွင် `15000` prefill; edit တွင် မူလ price; validation အတိုင်း ပြင်နိုင်သည် |
 | ၇ | **Payment senderName + admin dark mode** — ငွေလွှဲအကြောင်းကြားရာတွင် ဖုန်းနံပါတ်အပြင် ငွေလွှဲအကောင့် အမည် ထည့်ရန်; Admin web မှာ light & dark mode ပါ ထည့်ရန် | Payment model/API/UI တွင် `senderName` required (1–100); admin payment card တွင် Transfer account name ပြ; admin panel light/dark toggle + CSS variables + localStorage + flash-free head script |
 
@@ -405,7 +407,7 @@
 
 | # | Requirement | အကောင်အထည်ဖော်မှု |
 | - | ----------- | ------------------- |
-| ၈a | **Owner custom payment months** — owner က ပေးချင်သော လအရေအတွက်ကို ရွေးနိုင်ရန်; ကျသင့်ငွေ = 1-month plan price × months | Billing plan chips တွင် Custom months chip; `customMonthsField` (၁–၁၂၀); `customMonthsBreakdown` ဖြင့် `months × monthlyPrice = total` ပြ; `POST /account/payments` က `plan: 'custom'` + `durationMonths` လက်ခံပြီး server က `custom-{N}m` + amount တွက် |
+| ၈a | **Owner custom payment months** — owner က ပေးချင်သော လအရေအတွက်ကို ရွေးနိုင်ရန်; ကျသင့်ငွေ = assigned location monthly fee × months (§14 location pricing) | Billing တွင် 1 month + Custom months chip; `customMonthsField` (၁–၁၂၀); `customMonthsBreakdown` ဖြင့် `months × location monthly fee = total` ပြ; `POST /account/payments` က `plan: 'custom'` + `durationMonths` လက်ခံပြီး server က `custom-{N}m` + amount တွက် |
 | ၈b | **One notice per transfer** — pending notice ရှိနေစဉ် နောက်တစ်စောင် မပို့နိုင် | Server check + partial unique index `{ownerId}` where `status='pending'`; ထပ်တင်ရင် `409 PAYMENT_PENDING_EXISTS`; app က pending notice banner ပြပြီး form ပိတ်; admin approve/reject ပြီးနောက် refresh လုပ်မှ ထပ်ပို့နိုင် |
 | ၈c | **Owner deletes reviewed payment history** — admin စစ်ပြီးသား record ကို app history မှ ဖျက်နိုင်ရန်; admin audit မပျောက်ရ | `DELETE /account/payments/:id` (reviewed only; pending → `409 PAYMENT_REVIEW_PENDING`); `deletedByOwnerAt` soft delete; owner list/filter တွင် မပြ; admin payment card တွင် "Deleted by owner" marker ဖြင့် ဆက်ပြ |
 
@@ -496,6 +498,20 @@
 | Summary stats API | `GET /api/v1/admin/stats` — `owners: { total, active, paid, trial, expired, suspended, newLast7Days }` သာ ပြန်သည် (**bookings/expenses/online requests counts မပါ**)။ **Active user** = `status: "active"` နှင့် `planExpiresAt > now` (active access); expired/suspended ကို သီးသန့်ရေတွက်သည်; `paid` = trial မဟုတ်သော owner accounts။ |
 | Data minimization | Admin သည် owner ရဲ့ bookings/expenses/online requests အရေအတွက်များကို မသိရန် UI/API မှ ဖယ်ထားသည် (payment/account/subscription အချက်အလက်သာ); owner delete cascade မှာတော့ online booking records ပါ ဆက်ဖျက်သည်။ |
 | Access/plan filter fix | `GET /admin/owners?access=active|expired|suspended&planType=paid|trial` ကို server-side Mongo query ဖြင့် စစ်ပြီး `total`/pagination နှင့် ကိုက်ညီစေသည်။ |
-| Admin UI | **User management** tab — Total users / Active users / Paid owners / Trial owners / Expired / Suspended summary cards; owner search + status/access/plan type filter; owner card (name, field, phone, public link, plan, expiry, access) နှင့် manage actions (suspend/activate, extend, edit plan months/expiry, delete); Payments tab တွင် payment history ဆက်ရှိ။ Assets `admin.css?v=17`, `admin.js?v=16`။ |
+| Admin UI | **User management** tab — Total users / Active users / Paid owners / Trial owners / Expired / Suspended summary cards; owner search + status/access/plan type/location filter; owner card (name, field, phone, public link, plan, expiry, access, location + fee) နှင့် manage actions (Location…, suspend/activate, +1 month/+12 months/Custom months…, edit plan months/expiry, delete); Payments tab တွင် payment history ဆက်ရှိ။ Assets `admin.css?v=18`, `admin.js?v=17` (location pricing)။ |
 | Delete cascade | Owner delete တွင် `OnlineBooking` records ပါ ဖျက်သည်; payment audit records ဆက်ရှိသည်။ |
 | Tests | `server/test/admin.test.ts` — stats/filter/counts/delete cascade tests အသစ်; server lint/typecheck/test/build pass။ |
+
+---
+
+## 14. Requirement အသစ် — Location-based Pricing (Region/State · Township) (ပြီး)
+
+| အပိုင်း | အကောင်အထည်ဖော်မှု |
+| ------- | ------------------- |
+| Location model | `PlatformSettings.locations = [{ id, region, township, monthlyPrice }]`; `monthlyPrice` int `0..100000000` MMK (`0` = fee not set); `locationsInitialized` flag ဖြင့် default starter locations ၅၂ ခု (တိုင်းဒေသကြီး/ပြည်နယ် ၁၅ ခု — Naypyitaw အပါအဝင် — မှ မြို့နယ် ၅၂ ခု) ကို တစ်ကြိမ်သာ seed; default အားလုံး admin add/edit/delete လုပ်နိုင်သည်။ Global plan catalog (`plans`, `monthlyPrice`, `yearlyPrice`) ကို ဖယ်ရှားသည်။ |
+| Owner assignment | `Owner.locationId` (nullable); `publicOwner` တွင် `locationId` + `location` (PlatformSettings မှ live resolve) ပါသည်; `GET /admin/owners?locationId=` filter; `PATCH /admin/owners/:id` က `locationId` (nullable) လက်ခံသည်။ Location တစ်ခုဖျက်လျှင် affected owners အားလုံး၏ `locationId` ကို `null` ပြောင်းသည်။ |
+| Payment calculation | `POST /account/payments`: `monthly` = fee × 1, `yearly` = fee × 12, `custom` + `durationMonths` (1–120) = fee × N; amount ကို server က live location fee မှ derive; fee ပြောင်းလဲမှုက assigned owners အားလုံးအတွက် ချက်ချင်း live; တင်ပြီး/approve ပြီး payment records ရဲ့ amount/duration မပြောင်း; location မရှိ သို့မဟုတ် fee ≤ 0 ဆို `409 PRICING_NOT_SET` ("Subscription pricing is not configured for your location. Please contact admin.")။ |
+| Owner app | Billing screen တွင် `Location: Region · Township` card နှင့် monthly fee (သို့မဟုတ် `Not set`); **1 month** နှင့် **Custom months** (months × location fee breakdown) chips; location မသတ်မှတ်ရသေးခြင်း/fee 0 ဆို contact-admin notice ပြပြီး payment form ပိတ်သည်; payment submit မတိုင်မီ `/public/platform` + `/account/me` ကို refresh လုပ်သည်; l10n keys အသစ်များ (my/en)။ |
+| Admin web | **Pricing & payment info** tab တွင် **Locations & monthly fees (MMK)** — Region/State အလိုက် group လုပ်ထားသော list; `+ Add location` / `Edit location` modal (Region/State datalist ၁၅ ခု, Township, Monthly fee min 0); delete confirm တွင် owners unassign ဖြစ်မည်ဟု သတိပေး; ချက်ချင်း `PUT /admin/platform-settings` save; Owner card တွင် `Location…` modal (live fee/unset preview) နှင့် Location filter; extend buttons `+1 month` / `+12 months` / `Custom months…`; assets `admin.css?v=18`, `admin.js?v=17`။ |
+| Duplicate/validation | `id` ထပ် သို့မဟုတ် `region + township` (case-insensitive) ထပ် → `400 VALIDATION_ERROR`; location အရေအတွက် max 100။ |
+| Tests | Server **88/88** (location defaults/CRUD/duplicate/assignment/delete-unassign/`PRICING_NOT_SET`/live fee) + lint/typecheck/build clean; Flutter **189/189** (billing location card, monthly/custom, unassigned, fee-0, API parsing/profile location) + `flutter analyze` clean; admin `node --check` + missing-id check clean။ |

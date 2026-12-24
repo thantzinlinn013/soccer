@@ -202,9 +202,9 @@ curl -sI "https://<host>/schedule/<publicId>" | head -n 1
 ### 4.6 Admin panel & billing setup
 
 1. `https://<host>/admin` → login (`ADMIN_USERNAME`/`ADMIN_PASSWORD`)။ Token ကို `sessionStorage` မှာသာ သိမ်းသည်။
-2. **Pricing & payment info** → Subscription plans editor မှာ 1/3/6/12 months preset သို့မဟုတ် custom months ထည့်ပြီး plan တစ်ခုစီရဲ့ ဈေးနှုန်း (MMK) ထည့်; ရှိပြီးသား plan ကို **Edit** → လနှင့် ကျသင့်ငွေ ပြန်ပြင်ပြီး Save plan (ချက်ချင်း save); KBZPay/WavePay/bank အချက်အလက်, instructions ထည့် → Save။ Plan မရှိ/ဈေးနှုန်း ၀ ဆိုရင် owner app က `PRICING_NOT_SET` ပြပြီး submit ပိတ်ထားမည်။ Owner custom months rate သည် 1-month plan price ဖြစ်ကြောင်း help text တွင် ပြ။ Admin panel topbar (သို့) login screen မှာ **Dark mode / Light mode** toggle စမ်းပါ (refresh ပြီးလည်း မှတ်ထားသလား)။
-3. **Owners** → register လုပ်ထားတဲ့ owner ကို ရှာ → suspend/activate စမ်း; configured plan buttons (+1 month / +3 months / …) နှင့် Custom months စမ်း။
-4. **Payments** → owner app ကနေ senderName + senderPhone ထည့်ပြီး notice တင် (configured plan သို့မဟုတ် Custom months → breakdown amount) → admin card မှာ Transfer account name (senderName) + plan duration ပြလား စစ် → Approve (payment duration အတိုင်း expiry တိုး) / Reject (reviewNote) စမ်း။ Approved/rejected ကို ထပ်လုပ်ရင် 409 error ပြ။
+2. **Pricing & payment info** → **Locations & monthly fees (MMK)** — default starter locations ၅၂ ခု (Region/State · Township; fee 0) ကို Region/State အလိုက် group ပြထားသည်။ လိုအပ်သော location ကို **Edit** → Monthly fee (MMK) သတ်မှတ် → **Save location** (ချက်ချင်း save); လိုအပ်ရင် **+ Add location** (Region/State, Township, Monthly fee); မလိုတော့သော location ကို **Delete** (ထို location ရှိ owners unassign ဖြစ်မည်ဟု confirm မေးမည်)။ KBZPay/WavePay/bank အချက်အလက်, instructions ထည့် → Save။ Owner ကို location မသတ်မှတ်ရသေးခြင်း သို့မဟုတ် fee ၀ ဆိုရင် owner app က admin ကို ဆက်သွယ်ရန် notice ပြပြီး payment submit ပိတ်ထားမည် (`409 PRICING_NOT_SET`)။ Owner custom months rate သည် ထို owner ရဲ့ location monthly fee × months ဖြစ်သည်။ Admin panel topbar (သို့) login screen မှာ **Dark mode / Light mode** toggle စမ်းပါ (refresh ပြီးလည်း မှတ်ထားသလား)။
+3. **User management** → register လုပ်ထားတဲ့ owner ကို ရှာ → **Location…** ဖြင့် location assign စမ်း (Location filter နှင့် card ပြပုံ စစ်); suspend/activate စမ်း; **+1 month / +12 months / Custom months…** extend စမ်း။
+4. **Payments** → owner app ကနေ senderName + senderPhone ထည့်ပြီး notice တင် (1 month / Custom months → breakdown amount = location fee × months) → admin card မှာ Transfer account name (senderName) + plan duration ပြလား စစ် → Approve (payment duration အတိုင်း expiry တိုး) / Reject (reviewNote) စမ်း။ Approved/rejected ကို ထပ်လုပ်ရင် 409 error ပြ။
    - Owner app တွင် pending notice ရှိနေစဉ် form ပိတ်ပြီး pending banner ပြ / ထပ်တင်ရင် `409 PAYMENT_PENDING_EXISTS` စမ်း; admin review ပြီး refresh လုပ်မှ ထပ်ပို့နိုင်။
    - Owner history မှ reviewed record ကို delete (confirm) → owner list မှ ပျောက်; admin Payments တွင် record ဆက်ရှိပြီး "Deleted by owner" marker ပြ; pending record ကို ဖျက်ရင် `409 PAYMENT_REVIEW_PENDING`။
 5. Expired/suspended owner အကောင့်နဲ့ app ဝင်ကြည့် → read-only banner၊ writes disable၊ server 403 စစ်။ Renew → admin approve → app refresh → ပြန်သုံးနိုင်ကြောင်း စစ်။
@@ -297,7 +297,7 @@ settings (my + en).
 - ထွက်ငွေ custom category ထပ်ထည့်/ဖျက်နိုင်ခြင်း (default ၅ မျိုးအပြင်)
 - App Settings → Appearance တွင် System / Light / Dark theme
 - Booking အသစ်တွင် ကွင်းကြေး default 15,000 MMK (ပြင်နိုင်သည်)
-- Admin plan catalog: 1/3/6/12 months preset + custom months/price; custom plan အတိုင်း billing + approve
+- Location-based pricing: Region/State · Township default locations ၅၂ ခု (fee 0), admin location CRUD + owner assignment, payment = location monthly fee × months, unassigned/fee 0 → `PRICING_NOT_SET`
 - Payment notice တွင် ငွေလွှဲအကောင့် အမည် (senderName) ထည့်ရန်; admin web light/dark mode
 
 ### ပြင်ဆင်မှု
@@ -405,7 +405,7 @@ settings (my + en).
 | Server deploy files | ✅ `Dockerfile`, `.dockerignore`, `.env.example` |
 | Full test suite | ✅ app **186** / server **88** (2026-12-24; online booking 20 tests + admin user management stats/filter/counts) |
 | Production server deploy | ✅ Render `https://soccer-7do8.onrender.com` (`/api/v1/health` → db connected); `5a60ab4` new logo + admin `?v=14` + public `?v=3` live (Req ၄–၁၀; `publicOwner` returns `remainingMonths` / `remainingDays` / `remainingDaysTotal`; admin owner badge shows remaining months/days from expiry; Edit modal syncs months↔expiry with live preview; plan `Edit`/add modal auto-save; server rejects duplicate plan duration `400 VALIDATION_ERROR`; admin assets `?v=12`); production smoke PASS for account edit, conflict/validation, custom 5-month payment 200,000 MMK, pending guard 409, pending delete 409, monthly/yearly report shape; QA owners cleaned |
-| Admin panel + pricing/payment info | ✅ `/admin` live; plans editor + light/dark mode + senderName (Requirements ၄–၇) |
+| Admin panel + pricing/payment info | ✅ `/admin` live; location pricing CRUD + owner assignment + light/dark mode + senderName (location-based pricing) |
 | Public schedule per-owner HTTPS link | ✅ `/schedule/:publicId` live; verified slots/phone/refresh |
 | Privacy policy | ✅ `/privacy` live (my + en) |
 | Signed release build | ✅ AAB 69.7MB (`da638c4e...3a015`) / APK 71.4MB (`19d7c08a...9dad7f`) at `c9c4e9b` — owner Delete/auto-delete/10-min hold/notices/phone notification ပါပြီး; Admin User Management သည် server/web-only ဖြစ်သဖြင့် app rebuild မလို |

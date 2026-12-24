@@ -684,7 +684,27 @@ class AppLocalizationsEn extends AppLocalizations {
       'Pricing is not set yet. Please contact the platform admin.';
 
   @override
-  String get platformPlans => 'Choose a plan';
+  String get billingLocation => 'Your location';
+
+  @override
+  String get billingMonthlyFee => 'Monthly fee';
+
+  @override
+  String get billingLocationUnassigned => 'Unassigned';
+
+  @override
+  String get billingFeeNotSet => 'Monthly fee not set yet';
+
+  @override
+  String get locationNotAssigned =>
+      'No location is assigned to your account yet. Please contact the platform admin to set your location and monthly fee.';
+
+  @override
+  String get pricingNotSetForLocation =>
+      'Pricing is not configured for your location yet. Please contact the platform admin.';
+
+  @override
+  String get platformPlans => 'Choose duration';
 
   @override
   String get perMonth => 'per month';
@@ -741,7 +761,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pricingNotConfiguredError =>
-      'Subscription pricing has not been configured yet.';
+      'Pricing is not configured for your location. Please contact the platform admin.';
 
   @override
   String get paymentHistory => 'My payment notices';

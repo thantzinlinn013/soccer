@@ -373,15 +373,19 @@ describe('platform admin', () => {
     expect(noAuth.status).toBe(401);
   });
 
-  it('updates platform pricing and payment instructions', async () => {
+  it('updates location pricing and payment instructions', async () => {
     const token = await adminToken();
 
     const update = await request(app)
       .put('/api/v1/admin/platform-settings')
       .set('Authorization', `Bearer ${token}`)
       .send({
-        monthlyPrice: 30000,
-        yearlyPrice: 300000,
+        locations: [
+          { id: 'loc-yangon', region: 'Yangon Region', township: 'Hlaing', monthlyPrice: 60000 },
+          { id: 'loc-naypyitaw', region: 'Naypyitaw Union Territory', township: 'Zabuthiri', monthlyPrice: 40000 },
+          { id: 'loc-taunggyi', region: 'Shan State', township: 'Taunggyi', monthlyPrice: 60000 },
+          { id: 'loc-mandalay', region: 'Mandalay Region', township: 'Chanayethazan', monthlyPrice: 50000 },
+        ],
         kbzpayName: 'Field Owner',
         kbzpayPhone: '09123456789',
         wavepayName: 'Field Owner',
@@ -392,30 +396,79 @@ describe('platform admin', () => {
         instructions: 'Send transfer and submit this form.',
       });
     expect(update.status).toBe(200);
+    expect(update.body.locations).toHaveLength(4);
+    expect(update.body.locations).toEqual(
+      expect.arrayContaining([
+        { id: 'loc-yangon', region: 'Yangon Region', township: 'Hlaing', monthlyPrice: 60000 },
+        { id: 'loc-naypyitaw', region: 'Naypyitaw Union Territory', township: 'Zabuthiri', monthlyPrice: 40000 },
+        { id: 'loc-taunggyi', region: 'Shan State', township: 'Taunggyi', monthlyPrice: 60000 },
+        { id: 'loc-mandalay', region: 'Mandalay Region', township: 'Chanayethazan', monthlyPrice: 50000 },
+      ]),
+    );
     expect(update.body).toMatchObject({
-      monthlyPrice: 30000,
-      yearlyPrice: 300000,
       kbzpayName: 'Field Owner',
+      bankAccountNumber: '1234567890',
     });
 
     const publicInfo = await request(app).get('/api/v1/public/platform');
     expect(publicInfo.status).toBe(200);
-    expect(publicInfo.body.yearlyPrice).toBe(300000);
+    expect(publicInfo.body.locations).toHaveLength(4);
     expect(publicInfo.body.bankAccountNumber).toBe('1234567890');
 
-    const invalid = await request(app)
+    const settings = await request(app)
+      .get('/api/v1/admin/platform-settings')
+      .set('Authorization', `Bearer ${token}`);
+    expect(settings.status).toBe(200);
+    expect(settings.body.locations).toHaveLength(4);
+
+    const invalidPrice = await request(app)
       .put('/api/v1/admin/platform-settings')
       .set('Authorization', `Bearer ${token}`)
-      .send({ monthlyPrice: -1 });
-    expect(invalid.status).toBe(400);
+      .send({ locations: [{ region: 'Yangon Region', township: 'Hlaing', monthlyPrice: -1 }] });
+    expect(invalidPrice.status).toBe(400);
+
+    const duplicateName = await request(app)
+      .put('/api/v1/admin/platform-settings')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        locations: [
+          { id: 'a', region: 'Yangon Region', township: 'Hlaing', monthlyPrice: 60000 },
+          { id: 'b', region: 'yangon region', township: 'hlaing', monthlyPrice: 65000 },
+        ],
+      });
+    expect(duplicateName.status).toBe(400);
+    expect(duplicateName.body.error.code).toBe('VALIDATION_ERROR');
+
+    const duplicateId = await request(app)
+      .put('/api/v1/admin/platform-settings')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        locations: [
+          { id: 'same', region: 'Yangon Region', township: 'Hlaing', monthlyPrice: 60000 },
+          { id: 'same', region: 'Mandalay Region', township: 'Chanayethazan', monthlyPrice: 50000 },
+        ],
+      });
+    expect(duplicateId.status).toBe(400);
+    expect(duplicateId.body.error.code).toBe('VALIDATION_ERROR');
   });
 
-  it('lets owners submit payment notices and admins approve or reject them', async () => {
+  it('assigns an owner location and uses live location pricing for payment notices', async () => {
     const owner: TestOwner = await provisionOwner(app);
     const admin = await adminToken();
 
-    // Pricing is not configured yet.
-    const tooEarly = await request(app)
+    await request(app)
+      .put('/api/v1/admin/platform-settings')
+      .set('Authorization', `Bearer ${admin}`)
+      .send({
+        locations: [
+          { id: 'loc-yangon', region: 'Yangon Region', township: 'Hlaing', monthlyPrice: 60000 },
+          { id: 'loc-naypyitaw', region: 'Naypyitaw Union Territory', township: 'Zabuthiri', monthlyPrice: 40000 },
+          { id: 'loc-taunggyi', region: 'Shan State', township: 'Taunggyi', monthlyPrice: 0 },
+        ],
+      });
+
+    // Unassigned owner cannot submit a payment notice.
+    const unassigned = await request(app)
       .post('/api/v1/account/payments')
       .set('Authorization', `Bearer ${owner.token}`)
       .send({
@@ -424,13 +477,69 @@ describe('platform admin', () => {
         senderPhone: '09123456789',
         senderName: 'U Kyaw',
       });
-    expect(tooEarly.status).toBe(409);
-    expect(tooEarly.body.error.code).toBe('PRICING_NOT_SET');
+    expect(unassigned.status).toBe(409);
+    expect(unassigned.body.error.code).toBe('PRICING_NOT_SET');
 
-    await request(app)
-      .put('/api/v1/admin/platform-settings')
+    // A location whose monthly fee is not set yet (0) still blocks payments.
+    const assignedUnpriced = await request(app)
+      .patch(`/api/v1/admin/owners/${owner.owner.id}`)
       .set('Authorization', `Bearer ${admin}`)
-      .send({ monthlyPrice: 30000, yearlyPrice: 300000 });
+      .send({ locationId: 'loc-taunggyi' });
+    expect(assignedUnpriced.status).toBe(200);
+    expect(assignedUnpriced.body.owner.location).toMatchObject({
+      id: 'loc-taunggyi',
+      region: 'Shan State',
+      township: 'Taunggyi',
+      monthlyPrice: 0,
+    });
+    const unpriced = await request(app)
+      .post('/api/v1/account/payments')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({
+        plan: 'monthly',
+        method: 'kbzpay',
+        senderPhone: '09123456789',
+        senderName: 'U Kyaw',
+      });
+    expect(unpriced.status).toBe(409);
+    expect(unpriced.body.error.code).toBe('PRICING_NOT_SET');
+
+    const unknownLocation = await request(app)
+      .patch(`/api/v1/admin/owners/${owner.owner.id}`)
+      .set('Authorization', `Bearer ${admin}`)
+      .send({ locationId: 'loc-missing' });
+    expect(unknownLocation.status).toBe(400);
+    expect(unknownLocation.body.error.code).toBe('VALIDATION_ERROR');
+
+    const assigned = await request(app)
+      .patch(`/api/v1/admin/owners/${owner.owner.id}`)
+      .set('Authorization', `Bearer ${admin}`)
+      .send({ locationId: 'loc-yangon' });
+    expect(assigned.status).toBe(200);
+    expect(assigned.body.owner).toMatchObject({
+      locationId: 'loc-yangon',
+      location: { id: 'loc-yangon', region: 'Yangon Region', township: 'Hlaing', monthlyPrice: 60000 },
+    });
+
+    const me = await request(app)
+      .get('/api/v1/account/me')
+      .set('Authorization', `Bearer ${owner.token}`);
+    expect(me.body.owner.location).toEqual({
+      id: 'loc-yangon',
+      region: 'Yangon Region',
+      township: 'Hlaing',
+      monthlyPrice: 60000,
+    });
+
+    const missingName = await request(app)
+      .post('/api/v1/account/payments')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({
+        plan: 'monthly',
+        method: 'kbzpay',
+        senderPhone: '09123456789',
+      });
+    expect(missingName.status).toBe(400);
 
     const submitted = await request(app)
       .post('/api/v1/account/payments')
@@ -447,7 +556,7 @@ describe('platform admin', () => {
     expect(submitted.body.payment).toMatchObject({
       ownerId: owner.owner.id,
       plan: 'monthly',
-      amount: 30000,
+      amount: 60000,
       method: 'kbzpay',
       senderName: 'U Kyaw',
       durationMonths: 1,
@@ -471,19 +580,45 @@ describe('platform admin', () => {
       .set('Authorization', `Bearer ${owner.token}`);
     expect(mine.body.items).toHaveLength(1);
 
-    // Simulate an expired trial before approving.
-    await OwnerModel.updateOne(
-      { _id: owner.owner.id },
-      { $set: { planExpiresAt: new Date(Date.now() - 86_400_000) } },
-    );
-
     const pending = await request(app)
       .get('/api/v1/admin/payments')
       .query({ status: 'pending' })
       .set('Authorization', `Bearer ${admin}`);
     expect(pending.status).toBe(200);
     expect(pending.body.items).toHaveLength(1);
-    expect(pending.body.items[0].owner.phone).toBe('09123456789');
+    expect(pending.body.items[0].owner).toMatchObject({
+      phone: '09123456789',
+      location: { id: 'loc-yangon', region: 'Yangon Region', township: 'Hlaing', monthlyPrice: 60000 },
+    });
+
+    // Updating the location fee applies live to assigned owners; already
+    // submitted notices keep their original amount.
+    const repriced = await request(app)
+      .put('/api/v1/admin/platform-settings')
+      .set('Authorization', `Bearer ${admin}`)
+      .send({
+        locations: [
+          { id: 'loc-yangon', region: 'Yangon Region', township: 'Hlaing', monthlyPrice: 65000 },
+          { id: 'loc-naypyitaw', region: 'Naypyitaw Union Territory', township: 'Zabuthiri', monthlyPrice: 40000 },
+        ],
+      });
+    expect(repriced.status).toBe(200);
+
+    const meAfter = await request(app)
+      .get('/api/v1/account/me')
+      .set('Authorization', `Bearer ${owner.token}`);
+    expect(meAfter.body.owner.location.monthlyPrice).toBe(65000);
+
+    const detailAfter = await request(app)
+      .get(`/api/v1/admin/owners/${owner.owner.id}`)
+      .set('Authorization', `Bearer ${admin}`);
+    expect(detailAfter.body.owner.location.monthlyPrice).toBe(65000);
+
+    // Simulate an expired trial before approving.
+    await OwnerModel.updateOne(
+      { _id: owner.owner.id },
+      { $set: { planExpiresAt: new Date(Date.now() - 86_400_000) } },
+    );
 
     const approved = await request(app)
       .post(`/api/v1/admin/payments/${submitted.body.payment.id}/approve`)
@@ -491,7 +626,12 @@ describe('platform admin', () => {
       .send({ reviewNote: 'Received' });
     expect(approved.status).toBe(200);
     expect(approved.body.payment.status).toBe('approved');
-    expect(approved.body.owner).toMatchObject({ plan: 'monthly', access: 'active' });
+    expect(approved.body.payment.amount).toBe(60000);
+    expect(approved.body.owner).toMatchObject({
+      plan: 'monthly',
+      access: 'active',
+      location: { id: 'loc-yangon', region: 'Yangon Region', township: 'Hlaing', monthlyPrice: 65000 },
+    });
     const expiry = new Date(approved.body.owner.planExpiresAt).getTime();
     expect(expiry).toBeGreaterThan(Date.now() + 29 * 24 * 60 * 60 * 1000);
 
@@ -511,7 +651,12 @@ describe('platform admin', () => {
         senderPhone: '09123456789',
         senderName: 'Daw Hla',
       });
-    expect(second.body.payment.amount).toBe(300000);
+    expect(second.status).toBe(201);
+    expect(second.body.payment).toMatchObject({
+      plan: 'yearly',
+      durationMonths: 12,
+      amount: 780000,
+    });
 
     const rejected = await request(app)
       .post(`/api/v1/admin/payments/${second.body.payment.id}/reject`)
@@ -545,7 +690,7 @@ describe('platform admin', () => {
     expect(deletedAudit.deletedByOwnerAt).toEqual(expect.any(String));
   });
 
-  it('prices owner custom months from the 1-month plan and protects pending notices', async () => {
+  it('prices custom months from the assigned location and protects pending notices', async () => {
     const owner = await provisionOwner(app);
     const other = await provisionOwner(app, {
       phone: '09987654321',
@@ -558,11 +703,19 @@ describe('platform admin', () => {
       .put('/api/v1/admin/platform-settings')
       .set('Authorization', `Bearer ${admin}`)
       .send({
-        plans: [
-          { id: '1m', durationMonths: 1, price: 40000 },
-          { id: '12m', durationMonths: 12, price: 400000 },
+        locations: [
+          { id: 'loc-mandalay', region: 'Mandalay Region', township: 'Chanayethazan', monthlyPrice: 50000 },
+          { id: 'loc-yangon', region: 'Yangon Region', township: 'Hlaing', monthlyPrice: 60000 },
         ],
       });
+    await request(app)
+      .patch(`/api/v1/admin/owners/${owner.owner.id}`)
+      .set('Authorization', `Bearer ${admin}`)
+      .send({ locationId: 'loc-mandalay' });
+    await request(app)
+      .patch(`/api/v1/admin/owners/${other.owner.id}`)
+      .set('Authorization', `Bearer ${admin}`)
+      .send({ locationId: 'loc-yangon' });
 
     const missingMonths = await request(app)
       .post('/api/v1/account/payments')
@@ -588,6 +741,18 @@ describe('platform admin', () => {
       });
     expect(invalidMonths.status).toBe(400);
 
+    const unknownPlan = await request(app)
+      .post('/api/v1/account/payments')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({
+        plan: '3m',
+        method: 'kbzpay',
+        senderPhone: '09123456789',
+        senderName: 'Daw Hla',
+      });
+    expect(unknownPlan.status).toBe(400);
+    expect(unknownPlan.body.error.code).toBe('VALIDATION_ERROR');
+
     const before = new Date(owner.owner.planExpiresAt);
     const submitted = await request(app)
       .post('/api/v1/account/payments')
@@ -603,7 +768,7 @@ describe('platform admin', () => {
     expect(submitted.body.payment).toMatchObject({
       plan: 'custom-7m',
       durationMonths: 7,
-      amount: 280000,
+      amount: 350000,
       senderName: 'Daw Hla',
       status: 'pending',
     });
@@ -612,7 +777,7 @@ describe('platform admin', () => {
       .post('/api/v1/account/payments')
       .set('Authorization', `Bearer ${owner.token}`)
       .send({
-        plan: '1m',
+        plan: 'monthly',
         method: 'wavepay',
         senderPhone: '09123456789',
         senderName: 'Daw Hla',
@@ -630,6 +795,18 @@ describe('platform admin', () => {
       .delete(`/api/v1/account/payments/${submitted.body.payment.id}`)
       .set('Authorization', `Bearer ${other.token}`);
     expect(crossTenantDelete.status).toBe(404);
+
+    const pending = await request(app)
+      .get('/api/v1/admin/payments')
+      .query({ status: 'pending' })
+      .set('Authorization', `Bearer ${admin}`);
+    expect(pending.body.items[0].senderName).toBe('Daw Hla');
+    expect(pending.body.items[0].owner.location).toMatchObject({
+      id: 'loc-mandalay',
+      region: 'Mandalay Region',
+      township: 'Chanayethazan',
+      monthlyPrice: 50000,
+    });
 
     const approved = await request(app)
       .post(`/api/v1/admin/payments/${submitted.body.payment.id}/approve`)
@@ -671,163 +848,143 @@ describe('platform admin', () => {
         senderName: 'Daw Hla',
       });
     expect(second.status).toBe(201);
-    expect(second.body.payment.amount).toBe(80000);
-
-    // Without a 1-month plan there is no monthly rate for custom months.
-    await request(app)
-      .put('/api/v1/admin/platform-settings')
-      .set('Authorization', `Bearer ${admin}`)
-      .send({
-        plans: [{ id: '12m', durationMonths: 12, price: 400000 }],
-      });
-    const ownerWithPending = await provisionOwner(app, {
-      phone: '09970009999',
-      ownerName: 'Third Owner',
-      fieldName: 'Third Field',
-    });
-    const noMonthlyRate = await request(app)
-      .post('/api/v1/account/payments')
-      .set('Authorization', `Bearer ${ownerWithPending.token}`)
-      .send({
-        plan: 'custom',
-        durationMonths: 3,
-        method: 'kbzpay',
-        senderPhone: '09123456789',
-        senderName: 'Daw Hla',
-      });
-    expect(noMonthlyRate.status).toBe(400);
-    expect(noMonthlyRate.body.error.code).toBe('VALIDATION_ERROR');
+    expect(second.body.payment.amount).toBe(100000);
   });
 
-  it('configures 1/3/6/12 month and custom plans and extends from them', async () => {
+  it('filters owners by location and clears assignments when a location is removed', async () => {
     const token = await adminToken();
-    const owner = await provisionOwner(app);
-    const before = new Date(owner.owner.planExpiresAt);
+    const first = await provisionOwner(app);
+    const second = await provisionOwner(app, {
+      phone: '09987654321',
+      ownerName: 'Second Owner',
+      fieldName: 'Second Field',
+    });
 
-    const update = await request(app)
-      .put('/api/v1/admin/platform-settings')
-      .set('Authorization', `Bearer ${token}`)
-      .send({
-        plans: [
-          { id: '1m', durationMonths: 1, price: 30000 },
-          { id: '3m', durationMonths: 3, price: 80000 },
-          { id: '6m', durationMonths: 6, price: 150000 },
-          { id: '12m', durationMonths: 12, price: 300000 },
-          { id: 'custom-2m', durationMonths: 2, price: 55000 },
-        ],
-      });
-    expect(update.status).toBe(200);
-    expect(update.body.monthlyPrice).toBe(30000);
-    expect(update.body.yearlyPrice).toBe(300000);
-    expect(update.body.plans).toHaveLength(5);
-    expect(update.body.plans).toEqual(
-      expect.arrayContaining([
-        { id: '3m', durationMonths: 3, price: 80000 },
-        { id: 'custom-2m', durationMonths: 2, price: 55000 },
-      ]),
-    );
-
-    const publicInfo = await request(app).get('/api/v1/public/platform');
-    expect(publicInfo.body.plans).toHaveLength(5);
-
-    const duplicateDuration = await request(app)
-      .put('/api/v1/admin/platform-settings')
-      .set('Authorization', `Bearer ${token}`)
-      .send({
-        plans: [
-          { id: 'a', durationMonths: 3, price: 80000 },
-          { id: 'b', durationMonths: 3, price: 90000 },
-        ],
-      });
-    expect(duplicateDuration.status).toBe(400);
-    expect(duplicateDuration.body.error.code).toBe('VALIDATION_ERROR');
-
-    const editedPlans = await request(app)
-      .put('/api/v1/admin/platform-settings')
-      .set('Authorization', `Bearer ${token}`)
-      .send({
-        plans: [
-          { id: '1m', durationMonths: 1, price: 35000 },
-          { id: '3m', durationMonths: 2, price: 65000 },
-          { id: '6m', durationMonths: 6, price: 160000 },
-        ],
-      });
-    expect(editedPlans.status).toBe(200);
-    expect(editedPlans.body.monthlyPrice).toBe(35000);
-    expect(editedPlans.body.plans).toEqual(
-      expect.arrayContaining([
-        { id: '1m', durationMonths: 1, price: 35000 },
-        { id: '3m', durationMonths: 2, price: 65000 },
-        { id: '6m', durationMonths: 6, price: 160000 },
-      ]),
-    );
-
-    // Restore the original five-plan catalog for the remaining assertions.
     await request(app)
       .put('/api/v1/admin/platform-settings')
       .set('Authorization', `Bearer ${token}`)
       .send({
-        plans: [
-          { id: '1m', durationMonths: 1, price: 30000 },
-          { id: '3m', durationMonths: 3, price: 80000 },
-          { id: '6m', durationMonths: 6, price: 150000 },
-          { id: '12m', durationMonths: 12, price: 300000 },
-          { id: 'custom-2m', durationMonths: 2, price: 55000 },
+        locations: [
+          { id: 'loc-yangon', region: 'Yangon Region', township: 'Hlaing', monthlyPrice: 60000 },
+          { id: 'loc-taunggyi', region: 'Shan State', township: 'Taunggyi', monthlyPrice: 60000 },
+          { id: 'loc-mandalay', region: 'Mandalay Region', township: 'Chanayethazan', monthlyPrice: 50000 },
         ],
       });
+    await request(app)
+      .patch(`/api/v1/admin/owners/${first.owner.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ locationId: 'loc-mandalay' });
+    await request(app)
+      .patch(`/api/v1/admin/owners/${second.owner.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ locationId: 'loc-taunggyi' });
 
-    const missingName = await request(app)
-      .post('/api/v1/account/payments')
-      .set('Authorization', `Bearer ${owner.token}`)
-      .send({
-        plan: '3m',
-        method: 'kbzpay',
-        senderPhone: '09123456789',
-      });
-    expect(missingName.status).toBe(400);
-
-    const submitted = await request(app)
-      .post('/api/v1/account/payments')
-      .set('Authorization', `Bearer ${owner.token}`)
-      .send({
-        plan: '3m',
-        method: 'kbzpay',
-        senderPhone: '09123456789',
-        senderName: 'Daw Hla',
-      });
-    expect(submitted.status).toBe(201);
-    expect(submitted.body.payment).toMatchObject({
-      plan: '3m',
-      durationMonths: 3,
-      amount: 80000,
-      senderName: 'Daw Hla',
+    const filtered = await request(app)
+      .get('/api/v1/admin/owners')
+      .query({ locationId: 'loc-mandalay' })
+      .set('Authorization', `Bearer ${token}`);
+    expect(filtered.status).toBe(200);
+    expect(filtered.body.total).toBe(1);
+    expect(filtered.body.items[0]).toMatchObject({
+      id: first.owner.id,
+      locationId: 'loc-mandalay',
+      location: { id: 'loc-mandalay', region: 'Mandalay Region', township: 'Chanayethazan', monthlyPrice: 50000 },
     });
 
-    const pending = await request(app)
-      .get('/api/v1/admin/payments')
-      .query({ status: 'pending' })
+    const reassigned = await request(app)
+      .patch(`/api/v1/admin/owners/${first.owner.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ locationId: 'loc-yangon' });
+    expect(reassigned.status).toBe(200);
+    expect(reassigned.body.owner.location).toEqual({
+      id: 'loc-yangon',
+      region: 'Yangon Region',
+      township: 'Hlaing',
+      monthlyPrice: 60000,
+    });
+
+    const beforePayment = await request(app)
+      .post('/api/v1/account/payments')
+      .set('Authorization', `Bearer ${first.token}`)
+      .send({
+        plan: 'custom',
+        durationMonths: 2,
+        method: 'kbzpay',
+        senderPhone: '09123456789',
+        senderName: 'U Kyaw',
+      });
+    expect(beforePayment.status).toBe(201);
+    expect(beforePayment.body.payment.amount).toBe(120000);
+
+    // Removing a location unassigns owners who used it.
+    const removedLocation = await request(app)
+      .put('/api/v1/admin/platform-settings')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        locations: [
+          { id: 'loc-taunggyi', region: 'Shan State', township: 'Taunggyi', monthlyPrice: 60000 },
+          { id: 'loc-mandalay', region: 'Mandalay Region', township: 'Chanayethazan', monthlyPrice: 50000 },
+        ],
+      });
+    expect(removedLocation.status).toBe(200);
+
+    const cleared = await request(app)
+      .get(`/api/v1/admin/owners/${first.owner.id}`)
       .set('Authorization', `Bearer ${token}`);
-    expect(pending.body.items[0].senderName).toBe('Daw Hla');
+    expect(cleared.body.owner).toMatchObject({
+      locationId: null,
+      location: null,
+    });
+    const stillAssigned = await request(app)
+      .get(`/api/v1/admin/owners/${second.owner.id}`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(stillAssigned.body.owner.location).toMatchObject({
+      id: 'loc-taunggyi',
+      region: 'Shan State',
+      township: 'Taunggyi',
+      monthlyPrice: 60000,
+    });
 
-    const approved = await request(app)
-      .post(`/api/v1/admin/payments/${submitted.body.payment.id}/approve`)
-      .set('Authorization', `Bearer ${token}`)
-      .send({});
-    expect(approved.status).toBe(200);
-    expect(approved.body.owner.plan).toBe('3m');
-    expect(approved.body.owner.planMonths).toBe(3);
-    const expiry = new Date(approved.body.owner.planExpiresAt).getTime();
-    expect(expiry - before.getTime()).toBe(90 * 24 * 60 * 60 * 1000);
+    const noLocation = await request(app)
+      .post('/api/v1/account/payments')
+      .set('Authorization', `Bearer ${second.token}`)
+      .send({
+        plan: 'monthly',
+        method: 'kbzpay',
+        senderPhone: '09123456789',
+        senderName: 'U Kyaw',
+      });
+    expect(noLocation.status).toBe(201);
 
-    const manual = await request(app)
-      .post(`/api/v1/admin/owners/${owner.owner.id}/extend`)
+    const blocked = await request(app)
+      .post('/api/v1/account/payments')
+      .set('Authorization', `Bearer ${first.token}`)
+      .send({
+        plan: 'monthly',
+        method: 'kbzpay',
+        senderPhone: '09123456789',
+        senderName: 'U Kyaw',
+      });
+    expect(blocked.status).toBe(409);
+    expect(blocked.body.error.code).toBe('PRICING_NOT_SET');
+
+    const manualExtend = await request(app)
+      .post(`/api/v1/admin/owners/${second.owner.id}/extend`)
       .set('Authorization', `Bearer ${token}`)
-      .send({ durationMonths: 2, plan: 'custom-2m' });
-    expect(manual.status).toBe(200);
-    expect(manual.body.owner.planMonths).toBe(5);
-    expect(new Date(manual.body.owner.planExpiresAt).getTime() - expiry).toBe(
-      60 * 24 * 60 * 60 * 1000,
-    );
+      .send({ durationMonths: 3, plan: 'custom-3m' });
+    expect(manualExtend.status).toBe(200);
+    expect(manualExtend.body.owner).toMatchObject({
+      plan: 'custom-3m',
+      planMonths: 3,
+      location: { id: 'loc-taunggyi', region: 'Shan State', township: 'Taunggyi', monthlyPrice: 60000 },
+    });
+
+    const invalidPlan = await request(app)
+      .post(`/api/v1/admin/owners/${first.owner.id}/extend`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ plan: '3m' });
+    expect(invalidPlan.status).toBe(400);
+    expect(invalidPlan.body.error.code).toBe('VALIDATION_ERROR');
   });
 
   it('deletes an unused owner account with tenant data while keeping payment audit', async () => {
@@ -859,7 +1016,13 @@ describe('platform admin', () => {
     await request(app)
       .put('/api/v1/admin/platform-settings')
       .set('Authorization', `Bearer ${admin}`)
-      .send({ monthlyPrice: 30000, yearlyPrice: 300000 });
+      .send({
+        locations: [{ id: 'loc-yangon', region: 'Yangon Region', township: 'Hlaing', monthlyPrice: 60000 }],
+      });
+    await request(app)
+      .patch(`/api/v1/admin/owners/${owner.owner.id}`)
+      .set('Authorization', `Bearer ${admin}`)
+      .send({ locationId: 'loc-yangon' });
     const payment = await request(app)
       .post('/api/v1/account/payments')
       .set('Authorization', `Bearer ${owner.token}`)
