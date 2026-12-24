@@ -14,8 +14,7 @@ import {
   getPlatformSettings,
 } from '../models/platformSettings';
 import { parse } from '../utils/validation';
-
-const phonePattern = /^[0-9+\-\s()]{6,30}$/;
+import { isValidMyanmarPhone } from '../utils/phone';
 
 const updateAccountSchema = z
   .object({
@@ -23,9 +22,12 @@ const updateAccountSchema = z
     phone: z
       .string()
       .trim()
-      .min(6)
+      .min(1)
       .max(30)
-      .refine((value) => phonePattern.test(value), 'Use a valid phone number')
+      .refine(
+        isValidMyanmarPhone,
+        'Use a valid Myanmar phone number (e.g. 09xxxxxxxxx)',
+      )
       .optional(),
   })
   .strict()
@@ -42,7 +44,10 @@ const paymentSchema = z
       .string()
       .trim()
       .max(30)
-      .refine((value) => phonePattern.test(value), 'Use a valid phone number'),
+      .refine(
+        isValidMyanmarPhone,
+        'Use a valid Myanmar phone number (e.g. 09xxxxxxxxx)',
+      ),
     senderName: z.string().trim().min(1).max(100),
     reference: z.string().trim().max(100).nullable().optional(),
     note: z.string().trim().max(500).nullable().optional(),

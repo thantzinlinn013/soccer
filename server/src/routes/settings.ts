@@ -8,8 +8,8 @@ import {
   publicSettings,
 } from '../models/settings';
 import { parse } from '../utils/validation';
+import { isValidMyanmarPhone } from '../utils/phone';
 
-const phonePattern = /^[0-9+\-\s()]{6,30}$/;
 const dataImagePattern =
   /^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/=\s]+$/;
 
@@ -34,9 +34,10 @@ const patchSchema = z
       .string()
       .trim()
       .max(30)
-      .refine((value) => value === '' || phonePattern.test(value), {
-        message: 'Use a valid phone number',
-      })
+      .refine(
+        (value) => value === '' || isValidMyanmarPhone(value),
+        { message: 'Use a valid Myanmar phone number (e.g. 09xxxxxxxxx)' },
+      )
       .nullable()
       .optional(),
     onlineBookingEnabled: z.boolean().optional(),
@@ -47,8 +48,9 @@ const patchSchema = z
       .trim()
       .max(30)
       .refine(
-        (value) => value === '' || value === null || phonePattern.test(value),
-        { message: 'Use a valid phone number' },
+        (value) =>
+          value === '' || value === null || isValidMyanmarPhone(value),
+        { message: 'Use a valid Myanmar phone number (e.g. 09xxxxxxxxx)' },
       )
       .nullable()
       .optional(),

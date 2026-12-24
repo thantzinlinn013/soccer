@@ -30,7 +30,11 @@ void main() {
     });
 
     test('accepts an optional phone number', () {
-      expect(BookingValidator.validate(_input(phone: '09 1234 5678')), isEmpty);
+      expect(BookingValidator.validate(_input(phone: '09 123 456 789')), isEmpty);
+      expect(
+        BookingValidator.validate(_input(phone: '+95 9 987 654 321')),
+        isEmpty,
+      );
     });
 
     test('rejects an empty team name', () {
@@ -46,6 +50,11 @@ void main() {
     test('rejects a malformed phone number', () {
       final errors = BookingValidator.validate(_input(phone: 'abc'));
       expect(errors['phone'], ValidationError.invalidPhone);
+
+      expect(
+        BookingValidator.validate(_input(phone: '123456'))['phone'],
+        ValidationError.invalidPhone,
+      );
     });
 
     test('rejects an impossible date', () {

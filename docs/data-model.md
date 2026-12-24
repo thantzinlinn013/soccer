@@ -220,7 +220,7 @@ Admin က `DELETE /admin/owners/:id` လုပ်ရင် ထို owner ၏ `
 | `price` | int | ✅ | — | effective online price (MMK int; default 15000) |
 | `status` | string | ✅ | `awaiting_payment` | `awaiting_payment` \| `pending_review` \| `confirmed` \| `rejected` \| `cancelled` \| `expired` |
 | `holdExpiresAt` | Date | ✅ | +10 min | payment မတင်မီ hold deadline (ယခု **10 minutes**) |
-| `payment` | object \| null | ❌ | `null` | `{ senderName, senderPhone, transactionRef, slipImage, submittedAt }` (slip data URL/https, ≤600k chars) |
+| `payment` | object \| null | ❌ | `null` | `{ senderName, senderPhone, transactionRef, slipImage, submittedAt }` (`senderPhone` = မြန်မာ mobile ဖုန်း; `transactionRef` = ဂဏန်း ၁၅–၂၅ လုံး; slip data URL/https, ≤600k chars) |
 | `reviewNote` | string | ❌ | `null` | owner approve/reject note |
 | `reviewedAt` | Date | ❌ | `null` | owner review/reject timestamp |
 | `bookingId` | string \| null | ❌ | `null` | approve လုပ်ရင် ဖန်တီးသော linked `Booking._id` (paid pending cancel တွင် retained cancelled Booking id) |
@@ -268,7 +268,7 @@ Manual subscription payment notice (owner ငွေလွှဲပြီး admi
 | `durationMonths` | int | ✅ | — | duration in months (1–120); legacy payment ဆို 0 → derive (`yearly`=12, အခြား=1) |
 | `amount` | int | ✅ | — | တင်ချိန်ရှိ owner location monthly fee × durationMonths (server derive; client amount လက်မခံ); fee နောက်မှပြောင်းလည်း ဤ record amount မပြောင်း |
 | `method` | string | ✅ | — | `kbzpay` \| `wavepay` \| `bank` |
-| `senderPhone` | string | ✅ | — | လွှဲငွေသုံးဖုန်း |
+| `senderPhone` | string | ✅ | — | လွှဲငွေသုံးဖုန်း (မြန်မာ mobile ဖုန်း) |
 | `senderName` | string | ✅ | — | ငွေလွှဲအကောင့် အမည် (၁–၁၀၀ စာလုံး) |
 | `reference` | string | ❌ | `null` | ငွေလွှဲ အမှတ်စဉ် (max 100) |
 | `note` | string | ❌ | `null` | owner မှတ်ချက် (max 500) |
@@ -430,7 +430,11 @@ Flutter App (SQLite)  ←→  Sync Queue  ←→  Node.js API  ←→  MongoDB A
 | Field | Rule |
 | ----- | ---- |
 | `teamName` | မလွတ်ရ၊ ၁–၁၀၀ စာလုံး |
-| `phone` | optional၊ မြန်မာ ဖုန်းနံပါတ် format (TBD) |
+| `phone` (booking/online/customer/sender) | optional/required က endpoint အလိုက်; မြန်မာ mobile ဖုန်း — နေရာလွတ်/`-`/`()` ဖယ်ပြီး `09xxxxxxxxx` / `959xxxxxxxxx` / `+959xxxxxxxxx` (prefix + ၉ ဂဏန်း); `123456`, `091234`, `0998765432a`, `+95998765432` စသည် ငြင်း; landline/နိုင်ငံခြား မရ |
+| `ownerPhone` / `paymentAccountPhone` / admin phone fields | empty/null သို့မဟုတ် မြန်မာ mobile ဖုန်း (max 30) |
+| `senderPhone` (subscription payment) | မလွတ်ရ၊ မြန်မာ mobile ဖုန်း |
+| `transactionRef` (online booking payment) | မလွတ်ရ၊ ဂဏန်းသာ ၁၅–၂၅ လုံး (`^\d{15,25}$`); စာလုံး/တို/ရှည် ငြင်း |
+| `reference` (subscription payment) | optional၊ ≤ ၁၀၀ (ယခင်အတိုင်း မပြောင်း) |
 | `date` | မှန်ကန်တဲ့ ရက်စွဲ |
 | `startTime` | `00:00`–`23:00` |
 | `durationMinutes` | > 0၊ default 60 |
@@ -462,3 +466,4 @@ Flutter App (SQLite)  ←→  Sync Queue  ←→  Node.js API  ←→  MongoDB A
 - [x] Auto-archive stale `OnlineBooking` via lazy sweep; system notices stored locally and shown only in the Online booking screen; phone pending notification dedupes per booking id
 - [x] Owner ↔ admin support chat = text-only per-owner `SupportMessage` thread; admin contact links (`adminContactPhone`, `adminTelegramUrl`, `adminContactNote`) in `PlatformSettings`; support chat available even when expired/suspended
 - [x] Android FCM push (`pushTokens` collection + `firebase-admin`); killed-app notifications for online booking pending/cancelled + payment approved/rejected; tokens registered after unlock, unregistered before sign-out
+- [x] Shared Myanmar mobile phone validation (`09`/`959`/`+959` + 9 digits after removing spaces/dashes/parentheses) across auth/account/settings/bookings/sync/public online booking + admin platform phone fields; online booking `transactionRef` digits-only 15–25; `Payment.reference` unchanged; no OTP/real-number existence check (format only)

@@ -57,11 +57,22 @@ describe('account auth', () => {
   });
 
   it('validates registration fields', async () => {
-    const badPhone = await request(app)
+    for (const phone of ['abc', '123456', '091234', '0998765432a', '+95998765432']) {
+      const badPhone = await request(app)
+        .post('/api/v1/auth/register')
+        .send({ ...TEST_OWNER, phone });
+      expect(badPhone.status).toBe(400);
+      expect(badPhone.body.error.code).toBe('VALIDATION_ERROR');
+      expect(badPhone.body.error.details).toEqual(
+        expect.arrayContaining([expect.objectContaining({ field: 'phone' })]),
+      );
+    }
+
+    const international = await request(app)
       .post('/api/v1/auth/register')
-      .send({ ...TEST_OWNER, phone: 'abc' });
-    expect(badPhone.status).toBe(400);
-    expect(badPhone.body.error.code).toBe('VALIDATION_ERROR');
+      .send({ ...TEST_OWNER, phone: '+95 9 111 222 333' });
+    expect(international.status).toBe(201);
+    expect(international.body.owner.phone).toBe('+959111222333');
 
     const shortPassword = await request(app)
       .post('/api/v1/auth/register')
@@ -88,6 +99,12 @@ describe('account auth', () => {
       .send({ phone: TEST_OWNER.phone, password: 'wrong-password' });
     expect(wrongPassword.status).toBe(401);
     expect(wrongPassword.body.error.code).toBe('INVALID_CREDENTIALS');
+
+    const badPhone = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ phone: '123456', password: TEST_OWNER.password });
+    expect(badPhone.status).toBe(400);
+    expect(badPhone.body.error.code).toBe('VALIDATION_ERROR');
 
     const unknown = await request(app)
       .post('/api/v1/auth/login')

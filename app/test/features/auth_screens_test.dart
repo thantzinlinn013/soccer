@@ -94,6 +94,31 @@ void main() {
     expect(find.byKey(const Key('accountFieldNameField')), findsOneWidget);
   });
 
+  testWidgets('account screen rejects a malformed phone number', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(wrap(const AccountScreen()));
+    await tester.pump();
+
+    await tester.enterText(
+      find.byKey(const Key('accountPhoneField')),
+      '123456',
+    );
+    await tester.enterText(
+      find.byKey(const Key('accountPasswordField')),
+      'password123',
+    );
+    await tester.tap(find.byKey(const Key('accountSubmitButton')));
+    await tester.pump();
+
+    expect(find.text(_my.phoneFormat), findsOneWidget);
+  });
+
   testWidgets('auth gate supplies an Overlay to auth screens', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3.0;

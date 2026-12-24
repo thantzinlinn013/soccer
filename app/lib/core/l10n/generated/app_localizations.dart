@@ -368,7 +368,7 @@ abstract class AppLocalizations {
   /// No description provided for @invalidPhone.
   ///
   /// In en, this message translates to:
-  /// **'Invalid phone number format'**
+  /// **'Enter a valid Myanmar phone number (e.g. 09xxxxxxxxx)'**
   String get invalidPhone;
 
   /// No description provided for @teamTooLong.
@@ -782,7 +782,7 @@ abstract class AppLocalizations {
   /// No description provided for @ownerPhoneInvalid.
   ///
   /// In en, this message translates to:
-  /// **'Enter a valid phone number'**
+  /// **'Enter a valid Myanmar phone number (e.g. 09xxxxxxxxx)'**
   String get ownerPhoneInvalid;
 
   /// No description provided for @publicLink.
@@ -1214,7 +1214,7 @@ abstract class AppLocalizations {
   /// No description provided for @phoneFormat.
   ///
   /// In en, this message translates to:
-  /// **'Enter a valid phone number'**
+  /// **'Enter a valid Myanmar phone number (e.g. 09xxxxxxxxx)'**
   String get phoneFormat;
 
   /// No description provided for @passwordTooShort.

@@ -280,6 +280,36 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
   });
 
+  testWidgets('billing blocks submit when senderPhone is malformed', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 3200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(wrap(const BillingScreen()));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('paymentSenderNameField')),
+      'Daw Hla',
+    );
+    await tester.enterText(
+      find.byKey(const Key('paymentSenderPhoneField')),
+      '123456',
+    );
+    await tester.ensureVisible(find.byKey(const Key('submitPaymentButton')));
+    await tester.tap(find.byKey(const Key('submitPaymentButton')));
+    await tester.pumpAndSettle();
+
+    expect(api.submitPaymentCalls, 0);
+    expect(find.text(_my.phoneFormat), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
   testWidgets('billing blocks submit when senderName is empty', (tester) async {
     tester.view.physicalSize = const Size(1200, 3200);
     tester.view.devicePixelRatio = 1.0;

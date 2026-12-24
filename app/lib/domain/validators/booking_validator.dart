@@ -1,5 +1,6 @@
 import '../../core/utils/mm_time.dart';
 import '../models/booking_input.dart';
+import 'myanmar_phone.dart';
 import 'validation_error.dart';
 
 /// Pure form validation shared by the UI and the repository.
@@ -8,8 +9,6 @@ import 'validation_error.dart';
 /// an empty map means the input is valid.
 class BookingValidator {
   const BookingValidator._();
-
-  static final RegExp _phonePattern = RegExp(r'^[0-9+\-\s()]{6,20}$');
 
   static Map<String, String> validate(BookingInput input) {
     final errors = <String, String>{};
@@ -22,7 +21,7 @@ class BookingValidator {
     }
 
     final phone = input.phone?.trim();
-    if (phone != null && phone.isNotEmpty && !_phonePattern.hasMatch(phone)) {
+    if (phone != null && phone.isNotEmpty && !isValidMyanmarPhone(phone)) {
       errors['phone'] = ValidationError.invalidPhone;
     }
 

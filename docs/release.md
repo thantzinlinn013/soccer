@@ -1,6 +1,6 @@
 # Release Guide — Soccer Field Ledger
 
-> **Status:** Release candidate v0.9 — Phase 0–10 + Requirements ၄–၁၀ + ၁–၃ + blue/white UI/UX redesign + online booking/MMQR (Phase 1–3 live) + owner Delete/auto-delete/10-minute hold/notices/phone notification (`c9c4e9b`) + Admin User Management stats + paid/trial filter (`dacea45`) + **Location-based pricing** (`0856e92`; live on Render verified; signed APK/AAB rebuilt) + **Admin contact links + Owner ↔ Admin support chat** (`8f1ba0c`; live on Render verified; signed APK/AAB rebuilt) + **Android FCM push notifications** (`cc2f525`; Render code live verified; `FIREBASE_SERVICE_ACCOUNT_BASE64` env var ထည့်ရန် ကျန်; signed APK/AAB rebuilt) + Phase 4 pending; production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: new build real-device QA, Atlas backup/monitoring, legacy data decision
+> **Status:** Release candidate v0.9 — Phase 0–10 + Requirements ၄–၁၀ + ၁–၃ + blue/white UI/UX redesign + online booking/MMQR (Phase 1–3 live) + owner Delete/auto-delete/10-minute hold/notices/phone notification (`c9c4e9b`) + Admin User Management stats + paid/trial filter (`dacea45`) + **Location-based pricing** (`0856e92`; live on Render verified; signed APK/AAB rebuilt) + **Admin contact links + Owner ↔ Admin support chat** (`8f1ba0c`; live on Render verified; signed APK/AAB rebuilt) + **Android FCM push notifications** (`cc2f525`; Render code live verified; `FIREBASE_SERVICE_ACCOUNT_BASE64` env var ထည့်ရန် ကျန်; signed APK/AAB rebuilt) + **Myanmar phone + 15–25 digit transaction-ref validation** (uncommitted; server 96/96 + Flutter 202/202 pass; commit/push/deploy/rebuild ကို user confirm ပြီးမှ) + Phase 4 pending; production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: new build real-device QA, Atlas backup/monitoring, legacy data decision
 > **Last updated:** 2026-12-24
 >
 > **Related guides:** `docs/device-testing.md` (real Android device အဆင့်ဆင့် စမ်းသပ်ရန်) နှင့်
@@ -22,7 +22,7 @@ Real device QA နဲ့ Atlas cluster ဖန်တီးခြင်းကိ�
 | Render config | Root Directory `server`, Runtime Docker, Health check `/api/v1/health` |
 | Render env (names only) | `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` |
 
-> Latest assets: admin `?v=15` (blue/white production UI + owner delete UI + new logo styling), public schedule CSS `?v=5` / JS `?v=4` (blue/white redesign + live Myanmar clock + current-slot highlight + online booking/MMQR UI), privacy CSS `?v=3`, logo `?v=2`။ Owner delete လုပ်ရင် owner + bookings/expenses/expenseCategories/settings ဖျက်ပြီး payments audit ဆက်ရှိသည်; old owner token `401 UNAUTHORIZED`။
+> Latest assets: admin `?v=19` (admin.css) / `?v=18` (admin.js) (support chat + admin contact + location pricing + blue/white production UI), public schedule CSS `?v=5` / JS `?v=5` (blue/white redesign + live Myanmar clock + current-slot highlight + online booking/MMQR UI + Myanmar phone/15–25 digit transaction-ref validation), privacy CSS `?v=3`, logo `?v=2`။ Owner delete လုပ်ရင် owner + bookings/expenses/expenseCategories/settings ဖျက်ပြီး payments audit ဆက်ရှိသည်; old owner token `401 UNAUTHORIZED`။
 >
 > Render free plan သည် idle ပြီးနောက် ပထမ request မှာ ~၆၀–၇၀ စက္ကန့် cold start ရှိသည်။
 > Owner များ နေ့စဉ်သုံးမည်ဆိုလျှင် paid instance သို့ upgrade လုပ်ပါ။
@@ -314,6 +314,20 @@ settings (my + en).
 
 ---
 
+### Latest changes — Myanmar phone + transaction reference validation (2026-12-24, uncommitted)
+
+> **Work state:** working tree changes only (commit/push/Render deploy/signed rebuild **မ**လုပ်ရသေးပါ — user confirm လိုအပ်)။ Server **96/96** (12 suites) + lint/typecheck/build clean; Flutter **202/202** + `flutter analyze` clean; `node --check server/public/schedule.js` clean။
+
+- **Phone rule (all surfaces):** server shared `utils/phone.ts` နှင့် app `domain/validators/myanmar_phone.dart` က နေရာလွတ်/`-`/`()` ဖယ်ပြီး `09`/`959`/`+959` + ၉ ဂဏန်း (`09xxxxxxxxx`, `959xxxxxxxxx`, `+959xxxxxxxxx`) ကိုသာ လက်ခံသည်။ Register/Login, Owner account edit, Settings `ownerPhone`, `paymentAccountPhone`, booking phone (form/API/sync), online booking customer `phone` + `senderPhone`, subscription payment `senderPhone`, admin platform phone fields အားလုံးတွင် တူညီစွာ စစ်သည်။ မမှန် → `400 VALIDATION_ERROR` + localized field/inline error (app/public web)။
+- **Transaction ref:** online booking payment `transactionRef` သည် ဂဏန်းသာ ၁၅–၂၅ လုံး; app/public web client-side နှင့် server နှစ်ဖက်စစ်။ Subscription billing `reference` (optional, max 100) ကို မပြောင်းပါ; duplicate ref blocking မထည့်ပါ။
+- **Public web:** `schedule.js` helpers + error copy (my/en) + placeholder; `index.html` cache-bust `schedule.js?v=5`။
+- **Owner app:** `myanmar_phone.dart` validator; BookingValidator/booking form/account login-register-edit/settings owner phone/billing sender phone/online-booking payment account phone updates; ARB my/en error copy + generated l10n။
+- **မပြောင်းလဲသောအရာ:** income/report logic (user ငြင်းပယ်ထားသည်) နှင့် senderName English-only (မဆွေးနွေးရသေး)။ FCM killed/lock-screen delivery ကို user က ခဏကျော်ထားသည်။
+- **မှတ်ချက်:** ဖုန်းနံပါတ် တကယ်ရှိမရှိကို OTP/SMS/KBZPay API မပါဘဲ မစစ်နိုင်ပါ — format/length သာ။
+- **Next:** user confirm ရရင် commit → push → Render deploy → signed APK/AAB rebuild → real-device §16 validation checks။
+
+---
+
 ### Latest changes — Android FCM push notifications (2026-12-24)
 
 > **Work state:** commit `cc2f525` pushed to `main`; Render deploy live verified (`POST /api/v1/push/register` unauth → 401); **Render env var `FIREBASE_SERVICE_ACCOUNT_BASE64` ထည့်ပြီး redeploy ရန် ကျန်** (မထည့်ထားသေးပါက server က push ကို disable ထားပြီး log warning ပြသည်); signed AAB/APK rebuild ပြီး။
@@ -449,7 +463,8 @@ settings (my + en).
 | iOS bundle id | ✅ (build အတွက် Xcode/CocoaPods/Apple account လိုအပ်) |
 | CI: server lint/typecheck/test/build + Docker build, app analyze/test/release APK | ✅ latest verified run passed |
 | Server deploy files | ✅ `Dockerfile`, `.dockerignore`, `.env.example` |
-| Full test suite | ✅ app **197** / server **95** (2026-12-24; Android FCM push token + triggers tests) |
+| Full test suite | ✅ app **202** / server **96** (2026-12-24; Myanmar phone + transaction-ref validation — uncommitted) |
+| Phone / transaction-ref validation deploy | 🟡 code + tests verified (server 96/96, Flutter 202/202); commit/push/Render deploy + signed APK/AAB rebuild ကို user confirm ပြီးမှ လုပ်ရန် |
 | Production server deploy | ✅ Render `https://soccer-7do8.onrender.com` (`/api/v1/health` → 200 db connected); commit `8f1ba0c` support chat + admin contact live verified (`/admin` `admin.css?v=19` + `admin.js?v=18` + `tab-support` + `support-threads` + `adminTelegramUrl`; `/api/v1/public/platform` `adminContactPhone` `09-450516036` / `adminTelegramUrl` `https://t.me/thant013` / locations 53; `/api/v1/support/messages` + `/api/v1/admin/support/threads` unauth 401); previous live check `0856e92` location pricing; previous live checks: `5a60ab4` logo/admin `?v=14`/public `?v=3`, production smoke PASS for account edit, conflict/validation, custom payment, pending guards, report shape; QA owners cleaned |
 | Admin panel + pricing/payment info | ✅ `/admin` live; location pricing CRUD (52 default locations, fee 0) + owner location assign/filter + light/dark mode + senderName |
 | Public schedule per-owner HTTPS link | ✅ `/schedule/:publicId` live; verified slots/phone/refresh |
@@ -461,7 +476,7 @@ settings (my + en).
 | Emulator QA — 12-hour AM/PM display | ✅ app booking form/dropdown/settings expiry + public schedule live |
 | Emulator QA — Requirements ၄–၇ | ✅ custom category add/delete/sync/report; app dark/light theme; booking default 15,000; billing plan chips + senderName; admin plan editor/dark mode (CSP-safe persistence) |
 | Upgrade path QA | ✅ v5-app data → new v6 APK installed over signed old build; PIN unlock, data kept, new Settings sections appear |
-| Real device QA (Android + iOS) | ⏳ device လိုအပ် — biometric, Keychain/Keystore, airplane mode; new Delete/auto-delete/10-min hold/notices/phone notification (`docs/device-testing.md` §13.4), location-based pricing/admin UI/owner billing (`§14`) နှင့် support chat/contact buttons (`§15`) ကို new signed APK ဖြင့် စမ်းရန် |
+| Real device QA (Android + iOS) | ⏳ device လိုအပ် — biometric, Keychain/Keystore, airplane mode; new Delete/auto-delete/10-min hold/notices/phone notification (`docs/device-testing.md` §13.4), location-based pricing/admin UI/owner billing (`§14`), support chat/contact buttons (`§15`), Myanmar phone + transaction-ref validation (`§16`) ကို new signed APK ဖြင့် စမ်းရန် |
 | Atlas cluster + connection | ✅ production Atlas connected |
 | Atlas backup/monitoring | 🟡 `npm run db:backup` / `db:restore` scripts + first production backup (2026-12-21) ✅; Atlas Backup (paid) + alerts/uptime monitor ဖွင့်ရန် ကျန် |
 | Render paid instance / cold start | ⏳ free plan ~60–70s cold start — launch မတိုင်မီ upgrade စဉ်းစားရန် |

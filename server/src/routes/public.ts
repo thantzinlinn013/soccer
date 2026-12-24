@@ -33,6 +33,8 @@ import {
   publicPaymentDetails,
 } from '../services/onlineBookings';
 import { parse } from '../utils/validation';
+import { isValidMyanmarPhone } from '../utils/phone';
+import { isValidTransactionRef } from '../utils/paymentRef';
 import {
   addDays,
   addMinutes,
@@ -56,7 +58,8 @@ export interface PublicSlot {
 
 const dateSchema = z.string().refine(isValidDate, 'Use a valid YYYY-MM-DD date');
 const timeSchema = z.string().refine(isValidTime, 'Use a valid HH:mm time');
-const phonePattern = /^[0-9+\-\s()]{6,30}$/;
+const invalidMyanmarPhoneMessage =
+  'Use a valid Myanmar phone number (e.g. 09xxxxxxxxx)';
 const dataImagePattern = /^data:image\/(?:png|jpe?g|webp);base64,[A-Za-z0-9+/=\s]+$/;
 
 function isValidPaymentImage(value: string): boolean {
@@ -82,7 +85,7 @@ const createOnlineBookingSchema = z
       .string()
       .trim()
       .max(30)
-      .refine((value) => phonePattern.test(value), 'Use a valid phone number'),
+      .refine(isValidMyanmarPhone, invalidMyanmarPhoneMessage),
     date: dateSchema,
     startTime: timeSchema,
   })
@@ -95,8 +98,15 @@ const paymentSchema = z
       .string()
       .trim()
       .max(30)
-      .refine((value) => phonePattern.test(value), 'Use a valid phone number'),
-    transactionRef: z.string().trim().min(3).max(120),
+      .refine(isValidMyanmarPhone, invalidMyanmarPhoneMessage),
+    transactionRef: z
+      .string()
+      .trim()
+      .max(25)
+      .refine(
+        isValidTransactionRef,
+        'Use a 15-25 digit transaction reference (numbers only)',
+      ),
     slipImage: optionalImageSchema,
   })
   .strict();

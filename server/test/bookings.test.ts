@@ -202,5 +202,20 @@ describe('bookings API', () => {
 
     const badTime = await createBooking({ startTime: '25:00' });
     expect(badTime.status).toBe(400);
+
+    for (const phone of ['123456', '091234', '0998765432a', '+95998765432']) {
+      const badPhone = await createBooking({ phone });
+      expect(badPhone.status).toBe(400);
+      expect(badPhone.body.error.details).toEqual(
+        expect.arrayContaining([expect.objectContaining({ field: 'phone' })]),
+      );
+    }
+
+    const international = await createBooking({
+      phone: '+95 9 555 444 333',
+      startTime: '20:00',
+    });
+    expect(international.status).toBe(201);
+    expect(international.body.phone).toBe('+95 9 555 444 333');
   });
 });

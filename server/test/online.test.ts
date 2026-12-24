@@ -71,7 +71,7 @@ describe('online booking and MMQR prepayment', () => {
       .send({
         senderName: 'Client Payer',
         senderPhone: '09987654321',
-        transactionRef: 'TXN-123456',
+        transactionRef: '123456789012345',
         ...overrides,
       });
   }
@@ -119,7 +119,7 @@ describe('online booking and MMQR prepayment', () => {
     expect(serialized).not.toContain('Scan MMQR');
     expect(serialized).not.toContain(QR_IMAGE);
     expect(serialized).not.toContain('Client FC');
-    expect(serialized).not.toContain('TXN-123456');
+    expect(serialized).not.toContain('123456789012345');
   });
 
   it('validates booking windows and scheduled slot alignment', async () => {
@@ -229,7 +229,7 @@ describe('online booking and MMQR prepayment', () => {
       status: 'pending_review',
       paymentSubmitted: true,
       senderName: 'Client Payer',
-      transactionRef: 'TXN-123456',
+      transactionRef: '123456789012345',
       noRefund: false,
     });
 
@@ -256,7 +256,7 @@ describe('online booking and MMQR prepayment', () => {
     expect(ownerList.body.items[0].payment).toMatchObject({
       senderName: 'Client Payer',
       senderPhone: '09987654321',
-      transactionRef: 'TXN-123456',
+      transactionRef: '123456789012345',
       slipImage: QR_IMAGE,
     });
 
@@ -978,7 +978,7 @@ describe('online booking and MMQR prepayment', () => {
       status: 'expired',
       deletedBy: 'system',
       deleteReason: 'pending_timeout',
-      payment: { transactionRef: 'TXN-123456' },
+      payment: { transactionRef: '123456789012345' },
     });
 
     const stored = await OnlineBookingModel.findById(id).lean();
@@ -1016,7 +1016,7 @@ describe('online booking and MMQR prepayment', () => {
     await enableOnlineBooking();
     const hold = await createHold('16:00');
     const onlineId = hold.body.onlineBooking.id as string;
-    await pay(onlineId, { senderName: 'Payer One', transactionRef: 'TXN-SYNC' });
+    await pay(onlineId, { senderName: 'Payer One', transactionRef: '987654321098765' });
 
     const pull = await auth(
       owner.token,
@@ -1036,8 +1036,77 @@ describe('online booking and MMQR prepayment', () => {
       payment: {
         senderName: 'Payer One',
         senderPhone: '09987654321',
-        transactionRef: 'TXN-SYNC',
+        transactionRef: '987654321098765',
       },
+    });
+  });
+
+  it('rejects malformed online booking phones, sender phones and references', async () => {
+    await enableOnlineBooking();
+
+    for (const phone of ['123456', '091234', '08123456789', '0998765432a', '+95998765432']) {
+      const badPhone = await request(app)
+        .post(`/api/v1/public/schedule/${owner.owner.publicId}/online-bookings`)
+        .send({
+          teamName: 'Client FC',
+          phone,
+          date,
+          startTime: '09:00',
+        });
+      expect(badPhone.status).toBe(400);
+      expect(badPhone.body.error.details).toEqual(
+        expect.arrayContaining([expect.objectContaining({ field: 'phone' })]),
+      );
+    }
+
+    const hold = await request(app)
+      .post(`/api/v1/public/schedule/${owner.owner.publicId}/online-bookings`)
+      .send({
+        teamName: 'Client FC',
+        phone: '+95 9 987 654 321',
+        date,
+        startTime: '09:00',
+      });
+    expect(hold.status).toBe(201);
+    const id = hold.body.onlineBooking.id as string;
+
+    for (const senderPhone of ['123456', '091234', '0998765432a']) {
+      const badSender = await pay(id, { senderPhone });
+      expect(badSender.status).toBe(400);
+      expect(badSender.body.error.details).toEqual(
+        expect.arrayContaining([expect.objectContaining({ field: 'senderPhone' })]),
+      );
+    }
+
+    for (const transactionRef of [
+      'TXN-1234567890',
+      '12345678901234',
+      '12345678901234567890123456',
+      '123456789012345abc',
+      ' 12345 678901234 ',
+    ]) {
+      const badRef = await pay(id, { transactionRef });
+      expect(badRef.status).toBe(400);
+      expect(badRef.body.error.details).toEqual(
+        expect.arrayContaining([expect.objectContaining({ field: 'transactionRef' })]),
+      );
+    }
+
+    const valid = await pay(id, {
+      senderPhone: '+95 9 987 654 321',
+      transactionRef: '123456789012345',
+    });
+    expect(valid.status).toBe(200);
+    expect(valid.body.onlineBooking).toMatchObject({
+      status: 'pending_review',
+      senderName: 'Client Payer',
+      transactionRef: '123456789012345',
+    });
+
+    const listed = await auth(owner.token, request(app).get('/api/v1/online-bookings'));
+    expect(listed.body.items[0]).toMatchObject({
+      phone: '+95 9 987 654 321',
+      payment: { senderPhone: '+95 9 987 654 321' },
     });
   });
 });

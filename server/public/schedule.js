@@ -18,6 +18,16 @@
     : null;
   var ACTIVE_STATUSES = ['awaiting_payment', 'pending_review', 'confirmed'];
 
+  function isValidMyanmarPhone(value) {
+    return /^(?:\+?959|09)\d{9}$/.test(
+      (value || '').trim().replace(/[\s\-()]/g, ''),
+    );
+  }
+
+  function isValidTransactionRef(value) {
+    return /^\d{15,25}$/.test((value || '').trim());
+  }
+
   var COPY = {
     my: {
       title: 'ဘောလုံးကွင်း အချိန်ဇယား',
@@ -63,7 +73,8 @@
       continuePayment: 'MMQR ဖြင့် ဆက်လုပ်မည်',
       close: 'ပိတ်',
       required: 'ဖြည့်ရန် လိုအပ်ပါသည်',
-      invalidPhone: 'ဖုန်းနံပါတ် မှန်/မမှန် စစ်ပါ',
+      invalidPhone: 'မြန်မာဖုန်းနံပါတ် မှန်ကန်စွာ ထည့်ပါ (ဥပမာ 09xxxxxxxxx)',
+      invalidTransactionRef: 'ငွေလွှဲ ref ကို ဂဏန်း ၁၅–၂၅ လုံးသာ ထည့်ပါ',
       holdLabel: 'ငွေလွှဲရန် ကျန်ချိန်',
       holdExpired: 'Hold သက်တမ်း ကုန်သွားပါပြီ',
       payTitle: 'MMQR ဖြင့် ငွေလွှဲပါ',
@@ -76,7 +87,7 @@
       senderName: 'ငွေလွှဲသူ အမည်',
       senderPhone: 'ငွေလွှဲသူ ဖုန်း',
       txnRef: 'Transaction ID / Reference',
-      txnRefPlaceholder: 'ငွေလွှဲ slip ပေါ်က နံပါတ်',
+      txnRefPlaceholder: 'ငွေလွှဲ slip ပေါ်က ဂဏန်း ၁၅–၂၅ လုံး',
       slipLabel: 'ငွေလွှဲ slip ပုံ (မထည့်လည်းရ)',
       slipAttached: 'Slip ပုံ တင်ထားပြီး',
       slipProcessing: 'ပုံ ပြင်ဆင်နေသည်…',
@@ -164,7 +175,8 @@
       continuePayment: 'Continue to MMQR payment',
       close: 'Close',
       required: 'Required',
-      invalidPhone: 'Enter a valid phone number',
+      invalidPhone: 'Enter a valid Myanmar phone number (e.g. 09xxxxxxxxx)',
+      invalidTransactionRef: 'Enter a 15-25 digit transaction reference (numbers only)',
       holdLabel: 'Time left to pay',
       holdExpired: 'Hold expired',
       payTitle: 'Pay with MMQR',
@@ -177,7 +189,7 @@
       senderName: 'Sender name',
       senderPhone: 'Sender phone',
       txnRef: 'Transaction ID / Reference',
-      txnRefPlaceholder: 'Reference number on your transfer slip',
+      txnRefPlaceholder: '15-25 digit transaction reference',
       slipLabel: 'Payment slip image (optional)',
       slipAttached: 'Slip attached',
       slipProcessing: 'Processing image…',
@@ -841,7 +853,7 @@
           renderBookingModal();
           return;
         }
-        if (!/^[0-9+\-\s()]{6,30}$/.test(phone)) {
+        if (!isValidMyanmarPhone(phone)) {
           booking.error = t('invalidPhone');
           renderBookingModal();
           return;
@@ -1042,8 +1054,13 @@
           renderBookingModal();
           return;
         }
-        if (!/^[0-9+\-\s()]{6,30}$/.test(senderPhone)) {
+        if (!isValidMyanmarPhone(senderPhone)) {
           booking.error = t('invalidPhone');
+          renderBookingModal();
+          return;
+        }
+        if (!isValidTransactionRef(transactionRef)) {
+          booking.error = t('invalidTransactionRef');
           renderBookingModal();
           return;
         }

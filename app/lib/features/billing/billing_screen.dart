@@ -8,6 +8,7 @@ import '../../core/widgets/design_system.dart';
 import '../../data/remote/api_client.dart';
 import '../../domain/models/billing.dart';
 import '../../domain/models/owner_profile.dart';
+import '../../domain/validators/myanmar_phone.dart';
 import '../../providers.dart';
 import '../support/contact_admin_actions.dart';
 
@@ -876,7 +877,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                 ),
                 validator: (value) {
                   final phone = (value ?? '').trim();
-                  if (!RegExp(r'^[0-9+\-\s()]{6,30}$').hasMatch(phone)) {
+                  if (!isValidMyanmarPhone(phone)) {
                     return l10n.phoneFormat;
                   }
                   return null;

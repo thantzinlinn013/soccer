@@ -45,6 +45,7 @@ import {
 import { extendOwnerPlanMonths, setOwnerPlanMonths } from '../services/subscriptions';
 import { randomUUID } from 'node:crypto';
 import { parse } from '../utils/validation';
+import { isValidMyanmarPhone } from '../utils/phone';
 
 const loginSchema = z
   .object({
@@ -126,16 +127,26 @@ const supportListSchema = z
   })
   .strict();
 
+const optionalMyanmarPhoneSchema = z
+  .string()
+  .trim()
+  .max(30)
+  .refine(
+    (value) => value === '' || isValidMyanmarPhone(value),
+    'Use a valid Myanmar phone number (e.g. 09xxxxxxxxx)',
+  )
+  .optional();
+
 const platformPatchSchema = z
   .object({
     locations: z.array(locationSchema).max(100).optional(),
-    adminContactPhone: z.string().trim().max(30).optional(),
+    adminContactPhone: optionalMyanmarPhoneSchema,
     adminTelegramUrl: z.string().trim().max(200).optional(),
     adminContactNote: z.string().trim().max(500).optional(),
     kbzpayName: z.string().trim().max(100).optional(),
-    kbzpayPhone: z.string().trim().max(30).optional(),
+    kbzpayPhone: optionalMyanmarPhoneSchema,
     wavepayName: z.string().trim().max(100).optional(),
-    wavepayPhone: z.string().trim().max(30).optional(),
+    wavepayPhone: optionalMyanmarPhoneSchema,
     bankName: z.string().trim().max(100).optional(),
     bankAccountName: z.string().trim().max(100).optional(),
     bankAccountNumber: z.string().trim().max(100).optional(),

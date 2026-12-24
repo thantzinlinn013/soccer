@@ -421,6 +421,12 @@ describe('platform admin', () => {
     expect(settings.status).toBe(200);
     expect(settings.body.locations).toHaveLength(4);
 
+    const badPhone = await request(app)
+      .put('/api/v1/admin/platform-settings')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ kbzpayPhone: '123456' });
+    expect(badPhone.status).toBe(400);
+
     const invalidPrice = await request(app)
       .put('/api/v1/admin/platform-settings')
       .set('Authorization', `Bearer ${token}`)
@@ -540,6 +546,20 @@ describe('platform admin', () => {
         senderPhone: '09123456789',
       });
     expect(missingName.status).toBe(400);
+
+    const badSenderPhone = await request(app)
+      .post('/api/v1/account/payments')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({
+        plan: 'monthly',
+        method: 'kbzpay',
+        senderPhone: '123456',
+        senderName: 'U Kyaw',
+      });
+    expect(badSenderPhone.status).toBe(400);
+    expect(badSenderPhone.body.error.details).toEqual(
+      expect.arrayContaining([expect.objectContaining({ field: 'senderPhone' })]),
+    );
 
     const submitted = await request(app)
       .post('/api/v1/account/payments')

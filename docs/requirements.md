@@ -450,7 +450,7 @@
 
 | အပိုင်း | အကောင်အထည်ဖော်မှု |
 | ------- | ------------------- |
-| Slot booking | `/schedule/:publicId` (`schedule.js?v=4`, `schedule.css?v=5`) — online booking ဖွင့်ထားရင် အားနေသော slot များ `is-bookable`; နှိပ်လျှင် modal form (အသင်းအမည်/ဖုန်း) → `POST /online-bookings` ၁၀ မိနစ် hold |
+| Slot booking | `/schedule/:publicId` (`schedule.js?v=5`, `schedule.css?v=5`) — online booking ဖွင့်ထားရင် အားနေသော slot များ `is-bookable`; နှိပ်လျှင် modal form (အသင်းအမည်/ဖုန်း) → `POST /online-bookings` ၁၀ မိနစ် hold |
 | MMQR payment step | Hold countdown (live 1s), MMQR ပုံ/အကောင့်အမည်/ဖုန်း/ညွှန်ကြားချက်, no-refund warning; senderName/senderPhone/transactionRef + slip ပုံ (canvas ဖိသိပ် ≤600k chars, optional) → `POST /payment`; error ဖြစ်လည်း form draft မပျောက် |
 | Status & ticket | Pending step (manual refresh + 8s auto poll), confirmed ticket (`bookingId`, payment ref), rejected/expired/cancelled terminal screens; owner cancel/ client cancel no-refund notice ပြ; active booking `localStorage` restore + "ကျွန်ုပ်၏ ဘွတ်ကင်" banner |
 | i18n/theme/UX | မြန်မာ/English toggle အပြည့်အစုံ (status, error, confirm copy), blue/white modern card/bottom-sheet modal, light + dark mode; `[hidden]` safe modal/backdrop; current-time slot highlight ဆက်ထိန်း |
@@ -542,3 +542,17 @@
 | Owner app | `firebase_core` + `firebase_messaging`; manual Firebase options (Gradle Google Services plugin မလို); unlock/sign-in ပြီး permission တောင်း + token register; sign-out မတိုင်မီ unregister; `onTokenRefresh`; foreground message ကို local notification (`showPush`) ဖြင့်ပြ; background/terminated notification ကို Android က auto ပြ; manifest default channel/icon meta-data။ |
 | Tests | Server **95/95** (12 suites; push token register/reassign/unregister + booking/payment trigger tests) + lint/typecheck/build clean; Flutter **197/197** (API push register/unregister test အသစ်) + `flutter analyze` clean။ |
 | သိထားရမည် | ဖုန်း power off သို့မဟုတ် internet မရှိချိန်တွင် notification မကျနိုင်ပါ (ပြန်ဖွင့်/online ရမှ FCM deliver လုပ်နိုင်သည် — guaranteed မဟုတ်)။ Google Play Services မပါသော device များတွင် FCM အလုပ်မလုပ်ပါ။ iOS အတွက် Apple Developer + APNs နောက်မှ လိုအပ်မည်။ |
+
+---
+
+## 17. Requirement အသစ် — မြန်မာ ဖုန်းနံပါတ်နှင့် Transaction Reference တင်းကြပ်စွာ စစ်ဆေးခြင်း (2026-12-24 အသစ်)
+
+| အပိုင်း | အကောင်အထည်ဖော်မှု |
+| ------- | ------------------- |
+| Phone rule | ဖုန်းနံပါတ်အားလုံးကို တူညီသော မြန်မာ mobile format ဖြင့် စစ်သည် — နေရာလွတ်/`-`/`()` ဖယ်ပြီးနောက် `09xxxxxxxxx` / `959xxxxxxxxx` / `+959xxxxxxxxx` (prefix + ဂဏန်း ၉ လုံး) သာ လက်ခံသည်။ `123456`, `091234`, `0998765432a`, `+95998765432`, `08123456789` စသည် ငြင်းပယ်သည်; landline/နိုင်ငံခြားနံပါတ် မရ။ ဖုန်းနံပါတ် တကယ်ရှိမရှိ/မှန်ကန်မှုကို OTP/SMS/KBZPay API မပါဘဲ မစစ်နိုင်သေးပါ — format/length သာ စစ်သည်။ |
+| Transaction ref rule | Online booking payment `transactionRef` သည် ဂဏန်းသာ ၁၅–၂၅ လုံး (`^\d{15,25}$`); စာလုံး/အကွာအဝေး/တို/ရှည် ငြင်းပယ်သည်။ Subscription billing `reference` သည် ယခင်အတိုင်း optional, max 100 (မပြောင်း)။ Duplicate transaction ref တားဆီးမှုကို မထည့်ထားပါ (အတည်ပြုမထားသောကြောင့်)။ |
+| Server | Shared helpers `server/src/utils/phone.ts` (`compactPhone`, `isValidMyanmarPhone`) နှင့် `server/src/utils/paymentRef.ts` (`TRANSACTION_REF_PATTERN`, `isValidTransactionRef`); auth register/login, account `PATCH /me` + payment `senderPhone`, settings `ownerPhone`/`paymentAccountPhone`, booking create/update phone, sync push booking phone, public online booking customer phone/senderPhone/transactionRef, admin platform phone fields အားလုံးတွင် အသုံးပြုသည်။ Error message များ: `Use a valid Myanmar phone number (e.g. 09xxxxxxxxx)` / `Use a 15-25 digit transaction reference (numbers only)`. |
+| Owner app | `lib/domain/validators/myanmar_phone.dart` (`compactMyanmarPhone`, `isValidMyanmarPhone`); `BookingValidator`, booking form, auth login/register, account edit dialog, Settings owner phone, Billing sender phone, Online booking payment account phone တို့တွင် အသုံးပြုပြီး my/en field error/inline error ပြသည်။ l10n `invalidPhone` / `ownerPhoneInvalid` / `phoneFormat` copy အသစ်; generated localizations update။ |
+| Public web | `server/public/schedule.js` တွင် `isValidMyanmarPhone` + `isValidTransactionRef`; booking modal phone, payment senderPhone, transactionRef client-side စစ်ပြီး server ကလည်း ထပ်စစ်သည်; my/en error copy (`invalidPhone`, `invalidTransactionRef`) + placeholder; `index.html` cache-bust `schedule.js?v=5`။ |
+| မပြောင်းလဲသောအရာ | Income/report logic (completed booking + paid cancelled online booking `paidAmount` သာ ဝင်ငွေ; approved online booking ကို completed မဖြစ်မချင်း မရေတွက်; rejected မှာ Booking/income မဖန်တီး) ကို user ညွှန်ကြားချက်အရ မထိပါ။ FCM killed/lock-screen notification issue ကို user က ခဏကျော်ထားသည်။ |
+| Tests | Server **96/96** (12 suites; invalid phone/ref cases — register/login/account/settings/bookings/sync/public online booking + sender phone + transactionRef/admin platform phone/billing senderPhone) + lint/typecheck/build clean; Flutter **202/202** (shared phone validator + BookingValidator + account/settings/billing/online-booking settings widget invalid phone tests) + `flutter analyze` clean; `node --check server/public/schedule.js` clean။ |

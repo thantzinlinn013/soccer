@@ -9,6 +9,7 @@ import '../../../core/l10n/l10n.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/qr_image.dart';
 import '../../../domain/models/app_settings.dart';
+import '../../../domain/validators/myanmar_phone.dart';
 import '../../../providers.dart';
 
 /// Online booking switch, custom price and static MMQR payment details.
@@ -144,6 +145,10 @@ class _OnlineBookingSettingsCardState
     final accountPhone = _accountPhoneController.text.trim();
     if (_enabled && !hasQr && accountName.isEmpty && accountPhone.isEmpty) {
       setState(() => _error = l10n.paymentDetailsRequired);
+      return;
+    }
+    if (accountPhone.isNotEmpty && !isValidMyanmarPhone(accountPhone)) {
+      setState(() => _error = l10n.phoneFormat);
       return;
     }
 

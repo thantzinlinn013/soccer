@@ -337,7 +337,7 @@
 4. Public schedule page ကို browser မှာဖွင့်ပါ → schedule header တွင် **Current time / လက်ရှိအချိန်** (AM/PM) ပြလား?
    လက်ရှိ slot က အပြာရောင် highlight + `Now · Free/Booked` (`ယခု · အား/မအား`) badge ပြလား?
    Legend တွင် `Now / ယခု` dot ပါလား? 15 စက္ကန့်တစ်ခါ clock update ဖြစ်လား?
-5. Public page ကို Hard refresh (`Ctrl/Cmd+Shift+R`) လုပ်ပြီး assets အသစ် (`schedule.js?v=4`) load ဖြစ်ကြောင်း စစ်ပါ။
+5. Public page ကို Hard refresh (`Ctrl/Cmd+Shift+R`) လုပ်ပြီး assets အသစ် (`schedule.js?v=5`) load ဖြစ်ကြောင်း စစ်ပါ။
 
 ### 12.2 Advance cancellation vs late cancellation
 1. မနက်ဖြန် (သို့ နောက်ရက်) 7:00 PM slot ကို booking တင်ပါ → ချက်ချင်း **Cancel** လုပ်ပါ (deposit မအမ်း/အမ်းရွေး)။
@@ -369,7 +369,7 @@
 
 ### 13.1 Public page booking flow
 1. Owner က `PATCH /settings` ဖြင့် `onlineBookingEnabled: true`, `onlineBookingPrice: 15000`, `paymentAccountName`, `paymentAccountPhone`, `paymentQrImage` (data URL), `paymentInstructions` ထည့်ပါ။
-2. `/schedule/:publicId` ကို Hard refresh (`Ctrl/Cmd+Shift+R`) လုပ်ပြီး subtitle `အွန်လိုင်း ကြိုဘွတ်ကင်` + `အွန်လိုင်း ကြိုဘွတ်ကင် · 15,000 ကျပ်` chip ပြလား? `schedule.js?v=4` / `schedule.css?v=5` load ဖြစ်ကြောင်း စစ်ပါ။
+2. `/schedule/:publicId` ကို Hard refresh (`Ctrl/Cmd+Shift+R`) လုပ်ပြီး subtitle `အွန်လိုင်း ကြိုဘွတ်ကင်` + `အွန်လိုင်း ကြိုဘွတ်ကင် · 15,000 ကျပ်` chip ပြလား? `schedule.js?v=5` / `schedule.css?v=5` load ဖြစ်ကြောင်း စစ်ပါ။
 3. မနက်ဖြန် (သို့ နောက်ရက်) slot တစ်ခုကို နှိပ်ပါ → modal တွင် slot/ကျသင့်ငွေ/no-refund warning + အမည်/ဖုန်း form ပြလား? ဖုန်းမှားရိုက်ပြီး ဆက်လုပ်ပါ → error ပြ + ရိုက်ထားတာ မပျောက်ဘူးလား?
 4. မှန်ကန်စွာဖြည့်ပြီး **MMQR ဖြင့် ဆက်လုပ်မည်** → ၁၀ မိနစ် countdown, MMQR ပုံ, အကောင့်အချက်အလက်, no-refund warning ပြလား? Public schedule မှာ အဲဒီ slot ချက်ချင်း busy ဖြစ်သွားလား?
 5. Sender အမည်/ဖုန်း/transaction ref (+ slip ပုံ optional) ဖြည့်ပြီး **ငွေလွှဲပြီးကြောင်း တင်မည်** → `Owner စစ်ဆေးနေသည်` pending screen ပြလား? Page reload လုပ်ရင် pending modal/banner ပြန်ပြနေလား?
@@ -486,6 +486,48 @@
 8. App ဖွင့်ထားချိန် (foreground) တွင် event ဖြစ်ရင်လည်း notification ကျလား? (double notification မဖြစ်ရ)
 9. Sign out လုပ်ပြီး အခြား owner login မဝင်ဘဲ ထားပါ — ထို device ကို push မရောက်တော့ကြောင်း စစ်ပါ။
 10. ဖုန်းကို power off ထားရင် notification မကျနိုင်ကြောင်း၊ ပြန်ဖွင့်ပြီး internet ရရင် deliver ဖြစ်နိုင်/မဖြစ်နိုင်ကို မှတ်တမ်းတင်ပါ။
+
+---
+
+## 16. ဖုန်းနံပါတ်နှင့် Transaction Reference စစ်ဆေးမှု (2026-12-24 အသစ်)
+
+> **စည်းမျဉ်း:** ဖုန်းနံပါတ်များအားလုံးသည် နေရာလွတ်/`-`/`()` ဖယ်ပြီးနောက် `09xxxxxxxxx` / `959xxxxxxxxx` / `+959xxxxxxxxx` (prefix + ဂဏန်း ၉ လုံး) ဖြစ်ရမည်။ Online booking payment `transactionRef` သည် ဂဏန်းသာ ၁၅–၂၅ လုံး ဖြစ်ရမည်။ ဤစစ်ဆေးမှုသည် **format/length သာ** ဖြစ်ပြီး ဖုန်းနံပါတ် တကယ်ရှိမရှိ/မှန်ကန်မှုကို OTP/SMS/KBZPay API ဖြင့် မစစ်ပါ (MVP)။ Subscription billing `reference` သည် optional/max 100 အတိုင်း မပြောင်းပါ။ Duplicate transaction ref ကို block မလုပ်ပါ။
+
+### 16.1 Owner app — Login/Register/Account/Settings
+
+1. Account screen (Register) တွင် ဖုန်း `123456` / `091234` / `0998765432a` / `+95998765432` ထည့်ပြီး ဖောင်တင်ပါ → ဖုန်း field အောက်တွင် `မြန်မာဖုန်းနံပါတ် မှန်ကန်စွာ ထည့်ပါ (ဥပမာ 09xxxxxxxxx)` (English mode တွင် `Enter a valid Myanmar phone number (e.g. 09xxxxxxxxx)`) ပြပြီး server သို့ မပို့ရ။
+2. ဖုန်း `09 123 456 789` သို့မဟုတ် `+95 9 123 456 789` ထည့်ပါ → register အောင်မြင်ပြီး stored phone သည် spacing ဖယ်ထားသော `09123456789` / `+959123456789` ဖြစ်လား?
+3. Login တွင် ဖုန်း `123456` ထည့်ပါ → field validation error ပြပြီး login request မထွက်ရ။ မှန်သော ဖုန်း/စကားဝှက်ဖြင့် ဝင်နိုင်ဆဲလား?
+4. Settings → **Public page → Owner phone** တွင် `123456` ထည့် → save မလုပ်ဘဲ `Enter a valid Myanmar phone number...` error ပြလား? `09 123 456 789` ဖြင့် save → အောင်မြင်ပြီး public page တွင် ပြလား?
+5. Settings → Account → edit dialog တွင် ဖုန်း `abcdef` / `08123456789` ထည့် → field error ပြပြီး save မဖြစ်ရ။ `09 777 111 222` ဖြင့် save → account update ဖြစ်ပြီး login အသစ်ဖြင့် ဝင်နိုင်လား?
+
+### 16.2 Owner app — Booking/Billing/Online booking settings
+
+1. Booking form အသစ် → Phone field တွင် `123456` ထည့် → field error ပြပြီး save မဖြစ်ရ။ Phone ကို blank ထားလျှင် (optional) save ဖြစ်နိုင်ဆဲလား? `+95 9 555 444 333` ဖြင့် save → booking အောင်မြင်လား?
+2. Billing → Payment form တွင် ဖုန်း `123456` ထည့် → field error ပြပြီး submit မဖြစ်ရ။ `09 123 456 789` ဖြင့် submit → payment notice တင်နိုင်လား? (Billing reference ကို `REF123` စသည့် စာလုံးပါ ထည့်၍ ရနေဆဲလား?)
+3. Settings → Online booking → Payment account phone တွင် `123456` ထည့်ပြီး save → inline error ပြပြီး save မဖြစ်ရ။ Blank သို့မဟုတ် `09 555 000 111` ဖြင့် save → အောင်မြင်လား?
+
+### 16.3 Public web schedule — Client booking/payment
+
+1. Public page ကို **Hard refresh** (`Ctrl/Cmd+Shift+R`) လုပ်ပြီး `schedule.js?v=5` load ဖြစ်ကြောင်း Network tab တွင် စစ်ပါ။
+2. Slot ရွေး → booking modal တွင် ဖုန်း `123456` / `091234` / `0998765432a` ထည့် → modal အောက်တွင် `မြန်မာဖုန်းနံပါတ် မှန်ကန်စွာ ထည့်ပါ (ဥပမာ 09xxxxxxxxx)` / English error ပြပြီး hold မဖန်တီးရ။
+3. `09 123 456 789` သို့မဟုတ် `+95 9 123 456 789` ဖြင့် hold ဖန်တီးပါ → payment screen ရောက်လား?
+4. Payment form တွင် sender phone `123456` ထည့် → phone error ပြပြီး submit မဖြစ်ရ။ `09 123 456 789` ဖြင့် ပြန်စမ်းပါ → အောင်မြင်လား?
+5. Transaction ref တွင် `TXN-1234567890`, `12345678901234` (၁၄ လုံး), `12345678901234567890123456` (၂၆ လုံး), `123456789012345abc` ထည့် → `ငွေလွှဲ ref ကို ဂဏန်း ၁၅–၂၅ လုံးသာ ထည့်ပါ` / English error ပြပြီး submit မဖြစ်ရ။
+6. Transaction ref တွင် `123456789012345` (၁၅ လုံး) သို့မဟုတ် `12345678901234567890` (၂၀ လုံး) ထည့် → payment submit အောင်မြင်ပြီး `pending_review` ဖြစ်လား? Owner ဖုန်း/App review detail တွင် ref မှန်ကန်စွာ ပြလား?
+
+### 16.4 API/Server sanity (optional)
+
+1. `POST /api/v1/auth/register` / `login` တွင် `"phone":"123456"` → `400 VALIDATION_ERROR`; `"phone":"+95 9 111 222 333"` → register 201 / normalized `+959111222333`။
+2. `PATCH /api/v1/settings` တွင် `"ownerPhone":"123456"` → `400`; `"paymentAccountPhone":"123456"` → `400`။
+3. `PATCH /api/v1/bookings/:id` သို့မဟုတ် `POST /api/v1/sync/push` booking phone `"123456"` → `400` / `VALIDATION_ERROR`။
+4. `POST /api/v1/public/online-bookings/:id/payment` တွင် `senderPhone:"123456"` → `400`; `transactionRef:"TXN-123"`/14-digit/26-digit → `400`; 15-digit numeric + valid senderPhone → `200`။
+
+### 16.5 မစမ်းရသေးသောအရာ (deferred)
+
+- FCM killed/lock-screen delivery (user က ခဏကျော်ထားသည်; နောက် session တွင် §15.4 အတိုင်း ပြန်စမ်းရန်)။
+- `senderName` English-only validation (မဆွေးနွေးရသေး; လုပ်မည်ဟု အတည်ပြုပြီးမှ ထည့်ရန်)။
+- Income/report logic ပြင်ဆင်ခြင်း (user က ငြင်းပယ်ထားသည် — မပြောင်းရ)။
 
 ---
 

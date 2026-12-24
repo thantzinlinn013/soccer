@@ -150,7 +150,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get invalidNumber => 'Enter a valid number';
 
   @override
-  String get invalidPhone => 'Invalid phone number format';
+  String get invalidPhone =>
+      'Enter a valid Myanmar phone number (e.g. 09xxxxxxxxx)';
 
   @override
   String get teamTooLong => 'Team name must be 100 characters or fewer';
@@ -381,7 +382,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ownerPhoneSaved => 'Owner phone saved';
 
   @override
-  String get ownerPhoneInvalid => 'Enter a valid phone number';
+  String get ownerPhoneInvalid =>
+      'Enter a valid Myanmar phone number (e.g. 09xxxxxxxxx)';
 
   @override
   String get publicLink => 'Public schedule link';
@@ -613,7 +615,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createAccount => 'Create account';
 
   @override
-  String get phoneFormat => 'Enter a valid phone number';
+  String get phoneFormat =>
+      'Enter a valid Myanmar phone number (e.g. 09xxxxxxxxx)';
 
   @override
   String get passwordTooShort => 'Password must be at least 6 characters';

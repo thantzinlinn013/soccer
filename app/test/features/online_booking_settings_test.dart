@@ -141,6 +141,37 @@ void main() {
     expect((await repository.getSettings()).onlineBookingEnabled, isFalse);
   });
 
+  testWidgets('blocks saving a malformed payment account phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2600);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(wrap(AppSettings.defaults()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('onlineBookingEnabledSwitch')));
+    await tester.enterText(
+      find.byKey(const Key('qrAccountNameField')),
+      'Test Field KBZPay',
+    );
+    await tester.enterText(
+      find.byKey(const Key('qrAccountPhoneField')),
+      '123456',
+    );
+    await tester.ensureVisible(
+      find.byKey(const Key('saveOnlineBookingSettings')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('saveOnlineBookingSettings')));
+    await tester.pump();
+
+    expect(find.text(_my.phoneFormat), findsOneWidget);
+    expect((await repository.getSettings()).onlineBookingEnabled, isFalse);
+  });
+
   testWidgets('picks an MMQR image and saves custom price and payment fields', (
     tester,
   ) async {

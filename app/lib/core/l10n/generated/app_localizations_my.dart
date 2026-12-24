@@ -149,7 +149,8 @@ class AppLocalizationsMy extends AppLocalizations {
   String get invalidNumber => 'ဂဏန်း မှန်ကန်စွာ ထည့်ပါ';
 
   @override
-  String get invalidPhone => 'ဖုန်းနံပါတ် ပုံစံ မမှန်ပါ';
+  String get invalidPhone =>
+      'မြန်မာဖုန်းနံပါတ် မှန်ကန်စွာ ထည့်ပါ (ဥပမာ 09xxxxxxxxx)';
 
   @override
   String get teamTooLong => 'အသင်းနာမည် ၁၀၀ လုံးထက် မကျော်ရ';
@@ -368,7 +369,8 @@ class AppLocalizationsMy extends AppLocalizations {
   String get ownerPhoneSaved => 'ဖုန်းနံပါတ် သိမ်းပြီးပါပြီ';
 
   @override
-  String get ownerPhoneInvalid => 'ဖုန်းနံပါတ် မမှန်ကန်ပါ';
+  String get ownerPhoneInvalid =>
+      'မြန်မာဖုန်းနံပါတ် မှန်ကန်စွာ ထည့်ပါ (ဥပမာ 09xxxxxxxxx)';
 
   @override
   String get publicLink => 'Public အချိန်ဇယား လင့်';
@@ -597,7 +599,8 @@ class AppLocalizationsMy extends AppLocalizations {
   String get createAccount => 'အကောင့်ဖွင့်မည်';
 
   @override
-  String get phoneFormat => 'ဖုန်းနံပါတ် မှန်ကန်စွာ ထည့်ပါ';
+  String get phoneFormat =>
+      'မြန်မာဖုန်းနံပါတ် မှန်ကန်စွာ ထည့်ပါ (ဥပမာ 09xxxxxxxxx)';
 
   @override
   String get passwordTooShort => 'စကားဝှက်သည် စာလုံး ၆ လုံးအထက် ရှိရမည်';

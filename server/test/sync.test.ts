@@ -153,6 +153,21 @@ describe('sync', () => {
       ok: false,
       code: 'SLOT_TAKEN',
     });
+
+    const badPhoneId = randomUUID();
+    const badPhone = await push(app, token, [
+      change(
+        'bookings',
+        'create',
+        badPhoneId,
+        bookingData({ phone: '123456', startTime: '21:00' }),
+        T2,
+      ),
+    ]);
+    expect(badPhone.body.results[0]).toMatchObject({
+      ok: false,
+      code: 'VALIDATION_ERROR',
+    });
   });
 
   it('syncs past-slot records created as completed or cancelled', async () => {

@@ -13,18 +13,19 @@ import {
 } from '../services/onlineBookings';
 import { addMinutes, isValidDate, isValidTime } from '../utils/time';
 import { parse } from '../utils/validation';
+import { isValidMyanmarPhone } from '../utils/phone';
 
 const dateSchema = z.string().refine(isValidDate, 'Use a valid YYYY-MM-DD date');
 const timeSchema = z.string().refine(isValidTime, 'Use a valid HH:mm time');
-const phonePattern = /^[0-9+\-\s()]{6,20}$/;
 
 const phoneSchema = z
   .string()
   .trim()
-  .max(20)
-  .refine((value) => value === '' || phonePattern.test(value), {
-    message: 'Use a valid phone number',
-  })
+  .max(30)
+  .refine(
+    (value) => value === '' || isValidMyanmarPhone(value),
+    'Use a valid Myanmar phone number (e.g. 09xxxxxxxxx)',
+  )
   .nullable()
   .optional();
 

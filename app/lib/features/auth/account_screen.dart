@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/widgets/design_system.dart';
 import '../../data/remote/api_client.dart';
+import '../../domain/validators/myanmar_phone.dart';
 import '../../providers.dart';
 import 'widgets/language_selector.dart';
 
@@ -86,7 +87,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
   String? _validatePhone(String? value) {
     final phone = (value ?? '').trim();
-    if (!RegExp(r'^[0-9+\-\s()]{6,30}$').hasMatch(phone)) {
+    if (!isValidMyanmarPhone(phone)) {
       return context.l10n.phoneFormat;
     }
     return null;

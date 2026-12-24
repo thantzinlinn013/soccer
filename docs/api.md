@@ -93,7 +93,7 @@ Owner အကောင့်အသစ် ဖွင့်သည်။ ၇ ရက�
 }
 ```
 
-- `ownerName` ၁–၁၀၀၊ `fieldName` ၁–၁၂၀၊ `phone` ၆–၃၀ (နေရာလွတ်/`-`/`()` ဖြုတ်ပြီး normalize)၊ `password` ≥ ၆ လုံး (max ၁၀၀)။
+- `ownerName` ၁–၁၀၀၊ `fieldName` ၁–၁၂၀၊ `phone` မြန်မာ mobile ဖုန်းနံပါတ် (နေရာလွတ်/`-`/`()` ဖယ်ပြီး `09xxxxxxxxx` / `959xxxxxxxxx` / `+959xxxxxxxxx`; ၉ ဂဏန်း + prefix)၊ `password` ≥ ၆ လုံး (max ၁၀၀)။ `123456`, `091234`, `0998765432a`, `+95998765432` စသည့် မမှန်သော ဖုန်းများကို `400 VALIDATION_ERROR` ပြန်။
 
 **Response 201**
 
@@ -134,7 +134,7 @@ Owner အကောင့်အသစ် ဖွင့်သည်။ ၇ ရက�
 { "token": "jwt...", "expiresAt": "2027-06-18T10:00:00Z", "owner": { "...": "publicOwner" } }
 ```
 
-**Errors:** `401 INVALID_CREDENTIALS`။ Suspended/expired အကောင့်လည်း login ဝင်နိုင်သည် (read-only)။
+**Errors:** `400 VALIDATION_ERROR` (မမှန်သော ဖုန်းပုံစံပါ — register နှင့် တူသော မြန်မာ mobile စစ်ဆေးမှု)၊ `401 INVALID_CREDENTIALS`။ Suspended/expired အကောင့်လည်း login ဝင်နိုင်သည် (read-only)။
 
 ### POST `/auth/refresh`
 
@@ -194,7 +194,7 @@ Auth required (write guard မလို)။ Owner က အကောင့် disp
 { "ownerName": "Ko Aung", "phone": "09 777 111 222" }
 ```
 
-- `ownerName`: 1–100 chars (trim); `phone`: 6–30 chars, phone pattern, server က spaces/dashes/parentheses ဖယ်ပြီး normalize
+- `ownerName`: 1–100 chars (trim); `phone`: မြန်မာ mobile ဖုန်းနံပါတ် (`09`/`959`/`+959` + ၉ ဂဏန်း; spaces/dashes/parentheses ဖယ်ပြီး စစ်/normalize; stored compact), max 30 chars
 - Phone အခြား owner နှင့် ထပ်နေရင် `409 PHONE_TAKEN`; empty body/invalid → `400 VALIDATION_ERROR`
 
 **Response 200:** `{ "owner": publicOwner }` — updated profile; current JWT ဆက်သုံးနိုင်ပြီး နောက် login မှ ဖုန်းအသစ်ဖြင့် ဝင်ရမည်။
@@ -231,7 +231,7 @@ Auth required (write guard မလို — expired/suspended owner လည်း
 - `durationMonths`: `plan = "custom"` ဖြစ်ရင် မဖြစ်မနေ ပို့ရမည် (int ၁–၁၂၀); `monthly`/`yearly` အတွက် မလိုပါ။
 - Server က owner ရဲ့ assigned location ကို `PlatformSettings.locations` မှ live ဖတ်ပြီး `amount = location.monthlyPrice × durationMonths` ကို တွက်သည် — `monthly` = fee × 1, `yearly` = fee × 12, `custom` = fee × N; `plan = "custom-{N}m"` သိမ်းသည်။
 - Owner တွင် location မရှိ သို့မဟုတ် location ရဲ့ `monthlyPrice <= 0` ဖြစ်ရင် `409 PRICING_NOT_SET` (message တွင် admin ကို ဆက်သွယ်ရန် ပါသည်)။
-- `method`: `kbzpay` \| `wavepay` \| `bank`; `senderName` (ငွေလွှဲအကောင့် အမည်) မဖြစ်မနေ ၁–၁၀၀ စာလုံး; `senderPhone` ဖုန်းပုံစံ ၆–၃၀; `reference` ≤ ၁၀၀; `note` ≤ ၅၀၀။
+- `method`: `kbzpay` \| `wavepay` \| `bank`; `senderName` (ငွေလွှဲအကောင့် အမည်) မဖြစ်မနေ ၁–၁၀၀ စာလုံး; `senderPhone` မြန်မာ mobile ဖုန်းနံပါတ် (`09`/`959`/`+959` + ၉ ဂဏန်း); `reference` ≤ ၁၀၀ (မပြောင်း); `note` ≤ ၅၀၀။
 - `amount` ကို client မပို့ရ — server က သတ်မှတ်ထားသော location fee မှ derive လုပ်သည်။ Fee ပြောင်းလဲမှုသည် assigned owner အားလုံးအတွက် ချက်ချင်း live ဖြစ်ပြီး တင်ပြီး/approve ပြီး payment records များရဲ့ `amount` ကို မပြောင်းပါ။
 - Owner တစ်ဦးတွင် `pending` notice တစ်စောင်သာ ရှိနိုင်သည် — ရှိနေစဉ် ထပ်တင်ရင် `409 PAYMENT_PENDING_EXISTS`။
 
@@ -271,7 +271,7 @@ Auth required (write guard မလို)။ Admin approve/reject ပြီးသ
 `language`, `defaultPrice`, `slotMinutes`, `currency`, `ownerPhone` ကို partial update။ (auth + `requireActiveSubscription`; expired/suspended ဆို `403`)
 Settings document က owner တစ်ဦးစီအတွက် `_id = ownerId` ဖြစ်သည်။
 
-- `ownerPhone`: string/null၊ အများဆုံး ၃၀ လုံး၊ ဖုန်းနံပါတ်ပုံစံ (`0-9 + - space ( )`)။ ဖျက်ရင် `null` ပို့။ Public page မှာ ပြမည်။
+- `ownerPhone`: string/null၊ အများဆုံး ၃၀ လုံး၊ empty/null သို့မဟုတ် မြန်မာ mobile ဖုန်း (`09`/`959`/`+959` + ၉ ဂဏန်း; spaces/dashes/parentheses ဖယ်ပြီး စစ်)။ ဖျက်ရင် `null`/`""` ပို့။ Public page မှာ ပြမည်။
 
 **Request**
 
@@ -341,7 +341,7 @@ Settings document က owner တစ်ဦးစီအတွက် `_id = ownerId`
 
 ### PATCH `/bookings/{id}`
 
-Partial update (teamName, phone, date, startTime, durationMinutes, price, deposit, note)။
+Partial update (teamName, phone, date, startTime, durationMinutes, price, deposit, note)။ `phone` သည် optional/empty/null သို့မဟုတ် မြန်မာ mobile ဖုန်း (`09`/`959`/`+959` + ၉ ဂဏန်း) — မမှန် → `400 VALIDATION_ERROR`; sync push `bookings` တွင်လည်း တူညီသော စစ်ဆေးမှု။
 
 > `date`/`startTime` ပြောင်းရင် overlap ပြန်စစ်။
 
@@ -717,7 +717,7 @@ Server က login မလိုတဲ့ mobile-friendly HTML/CSS/JS page ကိ�
 Customer တွေ owner ပေးထားတဲ့ link ကို share ရုံနဲ့ date chip (ဒီနေ့ + နောက် ၇ ရက်)၊ slot တစ်ခုစီရဲ့ အား/မအား/ကုန်ဆုံး၊ owner ဖုန်းနံပါတ် + `tel:` tap-to-call ကို ကြည့်နိုင်သည်။
 Page က `publicId` ကို URL ကနေ ယူပြီး အပေါ်က public API ကိုပဲ ခေါ်သည်။ Page တွင် လက်ရှိ Myanmar အချိန် (12h AM/PM) ပြပြီး လက်ရှိအချိန်ကျရောက်နေသော slot ကို `is-now` (အပြာရောင် highlight + `Now · Free/Booked` / `ယခု · အား/မအား` badge) ဖြင့် ပြသည်; legend တွင် `Now` ပါသည်; clock ကို 15 စက္ကန့်တစ်ခါ refresh လုပ်သည်။
 
-Owner က online booking ဖွင့်ထားပြီး subscription active ဖြစ်ရင် public page သည် **online booking + MMQR prepayment** UI ကို ပြသည် — အားနေသော slot ကို နှိပ်ပြီး အမည်/ဖုန်း ဖြည့် → ၁၀ မိနစ် hold countdown → MMQR ပုံ/အကောင့်အချက်အလက် + no-refund notice (hold ရသူကိုသာ ပြ) → ငွေလွှဲပြီး sender အမည်/ဖုန်း/transaction ref (+ slip ပုံ optional; browser မှာ ဖိသိပ်ပြီး ≤600k chars) တင် → `pending_review` → 8s poll/refresh → owner approve ရင် ticket (`bookingId`, payment ref) ပြ → client cancel လုပ်ရင် "ငွေပြန်အမ်းမည်မဟုတ်ပါ" notice ပြ။ အခြား visitor များက ကိုင်ထားခံရသော slot ကို **`ဘွတ်ကင်မရသေးပါ / Booking pending`** အဖြစ်သာ မြင်ပြီး QR/payment အချက်အလက် လုံးဝ မရ၊ click မလုပ်နိုင်ပါ; owner accept/reject လုပ်ပြီးမှ (reject ဖြစ်ရင်) slot ပြန်လွတ်ပြီး payment/booking ပြန်လုပ်နိုင်သည်။ မြန်မာ/English toggle နှင့် dark mode ပါသည်; active booking ကို `localStorage` မှာ မှတ်ထားပြီး reload ရင် `GET /online-bookings/:id` မှ payment details ပြန်ရယူပြီး ပြန်ပြ။ Assets များ `/public/schedule.css?v=5` / `/public/schedule.js?v=4`။ (Legacy `/schedule` လည်း page ကို serve သည် — ဒါပေမယ့် customer link က `/schedule/:publicId` ပဲ ဖြစ်ရမည်။)
+Owner က online booking ဖွင့်ထားပြီး subscription active ဖြစ်ရင် public page သည် **online booking + MMQR prepayment** UI ကို ပြသည် — အားနေသော slot ကို နှိပ်ပြီး အမည်/ဖုန်း ဖြည့် → ၁၀ မိနစ် hold countdown → MMQR ပုံ/အကောင့်အချက်အလက် + no-refund notice (hold ရသူကိုသာ ပြ) → ငွေလွှဲပြီး sender အမည်/ဖုန်း/transaction ref (+ slip ပုံ optional; browser မှာ ဖိသိပ်ပြီး ≤600k chars) တင် → `pending_review` → 8s poll/refresh → owner approve ရင် ticket (`bookingId`, payment ref) ပြ → client cancel လုပ်ရင် "ငွေပြန်အမ်းမည်မဟုတ်ပါ" notice ပြ။ အခြား visitor များက ကိုင်ထားခံရသော slot ကို **`ဘွတ်ကင်မရသေးပါ / Booking pending`** အဖြစ်သာ မြင်ပြီး QR/payment အချက်အလက် လုံးဝ မရ၊ click မလုပ်နိုင်ပါ; owner accept/reject လုပ်ပြီးမှ (reject ဖြစ်ရင်) slot ပြန်လွတ်ပြီး payment/booking ပြန်လုပ်နိုင်သည်။ မြန်မာ/English toggle နှင့် dark mode ပါသည်; active booking ကို `localStorage` မှာ မှတ်ထားပြီး reload ရင် `GET /online-bookings/:id` မှ payment details ပြန်ရယူပြီး ပြန်ပြ။ Assets များ `/public/schedule.css?v=5` / `/public/schedule.js?v=5` (client-side မြန်မာဖုန်း + 15–25 digit transaction ref စစ်ဆေးမှု အသစ်ပါ)။ (Legacy `/schedule` လည်း page ကို serve သည် — ဒါပေမယ့် customer link က `/schedule/:publicId` ပဲ ဖြစ်ရမည်။)
 
 ### GET `/privacy` (Public web page)
 
@@ -846,7 +846,7 @@ Admin က ရွေးထားသော စုစုပေါင်းလနှ
 
 ### PUT `/admin/platform-settings`
 
-**Request:** `publicPlatformInfo` fields (partial) — `locations: [{ "id"?: string, "region": string (1–100), "township": string (1–100), "monthlyPrice": int 0..100000000 }]`, `adminContactPhone` (max 30), `adminTelegramUrl` (max 200), `adminContactNote` (max 500), KBZPay/WavePay/bank fields, `instructions`။
+**Request:** `publicPlatformInfo` fields (partial) — `locations: [{ "id"?: string, "region": string (1–100), "township": string (1–100), "monthlyPrice": int 0..100000000 }]`, `adminContactPhone` (empty သို့မဟုတ် မြန်မာ mobile ဖုန်း, max 30), `adminTelegramUrl` (max 200), `adminContactNote` (max 500), KBZPay/WavePay/bank fields (phone fields များလည်း empty သို့မဟုတ် မြန်မာ mobile ဖုန်း), `instructions`။
 
 - `locations` ကို အစားထိုး save လုပ်သည် (max 100)။ `id` မပါရင် server က UUID generate လုပ်; id ထပ် သို့မဟုတ် `region + township` (case-insensitive) ထပ်ရင် `400 VALIDATION_ERROR`။
 - `monthlyPrice: 0` = fee မသတ်မှတ်သေးခြင်း (owner payment blocked); > 0 = ထို location ရဲ့ 1 month fee။ Location များကို admin က add/edit/delete လုပ်နိုင်သည်။
@@ -863,13 +863,13 @@ Static MMQR + owner approval flow. Customer never sees other bookings; only the 
 
 ### Owner settings (new fields on `GET/PATCH /settings`)
 
-`onlineBookingEnabled` (bool, default `false`), `onlineBookingPrice` (int MMK or `null`; effective price falls back to `defaultPrice` then `15000`), `effectiveOnlineBookingPrice` (response only), `paymentAccountName`, `paymentAccountPhone`, `paymentQrImage` (PNG/JPEG/WebP data URL up to 600,000 chars, or https URL), `paymentInstructions`. `PATCH /settings` requires active subscription. `GET/PATCH /settings` returns these fields in `publicSettings`.
+`onlineBookingEnabled` (bool, default `false`), `onlineBookingPrice` (int MMK or `null`; effective price falls back to `defaultPrice` then `15000`), `effectiveOnlineBookingPrice` (response only), `paymentAccountName`, `paymentAccountPhone` (empty/null သို့မဟုတ် မြန်မာ mobile ဖုန်း), `paymentQrImage` (PNG/JPEG/WebP data URL up to 600,000 chars, or https URL), `paymentInstructions`. `PATCH /settings` requires active subscription. `GET/PATCH /settings` returns these fields in `publicSettings`.
 
 ### Public endpoints (no auth, rate-limited)
 
 - `GET /public/schedule/:publicId` — lazy auto-archive sweep (confirmed ended, terminal 24h, pending review 24h timeout) runs before building the schedule. Adds `onlineBooking: { enabled: false }` when off, or `{ enabled: true, price, noRefundNotice }` when enabled and owner active. **Payment/MMQR details (`qrImage`, account name/phone, instructions) are never included in the public schedule payload.** Slots include `pending: true` when an unexpired `awaiting_payment`/`pending_review` online hold exists (slot unavailable and not clickable; no customer/payment data exposed); cancelled/expired/rejected holds release the slot, confirmed bookings show `available: false, pending: false`. Payment details are only returned to the client that created the hold (`POST .../online-bookings`) or to `GET /public/online-bookings/:id` while that request is `awaiting_payment` and owner active (so the paying client can reload/restore their QR).
-- `POST /public/schedule/:publicId/online-bookings` — body `{ teamName, phone, date, startTime }` (slot must be an on-grid public slot within today + 7 days, not past). Server derives `price`, `durationMinutes`, `endTime`; creates `OnlineBooking` status `awaiting_payment` with `holdExpiresAt` = +10 minutes. Returns `201 { onlineBooking, holdMinutes: 10, payment, noRefundNotice }`. Errors: `400 VALIDATION_ERROR`, `403 ONLINE_BOOKING_DISABLED`, `409 SLOT_TAKEN`, `409 DATE_NOT_BOOKABLE`, `409 SLOT_PAST`.
-- `POST /public/online-bookings/:id/payment` — body `{ senderName, senderPhone, transactionRef, slipImage? }` (slip optional image). Converts `awaiting_payment` → `pending_review`; returns `{ onlineBooking }`. Owner subscription expired/suspended ဖြစ်နေရင် `403 ONLINE_BOOKING_DISABLED`. Errors: `409 HOLD_EXPIRED`, `409 PAYMENT_ALREADY_SUBMITTED`, `409 ONLINE_BOOKING_NOT_PAYABLE`.
+- `POST /public/schedule/:publicId/online-bookings` — body `{ teamName, phone, date, startTime }` (`phone` = မြန်မာ mobile ဖုန်း; slot must be an on-grid public slot within today + 7 days, not past). Server derives `price`, `durationMinutes`, `endTime`; creates `OnlineBooking` status `awaiting_payment` with `holdExpiresAt` = +10 minutes. Returns `201 { onlineBooking, holdMinutes: 10, payment, noRefundNotice }`. Errors: `400 VALIDATION_ERROR`, `403 ONLINE_BOOKING_DISABLED`, `409 SLOT_TAKEN`, `409 DATE_NOT_BOOKABLE`, `409 SLOT_PAST`.
+- `POST /public/online-bookings/:id/payment` — body `{ senderName, senderPhone, transactionRef, slipImage? }` (slip optional image; `senderPhone` = မြန်မာ mobile ဖုန်း; `transactionRef` = ဂဏန်းသာ ၁၅–၂၅ လုံး; မမှန် → `400 VALIDATION_ERROR`). Converts `awaiting_payment` → `pending_review`; returns `{ onlineBooking }`. Owner subscription expired/suspended ဖြစ်နေရင် `403 ONLINE_BOOKING_DISABLED`. Errors: `400 VALIDATION_ERROR`, `409 HOLD_EXPIRED`, `409 PAYMENT_ALREADY_SUBMITTED`, `409 ONLINE_BOOKING_NOT_PAYABLE`.
 - `GET /public/online-bookings/:id` — client polls status/ticket; returns `{ onlineBooking }` with `status`, `bookingId`, `reviewNote`, `cancelledBy`, `noRefund`, `noRefundNotice`. Expired unpaid holds become `expired` lazily. While `status = 'awaiting_payment'` (and owner active) it also returns `payment: { accountName, accountPhone, qrImage, instructions }`; `pending_review`/confirmed/rejected/expired/cancelled responses omit `payment`.
 - `POST /public/online-bookings/:id/cancel` — cancels request or confirmed booking; `cancelledBy: 'client'`. Paid cancellations (`payment != null`) return `noRefund: true` + bilingual `noRefundNotice`; confirmed booking's linked `Booking` becomes `cancelled` (retained payment). Paid request ကို owner approve မလုပ်ခင် (`pending_review`) cancel လုပ်ရင်လည်း cancelled `Booking` record တစ်ခု ဖန်တီးပြီး ထို `paidAmount` ကို retained income အဖြစ် report မှာ ဆက်တွက်သည်; slot ပြန်လွတ်သည်။ Cancellation claim ကို atomic `findOneAndUpdate` ဖြင့် လုပ်ပြီး already cancelled ဖြစ်ရင် idempotent response ပြ။
 

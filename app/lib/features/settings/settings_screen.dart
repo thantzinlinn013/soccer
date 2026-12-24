@@ -15,6 +15,7 @@ import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/expense_repository.dart';
 import '../../domain/models/app_settings.dart';
 import '../../domain/models/expense_category.dart';
+import '../../domain/validators/myanmar_phone.dart';
 import '../../providers.dart';
 import '../auth/auth_controller.dart';
 import '../auth/widgets/language_selector.dart';
@@ -96,7 +97,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final l10n = context.l10n;
     final value = _phoneController.text.trim();
 
-    if (value.isNotEmpty && !RegExp(r'^[0-9+\-\s()]{6,30}$').hasMatch(value)) {
+    if (value.isNotEmpty && !isValidMyanmarPhone(value)) {
       _showMessage(l10n.ownerPhoneInvalid);
       return;
     }
@@ -736,7 +737,7 @@ class _EditAccountDialogState extends State<_EditAccountDialog> {
                 ),
                 validator: (value) {
                   final phone = (value ?? '').trim();
-                  if (!RegExp(r'^[0-9+\-\s()]{6,30}$').hasMatch(phone)) {
+                  if (!isValidMyanmarPhone(phone)) {
                     return l10n.phoneFormat;
                   }
                   return null;

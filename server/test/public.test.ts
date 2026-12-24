@@ -143,6 +143,12 @@ describe('public schedule', () => {
     expect(response.status).toBe(200);
     expect(response.body.ownerPhone).toBe('09 123 456 789');
 
+    const badPhone = await request(app)
+      .patch('/api/v1/settings')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ ownerPhone: '123456' });
+    expect(badPhone.status).toBe(400);
+
     const rejected = await request(app)
       .patch('/api/v1/settings')
       .send({ ownerPhone: '09 123 456 789' });
@@ -181,7 +187,7 @@ describe('public schedule', () => {
   it('serves the schedule and admin HTML pages', async () => {
     const schedule = await request(app).get(`/schedule/${owner.owner.publicId}`);
     expect(schedule.status).toBe(200);
-    expect(schedule.text).toContain('schedule.js?v=4');
+    expect(schedule.text).toContain('schedule.js?v=5');
     expect(schedule.text).toContain('now-time');
 
     const admin = await request(app).get('/admin');

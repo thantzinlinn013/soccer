@@ -18,14 +18,17 @@ import { SettingsModel } from '../models/settings';
 import { hashSecret, verifySecret } from '../security/secrets';
 import { issueToken, revokeToken } from '../security/tokens';
 import { parse } from '../utils/validation';
+import { isValidMyanmarPhone } from '../utils/phone';
 
-const phonePattern = /^[0-9+\-\s()]{6,30}$/;
 const phoneSchema = z
   .string()
   .trim()
-  .min(6)
+  .min(1)
   .max(30)
-  .refine((value) => phonePattern.test(value), 'Use a valid phone number');
+  .refine(
+    isValidMyanmarPhone,
+    'Use a valid Myanmar phone number (e.g. 09xxxxxxxxx)',
+  );
 const passwordSchema = z.string().min(6).max(100);
 const nameSchema = z.string().trim().min(1).max(100);
 const fieldNameSchema = z.string().trim().min(1).max(120);

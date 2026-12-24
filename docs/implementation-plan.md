@@ -621,3 +621,14 @@ Synced
 - [x] Home, Day view + booking tile/stats pills/status chip, expense list/tile, booking/expense forms, reports summary/breakdowns/monthly, billing, settings, auth screens (account/setup/unlock/splash/recovery/forgot PIN/PIN field), sync/error widgets modernized
 - [x] Admin CSS `?v=15`, public schedule CSS `?v=4`, privacy CSS `?v=3`, `theme-color=#2563eb`; light/dark blue palette
 - [x] Tests: Flutter 161 passed + analyze clean; server 67 passed + lint/typecheck; JS syntax check clean
+
+### Latest — Myanmar phone + transaction reference validation (2026-12-24, uncommitted)
+
+- [x] Server helpers `src/utils/phone.ts` (`compactPhone`, `isValidMyanmarPhone`; `09`/`959`/`+959` + 9 digits after stripping space/`-`/`(`/`)`) and `src/utils/paymentRef.ts` (`^\d{15,25}$`).
+- [x] Server validation wired: auth register/login, account `PATCH /me` + payment `senderPhone`, settings `ownerPhone`/`paymentAccountPhone`, booking create/update phone, sync booking phone, public online-booking `phone`/`senderPhone`/`transactionRef`, admin `platform-settings` phone fields. Billing `reference` remains optional/max100; no duplicate-ref blocking; income/report logic untouched.
+- [x] Server tests updated/added: invalid phone/ref rejected (register/login/account/settings/bookings/sync/public booking + senderPhone + transactionRef/admin platform phone/billing senderPhone) — **96/96** (12 suites), lint/typecheck/build clean.
+- [x] App shared validator `lib/domain/validators/myanmar_phone.dart` + use in `BookingValidator`, booking form, login/register account screen, account edit dialog, Settings owner phone, Billing sender phone, Online booking payment account phone; my/en l10n copy + generated localizations.
+- [x] App tests: `test/domain/myanmar_phone_test.dart`, BookingValidator, account screen, billing, online booking settings — **202/202**, `flutter analyze` clean.
+- [x] Public web `server/public/schedule.js`: `isValidMyanmarPhone`/`isValidTransactionRef` at booking/payment submit + my/en error copy/placeholder; `server/public/index.html` `schedule.js?v=5`; `node --check` clean.
+- [x] Docs updated: `api.md`, `data-model.md`, `requirements.md` §17, `device-testing.md` §16, `release.md`.
+- [ ] User confirm → commit/push → Render deploy → signed APK/AAB rebuild → real-device validation (§16); FCM killed-app retest and senderName English-only remain deferred.

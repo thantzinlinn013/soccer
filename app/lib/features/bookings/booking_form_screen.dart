@@ -10,6 +10,7 @@ import '../../core/utils/mm_time.dart';
 import '../../domain/models/booking.dart';
 import '../../domain/models/booking_input.dart';
 import '../../domain/models/booking_status.dart';
+import '../../domain/validators/myanmar_phone.dart';
 import '../../data/repositories/booking_repository.dart';
 import '../../providers.dart';
 import 'widgets/status_chip.dart';
@@ -598,9 +599,9 @@ class _BookingFormScreenState extends ConsumerState<BookingFormScreen> {
                     validator: (value) {
                       final phone = (value ?? '').trim();
                       if (phone.isEmpty) return null;
-                      final valid = RegExp(r'^[0-9+\-\s()]{6,20}$')
-                          .hasMatch(phone);
-                      return valid ? null : l10n.invalidPhone;
+                      return isValidMyanmarPhone(phone)
+                          ? null
+                          : l10n.invalidPhone;
                     },
                   ),
                   const SizedBox(height: 12),

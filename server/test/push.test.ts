@@ -131,7 +131,7 @@ describe('FCM push tokens and notification triggers', () => {
       .send({
         senderName: 'Client Payer',
         senderPhone: '09987654321',
-        transactionRef: 'TXN-123456',
+        transactionRef: '123456789012345',
       });
     expect(paid.status).toBe(200);
     expect(pushes).toHaveLength(1);
