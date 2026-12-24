@@ -49,6 +49,9 @@ class OnlineBooking {
     this.cancelledBy,
     required this.noRefund,
     this.noRefundNotice,
+    this.deletedAt,
+    this.deletedBy,
+    this.deleteReason,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -80,6 +83,10 @@ class OnlineBooking {
       cancelledBy: json['cancelledBy'] as String?,
       noRefund: json['noRefund'] as bool? ?? false,
       noRefundNotice: json['noRefundNotice'] as String?,
+      deletedAt: DateTime.tryParse(json['deletedAt'] as String? ?? '')
+          ?.toUtc(),
+      deletedBy: json['deletedBy'] as String?,
+      deleteReason: json['deleteReason'] as String?,
       createdAt:
           DateTime.tryParse(json['createdAt'] as String? ?? '')?.toUtc() ??
           DateTime.now().toUtc(),
@@ -110,6 +117,11 @@ class OnlineBooking {
   final String? cancelledBy;
   final bool noRefund;
   final String? noRefundNotice;
+
+  /// Soft-delete/archive metadata (hidden only from the owner requests list).
+  final DateTime? deletedAt;
+  final String? deletedBy;
+  final String? deleteReason;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -131,4 +143,10 @@ class OnlineBooking {
       status == 'rejected' ||
       status == 'cancelled' ||
       status == 'expired';
+
+  bool get isDeleted => deletedAt != null;
+
+  /// Delete button is shown only for finished requests; active holds
+  /// (`awaiting_payment`, `pending_review`) can never be manually deleted.
+  bool get canDelete => isTerminal && !isDeleted;
 }

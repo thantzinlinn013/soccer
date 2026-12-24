@@ -9,6 +9,8 @@ part 'app_database.g.dart';
   tables: [
     Bookings,
     OnlineBookings,
+    OnlineBookingNotices,
+    OnlineBookingAlerts,
     Expenses,
     ExpenseCategories,
     Settings,
@@ -21,7 +23,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'soccer'));
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -108,6 +110,11 @@ class AppDatabase extends _$AppDatabase {
         // Offline cache of online booking requests/MMQR payments pulled
         // from the server for the owner review screen and notifications.
         await migrator.createTable(onlineBookings);
+      }
+      if (from < 9) {
+        // Auto-delete in-app notices + phone-notification dedupe log.
+        await migrator.createTable(onlineBookingNotices);
+        await migrator.createTable(onlineBookingAlerts);
       }
     },
   );

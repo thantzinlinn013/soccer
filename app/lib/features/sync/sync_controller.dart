@@ -57,6 +57,7 @@ const Object _unset = Object();
 
 class SyncController extends Notifier<SyncUiState> {
   Timer? _debounce;
+  Timer? _periodic;
   StreamSubscription<bool>? _connectivitySubscription;
   StreamSubscription<int>? _outboxSubscription;
   bool _started = false;
@@ -70,6 +71,7 @@ class SyncController extends Notifier<SyncUiState> {
   SyncUiState build() {
     ref.onDispose(() {
       _debounce?.cancel();
+      _periodic?.cancel();
       _connectivitySubscription?.cancel();
       _outboxSubscription?.cancel();
     });
@@ -126,6 +128,19 @@ class SyncController extends Notifier<SyncUiState> {
         status: online ? state.status : SyncStatus.offline,
       ),
     );
+
+    // Poll periodically so online booking payment alerts arrive even when
+    // the owner is not on the Home screen.
+    _periodic?.cancel();
+    _periodic = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (!ref.mounted) return;
+      if (state.online &&
+          !state.isSyncing &&
+          state.status != SyncStatus.authRequired &&
+          state.status != SyncStatus.restricted) {
+        unawaited(syncNow());
+      }
+    });
 
     if (online) _schedule(immediate: true);
   }

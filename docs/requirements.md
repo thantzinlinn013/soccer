@@ -437,17 +437,17 @@
 | အပိုင်း | အကောင်အထည်ဖော်မှု |
 | ------- | ------------------- |
 | Owner config | `Settings` တွင် `onlineBookingEnabled`, `onlineBookingPrice`, `paymentAccountName`, `paymentAccountPhone`, `paymentQrImage` (data URL/https, ≤600k chars), `paymentInstructions`; `PATCH /settings` validation + active subscription guard |
-| Public flow | `POST /public/schedule/:publicId/online-bookings` (15-min hold) → `POST /public/online-bookings/:id/payment` (`senderName`, `senderPhone`, `transactionRef`, optional slip) → owner approve/reject → `GET /public/online-bookings/:id` status/ticket |
+| Public flow | `POST /public/schedule/:publicId/online-bookings` (10-min hold) → `POST /public/online-bookings/:id/payment` (`senderName`, `senderPhone`, `transactionRef`, optional slip) → owner approve/reject → `GET /public/online-bookings/:id` status/ticket |
 | Conflict safety | Active holds block schedule slots, manual bookings and sync push (`SLOT_TAKEN`); unique partial index on active holds; expired unpaid holds auto-release |
 | Paid cancellation | Client/owner cancel → `cancelledBy`, `noRefund: true`, bilingual `noRefundNotice`; linked `Booking` retained as cancelled; pending_review paid cancel အတွက်လည်း cancelled `Booking` record ဖန်တီးပြီး retained `paidAmount` ကို report မှာ တွက်; slot freed; payment လုပ်ချိန်တွင် owner expired/suspended ဆိုရင် `403 ONLINE_BOOKING_DISABLED` |
 | Booking fields | `source: manual/online`, `paymentStatus: unpaid/paid`, `paidAmount`, `cancelledBy`, `onlineBookingId`; sync pull includes them |
-| Tests | `server/test/online.test.ts` — 14 tests (custom price + sync pull + paid cancel); total server 81 tests / 10 suites |
+| Tests | `server/test/online.test.ts` — 20 tests (custom price + sync pull + paid cancel + Delete/auto-archive/10-minute hold); total server 87 tests / 10 suites |
 
 ### Phase 2 — Client public web booking/payment UI (ပြီး)
 
 | အပိုင်း | အကောင်အထည်ဖော်မှု |
 | ------- | ------------------- |
-| Slot booking | `/schedule/:publicId` (`schedule.js?v=4`, `schedule.css?v=5`) — online booking ဖွင့်ထားရင် အားနေသော slot များ `is-bookable`; နှိပ်လျှင် modal form (အသင်းအမည်/ဖုန်း) → `POST /online-bookings` ၁၅ မိနစ် hold |
+| Slot booking | `/schedule/:publicId` (`schedule.js?v=4`, `schedule.css?v=5`) — online booking ဖွင့်ထားရင် အားနေသော slot များ `is-bookable`; နှိပ်လျှင် modal form (အသင်းအမည်/ဖုန်း) → `POST /online-bookings` ၁၀ မိနစ် hold |
 | MMQR payment step | Hold countdown (live 1s), MMQR ပုံ/အကောင့်အမည်/ဖုန်း/ညွှန်ကြားချက်, no-refund warning; senderName/senderPhone/transactionRef + slip ပုံ (canvas ဖိသိပ် ≤600k chars, optional) → `POST /payment`; error ဖြစ်လည်း form draft မပျောက် |
 | Status & ticket | Pending step (manual refresh + 8s auto poll), confirmed ticket (`bookingId`, payment ref), rejected/expired/cancelled terminal screens; owner cancel/ client cancel no-refund notice ပြ; active booking `localStorage` restore + "ကျွန်ုပ်၏ ဘွတ်ကင်" banner |
 | i18n/theme/UX | မြန်မာ/English toggle အပြည့်အစုံ (status, error, confirm copy), blue/white modern card/bottom-sheet modal, light + dark mode; `[hidden]` safe modal/backdrop; current-time slot highlight ဆက်ထိန်း |
@@ -459,10 +459,29 @@
 | အပိုင်း | အကောင်အထည်ဖော်မှု |
 | ------- | ------------------- |
 | Online booking settings | Settings screen တွင် on/off switch, **စိတ်ကြိုက် online booking ဈေးနှုန်း** (blank = default `15,000`; 1–100,000,000 MMK; effective price live preview), MMQR/payment QR ပုံ picker (`image_picker` + `image` compression → data URL ≤600k chars; preview/remove), payment account name/phone/instructions; save → local settings + sync outbox (`PATCH /settings`); read-only expired/suspended တွင် disable; offline ဆို queued ပြီး retry |
-| Booking model/sync | Drift schema v7/v8: bookings တွင် `source`, `paymentStatus`, `paidAmount`, `cancelledBy`, `onlineBookingId`; online_bookings cache table; `GET /sync/pull` တွင် `onlineBookings` collection ပါလာ; settings `GET /settings` pull (pending settings မရှိမှ) + queued owner phone/settings merge push |
+| Booking model/sync | Drift schema v7/v8/v9: bookings တွင် `source`, `paymentStatus`, `paidAmount`, `cancelledBy`, `onlineBookingId`; online_bookings cache table; v9 တွင် `online_booking_notices` + `online_booking_alerts`; `GET /sync/pull` တွင် `onlineBookings` collection ပါလာ; settings `GET /settings` pull (pending settings မရှိမှ) + queued owner phone/settings merge push |
 | Online booking requests | `/online-bookings` screen: cached list (offline ကြည့်နိုင်; pull-to-refresh/APP refresh), status filter chips (all/pending review/awaiting payment/confirmed/rejected/cancelled/expired), detail bottom sheet တွင် customer phone, sender name/phone/transaction ref/အချိန်, slip preview, review note; **Approve / Reject** (optional review note) → server update → cache update → background sync; error codes (SLOT_TAKEN, SLOT_PAST, PAYMENT_NOT_SUBMITTED, ...) localized |
 | Paid cancellation no-refund | Owner app မှ prepaid online booking cancel လုပ်ရင် confirm dialog တွင် no-refund notice ပြ + cancel ပြီးနောက် `Booking` detail/tile တွင် "prepayment retained (no refund)" ပြ; sync push က linked `OnlineBooking` ကို `cancelled/cancelledBy: owner` သို့ အပ်ဒိတ်လုပ် (client web တွင်လည်း no-refund notice မြင်ရ) |
 | In-app notifications | Home app bar bell + pending-review count badge; pending review ရှိရင် home notification card (`{team} submitted an online payment` + View); 30s refresh + app resume/pull-to-refresh + sync pull; review screen approve/reject ပြီးရင် badge/card update |
 | Retained income | Cancelled paid online bookings ကို `paidAmount` အတိုင်း daily/monthly/yearly report income မှာ တွက် (manual deposit logic နှင့် မရောနှော) |
 | Platform | `image_picker` + `image` dependency; iOS `NSPhotoLibraryUsageDescription`; Android debug APK build verified |
-| Tests | Flutter **175 tests** pass; `flutter analyze` clean; server **81 tests / 10 suites** pass |
+| Tests | Flutter **186 tests** pass; `flutter analyze` clean; server **87 tests / 10 suites** pass |
+
+---
+
+## 12. Requirement အသစ် — Owner online booking Delete + auto-delete + 10-minute hold + notices + phone notification (ပြီး)
+
+| အပိုင်း | အကောင်အထည်ဖော်မှု |
+| ------- | ------------------- |
+| 10-minute payment hold | `awaiting_payment` hold duration ကို **၁၀ မိနစ်** သတ်မှတ်သည် (`PAYMENT_HOLD_MINUTES = 10`; API `holdMinutes: 10`, public web countdown 10 မိနစ်)။ ကုန်ဆုံးရင် `expired` ဖြစ်ပြီး slot ပြန်လွတ်သည်။ |
+| Owner Delete button | Online booking requests screen ရဲ့ card နှင့် detail sheet တွင် **Delete** ခလုတ်ပြသည် — `confirmed`, `rejected`, `cancelled`, `expired` တို့အတွက်သာ။ `awaiting_payment` နှင့် `pending_review` တွင် လုံးဝ မပြ/မဖျက်နိုင်ပါ။ Confirm dialog ပြီးမှ `DELETE /online-bookings/:id` (network + active subscription လိုအပ်) ခေါ်သည်; read-only account တွင် disable; server refusal `ONLINE_BOOKING_NOT_DELETABLE` ကို localized error ပြသည်။ |
+| Delete scope | Delete သည် **Online booking requests list မှသာ** soft-delete/archive လုပ်သည် (`deletedAt`, `deletedBy: 'owner'`, `deleteReason: 'manual'`)။ ချိတ်ထားသော `Booking` ledger/history, reports နှင့် client ticket ကို မထိပါ။ |
+| Auto-delete (system archive) | Lazy sweep (`autoArchiveStaleOnlineBookings`) ကို owner list/notices, sync pull နှင့် public schedule တွင် run သည် (cron မလို)။ `confirmed` → ပွဲ၏ `date` + `endTime` (Asia/Yangon) ကုန်ဆုံးပြီးနောက်; `rejected` → `reviewedAt + 24h`; `cancelled` → `cancelledAt + 24h`; `expired` → `holdExpiresAt + 24h`; `pending_review` → `payment.submittedAt + 24h` ဆိုရင် `status: expired` ပြောင်းပြီး archive (slot ပြန်လွတ်, payment data archive record တွင် ကျန်, `Booking`/income မဖန်တီး)။ `awaiting_payment` သည် ၁၀ မိနစ် hold ကုန်ပြီး ၂၄ နာရီအကြာ auto-archive ဖြစ်သည်; manual delete မလုပ်နိုင်ပါ။ |
+| Auto-delete fields | `deletedAt`, `deletedBy: 'system'`, `deleteReason`: `confirmed_ended` \| `stale_24h` \| `pending_timeout`။ Record များကို MongoDB မှ မဖျက်ဘဲ သိမ်းထားသည်; sync pull တွင် `op: 'delete'` + archive metadata အဖြစ် ပို့သည်။ |
+| Auto-delete in-app notice | `GET /online-bookings/notices` က နောက်ဆုံး ၇ ရက်အတွင်း system auto-deleted requests များကို ပြန်ပေးသည်။ App တွင် **Online booking screen အတွင်းသာ** dismissible banner ပြသည် (Home/global မပြ)၊ `dismissedAt` ကို SQLite တွင် သိမ်းသဖြင့် refresh ပြန်လုပ်လည်း ပြန်မပေါ်ပါ။ Client web တွင် auto-delete notice လုံးဝ မပြပါ။ |
+| Pending-review phone notification | Client payment တင်ပြီး request က `pending_review` ရောက်ရင် owner ဖုန်းသို့ **system notification** ပြသည်။ Title ကို ဘာသာစကားမရွေး **`Online booking စောင့်ဆိုင်းနေပါသည်`** ဟု ပုံသေသတ်မှတ်ပြီး body တွင် team/date/time (12h AM/PM) ပြသည်။ `flutter_local_notifications 23.2.0` သုံးသည် (Android channel `online_booking_requests`, Android 13+ `POST_NOTIFICATIONS` permission, iOS permission); booking id တစ်ခုလျှင် တစ်ကြိမ်သာ alert ဖြစ်အောက် `online_booking_alerts` တွင် dedupe မှတ်သည် (notification အောင်မြင်မှသာ မှတ်သည်)။ |
+| Detection & limitation | App ဖွင့်ထားချိန် (foreground/OS ခွင့်ပြုသလောက် background) တွင် 30s periodic sync + list refresh ဖြင့် `pending_review` အသစ်ကို ရှာပြီး notification ပြသည်။ **App ကို လုံးဝပိတ်/killed ထားချိန် remote push ရရန် FCM/APNs credentials လိုအပ်ပြီး လက်ရှိတွင် မရှိသေးပါ** — ထိုအခြေအနေတွင် app ပြန်ဖွင့်/sync လုပ်ချိန်မှ ဖုန်း notification နှင့် Home in-app card/bell ပေါ်လာမည်။ |
+| Server API | `DELETE /online-bookings/:id`; `GET /online-bookings/notices`; `GET /online-bookings` က `deletedAt: null` သာ ပြ; approve/reject က archived record ကို မကိုင်ပါ; `GET /sync/pull` က archived record များကို delete marker အဖြစ် ပို့သည်။ |
+| Local schema v9 | Drift schema **v9** — `online_booking_notices` (auto-delete in-app notice, `dismissedAt`) နှင့် `online_booking_alerts` (`bookingId` dedupe) table နှစ်ခုထည့်သည်; sign-out cleanup တွင် ဖျက်သည်။ |
+| Platform build | Android `compileSdk = 37` (plugin requirement), core library desugaring `desugar_jdk_libs:2.1.4`, `multiDexEnabled = true`, `POST_NOTIFICATIONS` + `VIBRATE`, custom monochrome notification icon; iOS AppDelegate `UNUserNotificationCenter` delegate။ |
+| Tests | Server **87 tests / 10 suites** pass (`online.test.ts` 20 tests — Delete gating, subscription gate, confirmed/terminal/pending-timeout auto-archive, 24h logic, ledger preservation, 10-minute hold); Flutter **186 tests** pass (repository/alert/notice/sync/model + widget Delete dialog/success/error/read-only/notice banner/phone notification); `flutter analyze` clean; server lint/typecheck/build clean; Android debug APK build verified |

@@ -1,9 +1,9 @@
 # UI Flow — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** မူကြမ်း (Draft v0.5 — Phase 10 SaaS flows + current-time/advance-cancel/admin-delete)
+> **Status:** မူကြမ်း (Draft v0.6 — Phase 10 SaaS flows + current-time/advance-cancel/admin-delete + online booking archive/notice/phone notification)
 > **Platform:** Flutter (Android / iOS) + Public web page + Admin web panel
 > **Language:** မြန်မာ / English (admin panel = English)
-> **Last updated:** 2026-12-23
+> **Last updated:** 2026-12-24
 
 ---
 
@@ -406,6 +406,41 @@ Sign out → POST /admin/logout → token revoke + sessionStorage clear
 - Admin assets cache version: `?v=15` (blue/white production UI + owner delete UI); public schedule CSS `?v=4` / JS `?v=3`; privacy CSS `?v=3`; logo `?v=2`။
 - **Blue/White Design System (production UI/UX)** — App, admin, public schedule နှင့် privacy အားလုံးတွင် primary blue `#2563EB` / deep `#1D4ED8` / dark `#1E40AF`, soft `#EFF6FF`, container `#DBEAFE`, sky tertiary `#0EA5E9`, ink `#0F172A`, muted `#64748B`, line `#E2E8F0`, page `#F5F8FF`; dark mode navy `#070D1A`/`#0F172A`/primary `#60A5FA`။ Rounded 14–24 cards/inputs/buttons/dialogs, gradient hero cards, modern tabs/chips/segmented controls, elevated blue FAB။ Theme colors ကို app `AppTheme` နှင့် web CSS variables များမှ ဗဟိုချုပ်ထိန်းသည်။
 
+### 3.17 Online Booking Requests — Delete, auto-delete notice, phone notification (2026-12-24)
+
+```
+Owner app → Settings → Online booking → Online booking requests (/online-bookings)
+  ▼
+refresh(): GET /online-bookings + GET /online-bookings/notices → cache + notices
+  ├── system paused sweep: confirmed ended / pending_review +24h / rejected/cancelled/expired +24h
+  ├── awaiting_payment: 10-minute hold → expired → archive 24h after expiry
+  └── auto-delete notice banners (screen-local only, dismissible → dismissedAt persists)
+  ▼
+request card / detail bottom sheet:
+  ├── awaiting_payment | pending_review → Approve/Reject (active); NO Delete
+  └── confirmed | rejected | cancelled | expired → Delete visible
+        ▼
+      confirm dialog (list-only; history/report unchanged)
+        ▼
+      DELETE /online-bookings/:id (needs network + active subscription)
+        ├── 200 → remove cache row → snackbar "Removed from online booking list"
+        ├── 409 ONLINE_BOOKING_NOT_DELETABLE → localized error
+        ├── read-only account → Delete disabled
+        └── linked Booking ledger/history/report/client ticket untouched
+  ▼
+pending_review detection (30s periodic sync + list refresh + sync pull):
+  └── online_booking_alerts dedupe (after successful show)
+        ▼
+  phone system notification: title "Online booking စောင့်ဆိုင်းနေပါသည်"
+  body: team · date · time (12h AM/PM, localized)
+  (app running/foreground/background-permitted only; killed-app remote push needs FCM/APNs)
+```
+
+- Delete သည် **Online booking requests list** မှသာ ဖျောက်သည်; Home/Day booking list, report ဝင်ငွေ နှင့် client web ticket ကို မပြောင်းပါ။
+- Auto-delete notice ကို Online booking screen အတွင်းသာ ပြသည် (Home/global မပြ); client web တွင် auto-delete notice မပြပါ။
+- `GET /online-bookings/notices` က နောက်ဆုံး ၇ ရက်အတွင်း system auto-deleted requests များကို ပြန်ပေးသည်; dismissal ကို local SQLite တွင် သိမ်းသည်။
+- Phone notification title သည် app language မရွေး မြန်မာစာသား ပုံသေဖြစ်ပြီး body သာ my/en ပြောင်းသည်။
+
 ---
 
 ## 4. UI States & Edge Cases
@@ -455,3 +490,4 @@ Sign out → POST /admin/logout → token revoke + sessionStorage clear
 - [x] Expired/suspended = read-only + renewal via manual payment notice; admin approves/rejects in web panel
 - [x] Sign out clears local data + device lock; language + theme stay
 - [x] Admin panel = separate web app at `/admin`, English, sessionStorage token
+- [x] Online booking owner Delete = list-only soft delete; active holds cannot be deleted; auto-delete notices only in Online booking screen; pending-review phone notification title fixed Myanmar title (local polling; FCM/APNs not yet configured)

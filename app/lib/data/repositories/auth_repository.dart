@@ -280,6 +280,9 @@ class AuthRepository {
     await _ensureRow();
     await _db.transaction(() async {
       await _db.delete(_db.bookings).go();
+      await _db.delete(_db.onlineBookings).go();
+      await _db.delete(_db.onlineBookingNotices).go();
+      await _db.delete(_db.onlineBookingAlerts).go();
       await _db.delete(_db.expenses).go();
       await _db.delete(_db.expenseCategories).go();
       await _db.delete(_db.syncOutbox).go();

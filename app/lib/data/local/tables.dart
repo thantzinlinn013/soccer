@@ -66,6 +66,38 @@ class OnlineBookings extends Table {
   String get tableName => 'online_bookings';
 }
 
+@DataClassName('OnlineBookingNoticeRow')
+class OnlineBookingNotices extends Table {
+  /// Online booking id; one notice per auto-deleted request.
+  TextColumn get id => text()();
+  TextColumn get teamName => text()();
+  TextColumn get date => text()();
+  TextColumn get startTime => text()();
+  TextColumn get endTime => text()();
+  TextColumn get deleteReason => text().nullable()();
+  DateTimeColumn get deletedAt => dateTime()();
+  DateTimeColumn get dismissedAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  String get tableName => 'online_booking_notices';
+}
+
+@DataClassName('OnlineBookingAlertRow')
+class OnlineBookingAlerts extends Table {
+  /// Local dedupe log for phone notifications of pending review requests.
+  TextColumn get bookingId => text()();
+  DateTimeColumn get notifiedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {bookingId};
+
+  @override
+  String get tableName => 'online_booking_alerts';
+}
+
 @DataClassName('ExpenseRow')
 class Expenses extends Table {
   TextColumn get id => text()();

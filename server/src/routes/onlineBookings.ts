@@ -5,16 +5,18 @@ import { ApiError } from '../errors';
 import { requireActiveSubscription, requireAuth } from '../middleware/auth';
 import { BookingModel, type Booking } from '../models/booking';
 import {
+  DELETABLE_ONLINE_BOOKING_STATUSES,
   ONLINE_BOOKING_STATUSES,
   OnlineBookingModel,
   type OnlineBooking,
 } from '../models/onlineBooking';
 import { autoCompleteExpiredBookings, findConflictingBooking } from '../services/bookings';
 import {
-  expireStaleOnlineHolds,
+  autoArchiveStaleOnlineBookings,
   findConflictingOnlineHold,
   onlineBookingIsPast,
   ownerOnlineBooking,
+  recentAutoDeletedOnlineBookings,
 } from '../services/onlineBookings';
 import { isValidDate } from '../utils/time';
 import { parse } from '../utils/validation';
@@ -49,9 +51,9 @@ onlineBookingsRouter.use(requireAuth);
 onlineBookingsRouter.get('/', async (request, response) => {
   const ownerId = request.auth!.sub;
   const query = parse(listSchema, request.query);
-  await expireStaleOnlineHolds(ownerId, new Date());
+  await autoArchiveStaleOnlineBookings(ownerId, new Date());
 
-  const filter: Record<string, unknown> = { ownerId };
+  const filter: Record<string, unknown> = { ownerId, deletedAt: null };
   if (query.status) filter.status = query.status;
   if (query.date) filter.date = query.date;
 
@@ -72,6 +74,66 @@ onlineBookingsRouter.get('/', async (request, response) => {
   });
 });
 
+/** Recently auto-deleted requests for in-app notices inside the requests screen. */
+onlineBookingsRouter.get('/notices', async (request, response) => {
+  const ownerId = request.auth!.sub;
+  const now = new Date();
+  await autoArchiveStaleOnlineBookings(ownerId, now);
+  const items = await recentAutoDeletedOnlineBookings(ownerId, now);
+  response.json({ items: items.map(ownerOnlineBooking) });
+});
+
+/** Owner removes a finished request from the online booking list only. */
+onlineBookingsRouter.delete(
+  '/:id',
+  requireActiveSubscription,
+  async (request, response) => {
+    const ownerId = request.auth!.sub;
+    const now = new Date();
+    await autoArchiveStaleOnlineBookings(ownerId, now);
+
+    const online = await OnlineBookingModel.findOne({
+      _id: request.params.id,
+      ownerId,
+      deletedAt: null,
+    });
+    if (!online) {
+      throw new ApiError(404, 'ONLINE_BOOKING_NOT_FOUND', 'Booking request not found');
+    }
+    if (!DELETABLE_ONLINE_BOOKING_STATUSES.includes(online.status)) {
+      throw new ApiError(
+        409,
+        'ONLINE_BOOKING_NOT_DELETABLE',
+        'Awaiting or pending requests cannot be deleted from the list',
+      );
+    }
+
+    const archived = await OnlineBookingModel.findOneAndUpdate(
+      {
+        _id: online._id,
+        ownerId,
+        deletedAt: null,
+        status: { $in: DELETABLE_ONLINE_BOOKING_STATUSES },
+      },
+      {
+        $set: {
+          deletedAt: now,
+          deletedBy: 'owner',
+          deleteReason: 'manual',
+        },
+      },
+      { returnDocument: 'after' },
+    );
+    if (!archived) {
+      throw new ApiError(404, 'ONLINE_BOOKING_NOT_FOUND', 'Booking request not found');
+    }
+
+    // Only the OnlineBooking is archived. The linked Booking ledger/report
+    // record (and public ticket) is deliberately left untouched.
+    response.json({ onlineBooking: ownerOnlineBooking(archived.toObject()) });
+  },
+);
+
 /** Owner approves a submitted payment and creates the real booking. */
 onlineBookingsRouter.post(
   '/:id/approve',
@@ -79,11 +141,12 @@ onlineBookingsRouter.post(
   async (request, response) => {
     const ownerId = request.auth!.sub;
     const body = parse(reviewSchema, request.body ?? {});
-    await expireStaleOnlineHolds(ownerId, new Date());
+    await autoArchiveStaleOnlineBookings(ownerId, new Date());
 
     const online = await OnlineBookingModel.findOne({
       _id: request.params.id,
       ownerId,
+      deletedAt: null,
     });
     if (!online) {
       throw new ApiError(404, 'ONLINE_BOOKING_NOT_FOUND', 'Booking request not found');
@@ -209,11 +272,12 @@ onlineBookingsRouter.post(
   async (request, response) => {
     const ownerId = request.auth!.sub;
     const body = parse(reviewSchema, request.body ?? {});
-    await expireStaleOnlineHolds(ownerId, new Date());
+    await autoArchiveStaleOnlineBookings(ownerId, new Date());
 
     const online = await OnlineBookingModel.findOne({
       _id: request.params.id,
       ownerId,
+      deletedAt: null,
     });
     if (!online) {
       throw new ApiError(404, 'ONLINE_BOOKING_NOT_FOUND', 'Booking request not found');

@@ -1,7 +1,7 @@
 # Release Guide — Soccer Field Ledger
 
-> **Status:** Release candidate v0.9 — Phase 0–10 + Requirements ၄–၁၀ + ၁–၃ + blue/white UI/UX redesign + online booking/MMQR (Phase 1 server live, Phase 2 client web live, Phase 3 owner app pushed/deployed + signed APK/AAB rebuilt) + Phase 4 pending; production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: real-device QA, Atlas backup/monitoring, legacy data decision
-> **Last updated:** 2026-12-23
+> **Status:** Release candidate v0.9 — Phase 0–10 + Requirements ၄–၁၀ + ၁–၃ + blue/white UI/UX redesign + online booking/MMQR (Phase 1 server live, Phase 2 client web live, Phase 3 owner app pushed/deployed) + owner Delete/auto-delete/10-minute hold/notices/phone notification (code + tests ပြီး; commit/push/Render deploy/signed APK+AAB rebuild ကို user confirm စောင့်) + Phase 4 pending; production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: new build real-device QA, Atlas backup/monitoring, legacy data decision
+> **Last updated:** 2026-12-24
 >
 > **Related guides:** `docs/device-testing.md` (real Android device အဆင့်ဆင့် စမ်းသပ်ရန်) နှင့်
 > `docs/launch-operator-checklist.md` (Render/Atlas/admin password/legacy data လုပ်ငန်းစဉ်)။
@@ -314,7 +314,25 @@ settings (my + en).
 
 ---
 
-### Latest changes — Phase 3 owner app: online booking settings + request review (2026-12-23)
+### Latest changes — Owner online booking Delete + auto-delete + 10-minute hold + notices + phone notification (2026-12-24)
+
+> **Work state:** code + tests အားလုံးပြီးပါပြီ (uncommitted); commit/push/Render deploy/signed APK+AAB rebuild ကို user permission ရမှ လုပ်မည်။
+
+- **10-minute payment hold:** `awaiting_payment` hold ကို ၁၅ မိနစ်မှ **၁၀ မိနစ်** သို့ ပြောင်းသည် (`PAYMENT_HOLD_MINUTES = 10`; API `holdMinutes: 10`; public web countdown 10 min)။ Hold ကုန်ရင် `expired` + slot ပြန်လွတ်; ထိုမှ ၂၄ နာရီအကြာ auto-archive။
+- **Owner Delete button:** Online booking requests screen card နှင့် detail sheet တွင် Delete ခလုတ် — `confirmed`, `rejected`, `cancelled`, `expired` တို့အတွက်သာ။ `awaiting_payment`/`pending_review` တွင် လုံးဝမပြ; network + active subscription လိုအပ်; confirmation dialog + snackbar + localized errors (`ONLINE_BOOKING_NOT_DELETABLE`); read-only ဆိုရင် disable။ **OnlineBooking list မှသာ soft delete** ဖြစ်ပြီး linked `Booking` ledger/history/report/client ticket ကို မထိပါ။
+- **Auto-delete (system archive):** `autoArchiveStaleOnlineBookings` lazy sweep ကို owner list/notices, sync pull နှင့် public schedule တွင် run သည် (cron မလို)။ `confirmed` → ပွဲ `date + endTime` (Asia/Yangon) ကုန်ပြီးနောက်; `pending_review` → `payment.submittedAt + 24h` တွင် `status: expired` ပြောင်း + archive (slot ပြန်လွတ်; payment data archive တွင် ကျန်; `Booking`/income မဖန်တီး); `rejected`/`cancelled`/`expired` → reference timestamp + 24h။ Archive fields: `deletedAt`, `deletedBy: 'system'`, `deleteReason: confirmed_ended/stale_24h/pending_timeout`။
+- **Server APIs:** `DELETE /online-bookings/:id` (active subscription + terminal statuses only; `409 ONLINE_BOOKING_NOT_DELETABLE` for active holds); `GET /online-bookings/notices` (last 7 days system auto-deleted, max 100); `GET /online-bookings` filters `deletedAt: null`; sync pull sends archived records as `op: 'delete'` + metadata; approve/reject ignore archived records။
+- **Auto-delete in-app notice:** App တွင် Online booking screen အတွင်းသာ dismissible banner (`online_booking_notices`; reason-specific copy); dismiss လုပ်ရင် `dismissedAt` persist ဖြစ်ပြီး refresh/re-pull ရင်လည်း ပြန်မပေါ်။ Home/global မပြ; **client web auto-delete notice လုံးဝ မပြ**။
+- **Pending-review phone notification:** Client payment တင်ပြီး `pending_review` ရောက်ရင် owner ဖုန်း system notification — title ကို ဘာသာစကားမရွေး **`Online booking စောင့်ဆိုင်းနေပါသည်`** ပုံသေ; body က team/date/time (12h AM/PM) localized။ `flutter_local_notifications 23.2.0` (Android channel `online_booking_requests`; Android 13+ `POST_NOTIFICATIONS`; iOS permission); booking id တစ်ခုလျှင် တစ်ကြိမ် alert ဖြစ်အောက် `online_booking_alerts` dedupe ကို **notification အောင်မြင်မှသာ** မှတ်သည်။ Detection ကို 30s periodic sync + list refresh ဖြင့် လုပ်သည်။ **Limitation:** app ကို လုံးဝပိတ်/killed ထားချိန် remote push ရရန် FCM/APNs credentials လိုအပ်ပြီး လက်ရှိတွင် မရှိသေးပါ — app ပြန်ဖွင့်/sync လုပ်ချိန်မှ notification/Home card ပေါ်လာမည်။
+- **Local DB schema v9:** `online_booking_notices` + `online_booking_alerts` tables; migration v8→v9; sign-out cleanup; `OnlineBooking` model archive fields + `canDelete`; `FakeSyncApi`/`FakeLocalNotificationService` tests။
+- **Android/iOS config:** Android `compileSdk = 37` (flutter_local_notifications requirement), core library desugaring `com.android.tools:desugar_jdk_libs:2.1.4`, `multiDexEnabled = true`, `POST_NOTIFICATIONS` + `VIBRATE`, monochrome notification icon `ic_stat_online_booking`; iOS AppDelegate `UNUserNotificationCenter` delegate။
+- **Tests/verification:** server **87 tests / 10 suites** pass (`online.test.ts` 20 tests — Delete gating/subscription/auto-archive/24h/ledger preservation/10-min hold) + lint/typecheck/build clean; Flutter **186 tests** pass (repository/alert/notices/sync/model + widget Delete confirm/success/error/read-only/notice dismiss/phone notification) + `flutter analyze` clean; Android debug APK build verified (Gradle `assembleDebug`)။
+- **Docs:** `docs/api.md` §9b/sync pull, `docs/requirements.md` §12, `docs/data-model.md` §5c + schema v9, `docs/device-testing.md` §13.4, `docs/ui-flow.md` §3.17。
+- **Commit/deploy/build:** ⏳ user permission စောင့်နေသည် — မလုပ်ရသေး။
+
+---
+
+### Previous changes — Phase 3 owner app: online booking settings + request review (2026-12-23)
 
 - **Settings → Online booking (custom price + MMQR)**: enable/disable switch, custom `onlineBookingPrice` (blank = default `15,000` MMK; 1–100,000,000 validated; live effective price preview), MMQR/payment QR image picker (`image_picker` + `image` compression to data URL ≤600k chars; preview/remove), payment account name/phone/instructions. Saves locally + sync outbox `PATCH /settings`; merges with queued owner phone; read-only expired/suspended disables editing.
 - **Local model/sync**: Drift schema **v8** — `bookings` gains `source`, `paymentStatus`, `paidAmount`, `cancelledBy`, `onlineBookingId`; new `online_bookings` cache table. `GET /sync/pull` now includes an `onlineBookings` collection (owner view with customer phone + full payment/slip); app pulls `GET /settings` when no settings edit is pending and applies server booking metadata; owner booking edits/cancellations pushed from app now propagate to the linked `OnlineBooking` server-side (`sync.ts` patch).
@@ -329,8 +347,8 @@ settings (my + en).
 
 ### Previous changes — online booking + MMQR prepayment (Phase 1 server + Phase 2 client web) (2026-12-23)
 
-- **Phase 1 — server foundation** (commit `5cc530c`, pushed to `main`): `Settings` online booking/MMQR fields, `OnlineBooking` model + 15-min hold, public hold/payment/status/cancel endpoints, owner approve/reject/list endpoints, active-hold conflict protection for schedule/manual booking/sync push, `Booking` `source`/`paymentStatus`/`paidAmount`/`cancelledBy`/`onlineBookingId`, paid cancellation no-refund notice + retained income in reports (including paid `pending_review` cancel), payment blocked when owner subscription inactive.
-- **Phase 2 — client public web UI** (`server/public/index.html`, `schedule.css?v=5`, `schedule.js?v=4`): slot selection → team/phone modal → 15-min hold with live countdown → MMQR/account details + no-refund warning → sender/ref (+ optional compressed slip) submit → pending/review polling → confirmed ticket → cancel no-refund notice; my/en + light/dark; active booking restored from `localStorage`; draft inputs preserved on validation/error re-render; terminal no-refund warning shown once.
+- **Phase 1 — server foundation** (commit `5cc530c`, pushed to `main`): `Settings` online booking/MMQR fields, `OnlineBooking` model + 10-min hold (ယခု 10-min; Phase 1 တွင် 15-min မှ နောက်ပိုင်းပြောင်း), public hold/payment/status/cancel endpoints, owner approve/reject/list endpoints, active-hold conflict protection for schedule/manual booking/sync push, `Booking` `source`/`paymentStatus`/`paidAmount`/`cancelledBy`/`onlineBookingId`, paid cancellation no-refund notice + retained income in reports (including paid `pending_review` cancel), payment blocked when owner subscription inactive.
+- **Phase 2 — client public web UI** (`server/public/index.html`, `schedule.css?v=5`, `schedule.js?v=4`): slot selection → team/phone modal → 10-min hold with live countdown (ယခု) → MMQR/account details + no-refund warning → sender/ref (+ optional compressed slip) submit → pending/review polling → confirmed ticket → cancel no-refund notice; my/en + light/dark; active booking restored from `localStorage`; draft inputs preserved on validation/error re-render; terminal no-refund warning shown once.
 - **Payment lock + QR privacy:** public schedule API မှ `qrImage`/payment account/instructions ကို ဖြုတ်ပြီး hold ဖန်တီးသူနှင့် ကိုယ်ပိုင် `awaiting_payment` status request ကိုသာ ပြန်ပေးသည်; အခြား client များသည် slot ကို `pending: true` + `ဘွတ်ကင်မရသေးပါ / Booking pending` badge ဖြင့်သာ မြင်ပြီး click/pay မရ; `pending_review` ကို owner accept/reject လုပ်ပြီးမှ reject ဖြစ်ရင် slot/payment ပြန်လုပ်နိုင်သည်။ Tests: `online.test.ts` expanded (slot pending flags, QR hidden, refresh restore, reject → rebook/pay). Browser smoke: second tab သည် QR မမြင်ဘဲ pending badge သာ ပြ; reload ရင် ကိုယ်ပိုင် hold QR/countdown ပြန်; console errors 0.
 - **Verification:** server `npm run lint`, `typecheck`, `build` clean; **78 tests / 10 suites pass** (`online.test.ts` 11 tests). Local browser smoke with memory DB passed full flow (slot → hold → payment → owner approve → ticket → cancel no-refund notice) + pending/QR privacy checks with zero console errors; `node --check server/public/schedule.js` pass.
 - **Docs:** `docs/api.md` §9b + public page, `docs/requirements.md` §11 Phase 2, `docs/device-testing.md` §13 updated.
@@ -371,23 +389,24 @@ settings (my + en).
 | iOS bundle id | ✅ (build အတွက် Xcode/CocoaPods/Apple account လိုအပ်) |
 | CI: server lint/typecheck/test/build + Docker build, app analyze/test/release APK | ✅ latest verified run passed |
 | Server deploy files | ✅ `Dockerfile`, `.dockerignore`, `.env.example` |
-| Full test suite | ✅ app **175** / server **81** (2026-12-23; online booking 14 tests + Phase 3 owner app 14 tests) |
+| Full test suite | ✅ app **186** / server **87** (2026-12-24; online booking 20 tests incl. Delete/auto-archive/10-min hold; app 186 incl. Delete/notice/phone notification) |
 | Production server deploy | ✅ Render `https://soccer-7do8.onrender.com` (`/api/v1/health` → db connected); `5a60ab4` new logo + admin `?v=14` + public `?v=3` live (Req ၄–၁၀; `publicOwner` returns `remainingMonths` / `remainingDays` / `remainingDaysTotal`; admin owner badge shows remaining months/days from expiry; Edit modal syncs months↔expiry with live preview; plan `Edit`/add modal auto-save; server rejects duplicate plan duration `400 VALIDATION_ERROR`; admin assets `?v=12`); production smoke PASS for account edit, conflict/validation, custom 5-month payment 200,000 MMK, pending guard 409, pending delete 409, monthly/yearly report shape; QA owners cleaned |
 | Admin panel + pricing/payment info | ✅ `/admin` live; plans editor + light/dark mode + senderName (Requirements ၄–၇) |
 | Public schedule per-owner HTTPS link | ✅ `/schedule/:publicId` live; verified slots/phone/refresh |
 | Privacy policy | ✅ `/privacy` live (my + en) |
-| Signed release build | ✅ AAB 65.0MB (`1dabd2b8cb74b268f11df745878c33ae970e2a4a093086a534705d62b7783dd8`) / APK 66.1MB (`8e6df0d155598b6202242dd3dd9d71b226997933314e5acabb233d875700e4c6`, SHA-256); signed with `~/soccer-release.jks`, Render dart-defines; APK copy at `~/Desktop/SoccerFieldLedger-v1.0.0-release.apk`; GitHub prerelease `v1.0.0-rc12` (mirror `https://files.catbox.moe/gsmtpo.apk`) |
+| Signed release build | 🟡 previous signed build (AAB 65.0MB / APK 66.1MB; old rc12/Phase 3 build) — **owner Delete/auto-delete/10-min hold/phone notification changes မပါသေး**; new signed APK/AAB ကို user permission ရမှ ပြန် build မည် |
 | Emulator QA — owner flows | ✅ register/login/PIN/recovery/home/settings/public link/billing submit/history/sign-out/relogin/restart |
 | Emulator QA — admin flows | ✅ approve/reject (+409 repeat), extend, suspend/activate, read-only banner, app refresh |
 | Emulator QA — offline sync | ✅ airplane mode booking saved locally → reconnect auto sync → server verified, no duplicates |
 | Emulator QA — 12-hour AM/PM display | ✅ app booking form/dropdown/settings expiry + public schedule live |
 | Emulator QA — Requirements ၄–၇ | ✅ custom category add/delete/sync/report; app dark/light theme; booking default 15,000; billing plan chips + senderName; admin plan editor/dark mode (CSP-safe persistence) |
 | Upgrade path QA | ✅ v5-app data → new v6 APK installed over signed old build; PIN unlock, data kept, new Settings sections appear |
-| Real device QA (Android + iOS) | ⏳ device လိုအပ် — biometric, Keychain/Keystore, airplane mode |
+| Real device QA (Android + iOS) | ⏳ device လိုအပ် — biometric, Keychain/Keystore, airplane mode; new Delete/auto-delete/10-min hold/notices/phone notification (`docs/device-testing.md` §13.4) ကို new signed APK ဖြင့် စမ်းရန် |
 | Atlas cluster + connection | ✅ production Atlas connected |
 | Atlas backup/monitoring | 🟡 `npm run db:backup` / `db:restore` scripts + first production backup (2026-12-21) ✅; Atlas Backup (paid) + alerts/uptime monitor ဖွင့်ရန် ကျန် |
 | Render paid instance / cold start | ⏳ free plan ~60–70s cold start — launch မတိုင်မီ upgrade စဉ်းစားရန် |
 | Legacy pre-SaaS data decision | ⏳ bookings 6 / expenses 4 / settings 1 (owner မရှိ) — migrate or archive/delete |
+| Owner Delete/auto-delete/notices/phone notification deploy | 🟡 code + tests verified; commit/push/Render deploy + signed APK/AAB rebuild ကို user confirm ပြီးမှ လုပ်ရန် |
 | Store upload / release notes | ⏸ ခဏရပ်ထား — real device ကို signed APK direct install ဖြင့် အရင်စမ်းမည်; နောက်မှ Play Console account + listing assets/screenshots + AAB upload |
 | iOS release | ⏳ Xcode + CocoaPods + Apple Developer account |
 

@@ -21,7 +21,7 @@ import {
   PUBLIC_DAYS,
   PUBLIC_OPEN_TIME,
   NO_REFUND_NOTICE,
-  expireStaleOnlineHolds,
+  autoArchiveStaleOnlineBookings,
   findConflictingOnlineHold,
   publicOnlineBooking,
   publicOnlineBookingConfig,
@@ -38,7 +38,7 @@ import {
 } from '../utils/time';
 
 /** Payment must be submitted within this many minutes of holding a slot. */
-const PAYMENT_HOLD_MINUTES = 15;
+const PAYMENT_HOLD_MINUTES = 10;
 
 export interface PublicSlot {
   startTime: string;
@@ -183,7 +183,7 @@ publicRouter.get('/schedule/:publicId', publicRateLimit, async (request, respons
   const slotMinutes = settings && settings.slotMinutes > 0 ? settings.slotMinutes : 60;
 
   await autoCompleteExpiredBookings(new Date(), owner._id);
-  await expireStaleOnlineHolds(owner._id);
+  await autoArchiveStaleOnlineBookings(owner._id);
 
   const bookings = await BookingModel.find({
     ownerId: owner._id,
@@ -250,7 +250,7 @@ publicRouter.get('/schedule/:publicId', publicRateLimit, async (request, respons
   });
 });
 
-/** Customer creates a 15-minute hold for a public slot. */
+/** Customer creates a 10-minute hold for a public slot. */
 publicRouter.post(
   '/schedule/:publicId/online-bookings',
   publicRateLimit,
@@ -299,7 +299,7 @@ publicRouter.post(
     }
 
     await autoCompleteExpiredBookings(nowInstant, owner._id);
-    await expireStaleOnlineHolds(owner._id, nowInstant);
+    await autoArchiveStaleOnlineBookings(owner._id, nowInstant);
 
     const [bookingConflict, holdConflict] = await Promise.all([
       findConflictingBooking(owner._id, {

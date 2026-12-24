@@ -1,8 +1,8 @@
 # Data Model — ဘောလုံးကွင်း ဘွတ်ကင် & ဝင်ငွေ/ထွက်ငွေ စာရင်း
 
-> **Status:** မူကြမ်း (Draft v1.0 — Phase 10 multi-tenant SaaS + owner delete cascade)
+> **Status:** Draft v1.1 — Phase 10 multi-tenant SaaS + online booking/MMQR + owner booking archive/notices
 > **Database:** MongoDB Atlas (cloud) + SQLite (local)
-> **Last updated:** 2026-12-23
+> **Last updated:** 2026-12-24
 
 ---
 
@@ -13,6 +13,7 @@
 | `owners` | ကွင်းပိုင်ရှင် အကောင့် (phone/password hash, field, publicId, status, plan, expiry) |
 | `settings` | Owner တစ်ဦးချင်း app setting (`_id = ownerId`) — language, slot, ownerPhone |
 | `bookings` | ဘွတ်ကင် / ပွဲ မှတ်တမ်း (owner-scoped) |
+| `onlineBookings` | Client online booking request + MMQR prepayment + archive metadata (owner-scoped) |
 | `expenses` | ထွက်ငွေ မှတ်တမ်း (owner-scoped) |
 | `payments` | Manual subscription payment notice (pending/approved/rejected) |
 | `platformSettings` | Platform-wide pricing + KBZPay/WavePay/bank အချက်အလက် (singleton) |
@@ -67,6 +68,11 @@ Owner တစ်ဦးစီအတွက် document တစ်ခု (`_id = owne
 | `defaultPrice` | int | ❌ | `null` | booking form အလွယ် ဖြည့်ရန် |
 | `language` | string | ✅ | `"my"` | `my` \| `en` |
 | `ownerPhone` | string | ❌ | `null` | public schedule page မှာ ပြမယ့် ကွင်းပိုင်ရှင် ဖုန်းနံပါတ် (max 30) |
+| `onlineBookingEnabled` | boolean | ✅ | `false` | public online booking/MMQR ဖွင့်/ပိတ် (owner active ဖြစ်ရမည်) |
+| `onlineBookingPrice` | int | ❌ | `null` | စိတ်ကြိုက် online booking ဈေးနှုန်း; `null` ဆိုရင် `defaultPrice` ပြီးရင် `15000` fallback |
+| `paymentAccountName` / `paymentAccountPhone` | string | ❌ | `null` | hold ရသူ client ကိုသာ ပြမည့် MMQR/အကောင့်အချက်အလက် |
+| `paymentQrImage` | string | ❌ | `null` | PNG/JPEG/WebP data URL (≤600k chars) သို့မဟုတ် https URL |
+| `paymentInstructions` | string | ❌ | `null` | QR အောက်က ညွှန်ကြားချက် |
 | `schemaVersion` | int | ✅ | `1` | migration |
 | `createdAt` | Date | ✅ | — | |
 | `updatedAt` | Date | ✅ | — | sync |
@@ -200,6 +206,54 @@ Admin က `DELETE /admin/owners/:id` လုပ်ရင် ထို owner ၏ `
 
 ---
 
+## 5c. Collection: `onlineBookings` (client online booking + MMQR prepayment)
+
+| Field | Type | Required | Default | မှတ်ချက် |
+| ----- | ---- | -------- | ------- | -------- |
+| `_id` | string (UUID) | ✅ | — | request id |
+| `ownerId` | string | ✅ | — | owner သီးသန့် |
+| `teamName` / `phone` | string | ✅ | — | client အသင်းအမည် + ဖုန်း |
+| `date` / `startTime` / `endTime` | string | ✅ | — | Myanmar date, `HH:mm` 24h; public slot grid (06:00–23:00, today + 7 days) |
+| `durationMinutes` | int | ✅ | `60` | slot length |
+| `price` | int | ✅ | — | effective online price (MMK int; default 15000) |
+| `status` | string | ✅ | `awaiting_payment` | `awaiting_payment` \| `pending_review` \| `confirmed` \| `rejected` \| `cancelled` \| `expired` |
+| `holdExpiresAt` | Date | ✅ | +10 min | payment မတင်မီ hold deadline (ယခု **10 minutes**) |
+| `payment` | object \| null | ❌ | `null` | `{ senderName, senderPhone, transactionRef, slipImage, submittedAt }` (slip data URL/https, ≤600k chars) |
+| `reviewNote` | string | ❌ | `null` | owner approve/reject note |
+| `reviewedAt` | Date | ❌ | `null` | owner review/reject timestamp |
+| `bookingId` | string \| null | ❌ | `null` | approve လုပ်ရင် ဖန်တီးသော linked `Booking._id` (paid pending cancel တွင် retained cancelled Booking id) |
+| `cancelledAt` / `cancelledBy` | Date \| null / `client` \| `owner` | ❌ | `null` | cancel metadata; paid cancel ဆိုရင် `noRefund: true` (derived) |
+| `deletedAt` | Date | ❌ | `null` | soft-delete/archive timestamp — owner list မှသာ ဖျောက်သည် |
+| `deletedBy` | string | ❌ | `null` | `owner` (manual Delete) \| `system` (auto-archive) |
+| `deleteReason` | string | ❌ | `null` | `manual` \| `confirmed_ended` \| `stale_24h` \| `pending_timeout` |
+| `createdAt` / `updatedAt` | Date | ✅ | — | timestamps |
+
+**Indexes**
+
+| Index | အကြောင်းရင်း |
+| ----- | ------------ |
+| `{ ownerId: 1, date: 1, startTime: 1 }` — unique partial, `status: { $in: ["awaiting_payment","pending_review"] }` | active online hold တစ်ခုသာ slot တစ်ခုကို ကိုင်နိုင်ရန် |
+| `{ ownerId: 1, createdAt: -1 }` | owner list |
+| `{ ownerId: 1, status: 1, createdAt: -1 }` | status filter / admin-owner queries |
+| `{ status: 1, holdExpiresAt: 1 }` | expired hold sweep |
+| `{ ownerId: 1, deletedAt: 1 }` | list/notices archive filter |
+
+**Auto-archive rules (lazy sweep on owner list/notices, sync pull, public schedule):**
+
+| Status | Archive trigger |
+| ------ | --------------- |
+| `confirmed` | scheduled `date` + `endTime` (Asia/Yangon) ကုန်ဆုံးပြီးနောက် (`confirmed_ended`) |
+| `pending_review` | `payment.submittedAt + 24h` → `status: expired` + archive (`pending_timeout`); slot ပြန်လွတ်; payment data archive record တွင် ကျန်; `Booking`/income မဖန်တီး |
+| `rejected` | `reviewedAt + 24h` (`stale_24h`) |
+| `cancelled` | `cancelledAt + 24h` (`stale_24h`) |
+| `expired` | `holdExpiresAt + 24h` (`stale_24h`) |
+| `awaiting_payment` | 10-minute hold ကုန်ရင် `expired`; ထိုမှ 24h အကြာ archive; manual delete မလုပ်နိုင် |
+
+- Manual owner Delete (`DELETE /online-bookings/:id`) ကို `confirmed` / `rejected` / `cancelled` / `expired` တွင်သာ ခွင့်ပြု; `deletedAt`, `deletedBy: 'owner'`, `deleteReason: 'manual'` သတ်မှတ်ပြီး **linked `Booking` ledger/report/history ကို မထိပါ**။
+- `OnlineBooking` archive သည် record ကို MongoDB မှ မဖျက်ပါ; sync pull တွင် archived record ကို `collection: "onlineBookings"`, `op: "delete"` + metadata ဖြင့် ပို့သည်။ Client web auto-delete notice မပြပါ; owner app notice ကို Online booking screen အတွင်းသာ ပြသည်။
+
+---
+
 ## 6. Collection: `payments`
 
 Manual subscription payment notice (owner ငွေလွှဲပြီး admin အတည်ပြုရန် တင်သည်)။
@@ -326,6 +380,9 @@ Flutter App (SQLite)  ←→  Sync Queue  ←→  Node.js API  ←→  MongoDB A
 > Schema version 4 (Phase 9) မှာ `settings.ownerPhone` ထည့်သည်။
 > Schema version 5 (Phase 10) မှာ `settings` ထဲ account profile/subscription cache columns (`accountPhone`, `ownerName`, `fieldName`, `publicId`, `subscriptionPlan`, `subscriptionExpiresAt`, `accessMode`) ထည့်ပြီး `credentials` outbox rows ကို ဖျက်သည်။
 > Schema version 6 (Requirements ၄–၇) မှာ `expense_categories` table (`id`, `name`, `deletedAt`, timestamps, `syncStatus`, `lastError`) နှင့် `settings.themeMode`, `settings.subscriptionMonths` columns ထည့်သည်။
+> Schema version 7 မှာ online booking/MMQR settings columns (`onlineBookingEnabled`, `onlineBookingPrice`, `paymentAccountName`, `paymentAccountPhone`, `paymentQrImage`, `paymentInstructions`) နှင့် `bookings.source/paymentStatus/paidAmount/cancelledBy/onlineBookingId` ထည့်သည်။
+> Schema version 8 မှာ `online_bookings` cache table (owner view + full payment/slip) ထည့်သည်။
+> Schema version 9 (owner Delete + auto-delete) မှာ `online_booking_notices` (`id`, `teamName`, `date`, `startTime`, `endTime`, `deleteReason`, `deletedAt`, `dismissedAt`; auto-delete in-app notice) နှင့် `online_booking_alerts` (`bookingId`, `notifiedAt`; pending-review phone notification dedupe) table နှစ်ခုထည့်သည်။ Sign-out cleanup တွင် ဖျက်သည်။
 > Server `bookings`/`expenses` sync push တွင် foreign ownerId ပါလာရင် အဆိုပါ item ကို `FORBIDDEN` ပြန်။
 
 ---
@@ -362,3 +419,5 @@ Flutter App (SQLite)  ←→  Sync Queue  ←→  Node.js API  ←→  MongoDB A
 - [x] PIN/recovery hashes device-local only; server stores account password hash (bcrypt)
 - [x] Payment amount derived from `platformSettings`; admin review once only
 - [x] Expired/suspended → read-only (write guard on server + UI guard + sync push skip)
+- [x] Online booking owner Delete = list-only soft delete (`deletedAt`) — linked `Booking` ledger/report untouched; active holds can never be manually deleted
+- [x] Auto-archive stale `OnlineBooking` via lazy sweep; system notices stored locally and shown only in the Online booking screen; phone pending notification dedupes per booking id

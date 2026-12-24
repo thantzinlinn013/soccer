@@ -9,6 +9,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/widgets/design_system.dart';
 import '../../data/remote/api_client.dart';
 import '../../domain/models/online_booking.dart';
+import '../../domain/models/online_booking_notice.dart';
 import '../../providers.dart';
 import '../sync/widgets/read_only_banner.dart';
 
@@ -21,6 +22,7 @@ String onlineBookingErrorText(AppLocalizations l10n, ApiException error) {
     'SLOT_PAST' => l10n.slotPast,
     'ONLINE_BOOKING_NOT_FOUND' => l10n.onlineBookingNotFound,
     'ONLINE_BOOKING_DISABLED' => l10n.onlineBookingDisabled,
+    'ONLINE_BOOKING_NOT_DELETABLE' => l10n.onlineBookingNotDeletable,
     _ => error.message.isNotEmpty ? error.message : l10n.genericError,
   };
 }
@@ -34,6 +36,72 @@ String onlineBookingStatusLabel(AppLocalizations l10n, String status) {
     'cancelled' => l10n.onlineStatusCancelled,
     'expired' => l10n.onlineStatusExpired,
     _ => status,
+  };
+}
+
+Future<bool> _confirmDeleteOnlineBooking(
+  BuildContext context,
+  WidgetRef ref,
+  OnlineBooking booking,
+) async {
+  if (booking.isDeleted || !booking.canDelete) return false;
+  final l10n = context.l10n;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      key: const Key('deleteOnlineBookingDialog'),
+      title: Text(l10n.deleteOnlineBookingQuestion),
+      content: Text(l10n.deleteOnlineBookingHint),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: Text(l10n.close),
+        ),
+        FilledButton(
+          key: const Key('confirmDeleteOnlineBooking'),
+          style: FilledButton.styleFrom(
+            backgroundColor: Theme.of(dialogContext).colorScheme.error,
+            foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+          ),
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: Text(l10n.deleteOnlineBooking),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return false;
+
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await ref.read(onlineBookingRepositoryProvider).delete(booking.id);
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(l10n.onlineBookingDeleted)));
+    unawaited(ref.read(syncControllerProvider.notifier).syncNow());
+    return true;
+  } on ApiException catch (error) {
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(onlineBookingErrorText(l10n, error))),
+      );
+    return false;
+  } catch (_) {
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(l10n.genericError)));
+    return false;
+  }
+}
+
+String onlineBookingAutoDeletedMessage(
+  AppLocalizations l10n,
+  OnlineBookingNotice notice,
+) {
+  return switch (notice.deleteReason) {
+    'confirmed_ended' => l10n.onlineBookingAutoDeletedConfirmed,
+    'pending_timeout' => l10n.onlineBookingAutoDeletedPendingTimeout,
+    _ => l10n.onlineBookingAutoDeletedStale,
   };
 }
 
@@ -107,6 +175,9 @@ class _OnlineBookingsScreenState extends ConsumerState<OnlineBookingsScreen> {
     final scheme = theme.colorScheme;
     final l10n = context.l10n;
     final async = ref.watch(onlineBookingsProvider);
+    final notices =
+        ref.watch(onlineBookingNoticesProvider).value ??
+        const <OnlineBookingNotice>[];
     final readOnly = ref.watch(readOnlyProvider);
     final all = async.value ?? const <OnlineBooking>[];
     final filtered = _filter == null
@@ -139,6 +210,17 @@ class _OnlineBookingsScreenState extends ConsumerState<OnlineBookingsScreen> {
           children: [
             const ReadOnlyBanner(),
             const SizedBox(height: 8),
+            if (notices.isNotEmpty) ...[
+              for (final notice in notices)
+                _AutoDeletedNoticeBanner(
+                  key: Key('onlineBookingNotice-${notice.id}'),
+                  notice: notice,
+                  onDismiss: () => ref
+                      .read(onlineBookingRepositoryProvider)
+                      .dismissNotice(notice.id),
+                ),
+              const SizedBox(height: 4),
+            ],
             if (_error != null)
               Container(
                 key: const Key('onlineBookingsError'),
@@ -203,7 +285,11 @@ class _OnlineBookingsScreenState extends ConsumerState<OnlineBookingsScreen> {
               ...filtered.map(
                 (booking) => _OnlineBookingCard(
                   booking: booking,
+                  readOnly: readOnly,
                   onTap: () => _openDetail(booking, readOnly),
+                  onDelete: () async {
+                    await _confirmDeleteOnlineBooking(context, ref, booking);
+                  },
                 ),
               ),
           ],
@@ -214,10 +300,17 @@ class _OnlineBookingsScreenState extends ConsumerState<OnlineBookingsScreen> {
 }
 
 class _OnlineBookingCard extends StatelessWidget {
-  const _OnlineBookingCard({required this.booking, required this.onTap});
+  const _OnlineBookingCard({
+    required this.booking,
+    required this.readOnly,
+    required this.onTap,
+    required this.onDelete,
+  });
 
   final OnlineBooking booking;
+  final bool readOnly;
   final VoidCallback onTap;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -315,9 +408,99 @@ class _OnlineBookingCard extends StatelessWidget {
                   ),
                 ),
               ],
+              if (booking.canDelete) ...[
+                const SizedBox(height: 4),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    key: Key('deleteOnlineBooking-${booking.id}'),
+                    onPressed: readOnly ? null : onDelete,
+                    icon: const Icon(Icons.delete_outline, size: 18),
+                    label: Text(l10n.deleteOnlineBooking),
+                    style: TextButton.styleFrom(
+                      foregroundColor: scheme.error,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _AutoDeletedNoticeBanner extends StatelessWidget {
+  const _AutoDeletedNoticeBanner({
+    super.key,
+    required this.notice,
+    required this.onDismiss,
+  });
+
+  final OnlineBookingNotice notice;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final l10n = context.l10n;
+    final locale = Localizations.localeOf(context).languageCode;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+      decoration: BoxDecoration(
+        color: scheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.auto_delete_outlined,
+            color: scheme.onSecondaryContainer,
+            size: 20,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.onlineBookingAutoDeletedTitle,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSecondaryContainer,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${notice.teamName} · '
+                  '${formatDayLabel(notice.date, locale: locale)} '
+                  '${formatTimeRange(notice.startTime, notice.endTime)}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSecondaryContainer,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  onlineBookingAutoDeletedMessage(l10n, notice),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSecondaryContainer,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            key: Key('dismissOnlineBookingNotice-${notice.id}'),
+            tooltip: l10n.dismiss,
+            onPressed: onDismiss,
+            icon: Icon(Icons.close, size: 18, color: scheme.onSecondaryContainer),
+          ),
+        ],
       ),
     );
   }
@@ -625,6 +808,28 @@ class _OnlineBookingDetailSheetState
                   foregroundColor: scheme.error,
                 ),
               ),
+            if (item.canDelete) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: const Key('deleteOnlineBookingDetail'),
+                onPressed: widget.readOnly || _busy
+                    ? null
+                    : () async {
+                        final navigator = Navigator.of(context);
+                        final deleted = await _confirmDeleteOnlineBooking(
+                          context,
+                          ref,
+                          item,
+                        );
+                        if (deleted && navigator.mounted) navigator.pop();
+                      },
+                icon: const Icon(Icons.delete_outline),
+                label: Text(l10n.deleteOnlineBooking),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: scheme.error,
+                ),
+              ),
+            ],
             const SizedBox(height: 8),
             TextButton(
               onPressed: () => Navigator.of(context).pop(),

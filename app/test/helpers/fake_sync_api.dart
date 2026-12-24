@@ -73,13 +73,17 @@ class FakeSyncApi implements SyncApi {
   final List<String> deletedPayments = [];
   Map<String, dynamic> remoteSettings = {};
   final List<OnlineBooking> onlineBookings = [];
+  final List<OnlineBooking> onlineBookingNotices = [];
   int fetchSettingsCalls = 0;
   int fetchOnlineBookingsCalls = 0;
   int approveOnlineBookingCalls = 0;
   int rejectOnlineBookingCalls = 0;
+  int deleteOnlineBookingCalls = 0;
+  int fetchOnlineBookingNoticesCalls = 0;
   ApiException? fetchSettingsError;
   ApiException? onlineBookingsError;
   ApiException? reviewError;
+  ApiException? deleteOnlineBookingError;
 
   PullResult pullResult = const PullResult(changes: [], hasMore: false);
   PushResult Function(List<Map<String, dynamic>> changes)? onPush;
@@ -299,6 +303,32 @@ class FakeSyncApi implements SyncApi {
     );
     onlineBookings[index] = updated;
     return updated;
+  }
+
+  @override
+  Future<void> deleteOnlineBooking(String id) async {
+    deleteOnlineBookingCalls += 1;
+    if (deleteOnlineBookingError != null) throw deleteOnlineBookingError!;
+    final index = onlineBookings.indexWhere((booking) => booking.id == id);
+    if (index < 0) {
+      throw ApiException(404, 'ONLINE_BOOKING_NOT_FOUND', 'Not found');
+    }
+    final current = onlineBookings[index];
+    if (!current.canDelete) {
+      throw ApiException(
+        409,
+        'ONLINE_BOOKING_NOT_DELETABLE',
+        'This request cannot be deleted',
+      );
+    }
+    onlineBookings.removeAt(index);
+  }
+
+  @override
+  Future<List<OnlineBooking>> fetchOnlineBookingNotices() async {
+    fetchOnlineBookingNoticesCalls += 1;
+    if (onlineBookingsError != null) throw onlineBookingsError!;
+    return List.of(onlineBookingNotices);
   }
 
   OnlineBooking _copyOnline(

@@ -1142,4 +1142,54 @@ class AppLocalizationsMy extends AppLocalizations {
   @override
   String get qrInstructionsHint =>
       'QR အောက်တွင် ပြမည့် အတိုချုပ် ညွှန်ကြားချက်';
+
+  @override
+  String get onlineBookingPendingAlertTitle =>
+      'Online booking စောင့်ဆိုင်းနေပါသည်';
+
+  @override
+  String onlineBookingPendingAlertBody(String team, String date, String time) {
+    return '$team · $date $time — ငွေချေထားပြီး အတည်ပြုချက် စောင့်ဆိုင်းနေပါသည်။';
+  }
+
+  @override
+  String get deleteOnlineBooking => 'ဖျက်မည်';
+
+  @override
+  String get deleteOnlineBookingQuestion =>
+      'အွန်လိုင်း ဘွတ်ကင်စာရင်းမှ ဖျက်မလား?';
+
+  @override
+  String get deleteOnlineBookingHint =>
+      'အွန်လိုင်း ဘွတ်ကင် တောင်းဆိုမှုစာရင်းမှသာ ဖျောက်မည်။ ဘွတ်ကင် မှတ်တမ်းနှင့် report များ မပြောင်းလဲပါ။';
+
+  @override
+  String get onlineBookingDeleted => 'အွန်လိုင်း ဘွတ်ကင်စာရင်းမှ ဖျက်ပြီးပါပြီ';
+
+  @override
+  String get onlineBookingNotDeletable =>
+      'အတည်ပြုပြီး၊ ပယ်ချပြီး၊ ပယ်ဖျက်ပြီး သို့မဟုတ် သက်တမ်းကုန်ပြီး တောင်းဆိုမှုများကိုသာ ဖျက်နိုင်သည်။';
+
+  @override
+  String get onlineBookingAutoDeletedTitle =>
+      'အွန်လိုင်း ဘွတ်ကင်စာရင်းမှ အလိုအလျောက် ဖျက်ပြီး';
+
+  @override
+  String get onlineBookingAutoDeletedConfirmed =>
+      'ပွဲအချိန် ကျော်သွားသဖြင့် အွန်လိုင်း ဘွတ်ကင်စာရင်းမှ ဖယ်လိုက်ပါပြီ။ ဘွတ်ကင်မှတ်တမ်းနှင့် report များ မပြောင်းလဲပါ။';
+
+  @override
+  String get onlineBookingAutoDeletedStale =>
+      '၂၄ နာရီကြာသဖြင့် အလိုအလျောက် ဖယ်လိုက်ပါပြီ။ ဘွတ်ကင်မှတ်တမ်းနှင့် report များ မပြောင်းလဲပါ။';
+
+  @override
+  String get onlineBookingAutoDeletedPendingTimeout =>
+      'ငွေပေးချေမှု စစ်ဆေးရန် ၂၄ နာရီ ကျော်သွားသဖြင့် တောင်းဆိုမှုကို ဖယ်ပြီး slot ပြန်လွှတ်လိုက်ပါပြီ။';
+
+  @override
+  String get dismiss => 'ပိတ်မည်';
+
+  @override
+  String get onlineBookingHoldWindow =>
+      'Customer က ငွေလွှဲရန် ၁၀ မိနစ် ရှိသည်။';
 }

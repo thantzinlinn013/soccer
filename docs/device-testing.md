@@ -2,7 +2,7 @@
 
 > **အတွက်:** Android ဖုန်းတစ်လုံးမှာ signed release APK ကို install လုပ်ပြီး
 > app + admin panel + public schedule ကို စမ်းသုံးသူများအတွက် အဆင့်ဆင့်လမ်းညွှန်။
-> **Last updated:** 2026-12-23
+> **Last updated:** 2026-12-24
 > **App version:** `1.0.0 (build 1)` · **Server:** `https://soccer-7do8.onrender.com`
 
 > **မလုပ်ရ:** `ADMIN_PASSWORD`, owner password, PIN, recovery code, `server/.env`,
@@ -373,7 +373,7 @@
 1. Owner က `PATCH /settings` ဖြင့် `onlineBookingEnabled: true`, `onlineBookingPrice: 15000`, `paymentAccountName`, `paymentAccountPhone`, `paymentQrImage` (data URL), `paymentInstructions` ထည့်ပါ။
 2. `/schedule/:publicId` ကို Hard refresh (`Ctrl/Cmd+Shift+R`) လုပ်ပြီး subtitle `အွန်လိုင်း ကြိုဘွတ်ကင်` + `အွန်လိုင်း ကြိုဘွတ်ကင် · 15,000 ကျပ်` chip ပြလား? `schedule.js?v=4` / `schedule.css?v=5` load ဖြစ်ကြောင်း စစ်ပါ။
 3. မနက်ဖြန် (သို့ နောက်ရက်) slot တစ်ခုကို နှိပ်ပါ → modal တွင် slot/ကျသင့်ငွေ/no-refund warning + အမည်/ဖုန်း form ပြလား? ဖုန်းမှားရိုက်ပြီး ဆက်လုပ်ပါ → error ပြ + ရိုက်ထားတာ မပျောက်ဘူးလား?
-4. မှန်ကန်စွာဖြည့်ပြီး **MMQR ဖြင့် ဆက်လုပ်မည်** → ၁၅ မိနစ် countdown, MMQR ပုံ, အကောင့်အချက်အလက်, no-refund warning ပြလား? Public schedule မှာ အဲဒီ slot ချက်ချင်း busy ဖြစ်သွားလား?
+4. မှန်ကန်စွာဖြည့်ပြီး **MMQR ဖြင့် ဆက်လုပ်မည်** → ၁၀ မိနစ် countdown, MMQR ပုံ, အကောင့်အချက်အလက်, no-refund warning ပြလား? Public schedule မှာ အဲဒီ slot ချက်ချင်း busy ဖြစ်သွားလား?
 5. Sender အမည်/ဖုန်း/transaction ref (+ slip ပုံ optional) ဖြည့်ပြီး **ငွေလွှဲပြီးကြောင်း တင်မည်** → `Owner စစ်ဆေးနေသည်` pending screen ပြလား? Page reload လုပ်ရင် pending modal/banner ပြန်ပြနေလား?
 6. Owner က `POST /online-bookings/:id/approve` (သို့မဟုတ် Phase 3 app) approve လုပ်ပါ → public page တွင် **အခြေအနေ ပြန်စစ်မည်** နှိပ်/၈ စက္ကန့်စောင့် → `ဘွတ်ကင် အတည်ပြုပြီး` ticket (Booking ID + payment ref) ပြလား? Slot က public schedule မှာ busy ဖြစ်နေလား?
 7. Ticket မှ **ဘွတ်ကင် Cancel လုပ်မည်** → confirm → `Cancel လုပ်ပြီးပါပြီ` + **ငွေပြန်အမ်းမည်မဟုတ်ပါ** warning ပြလား? Slot ပြန်လွတ်သွားပြီး အခြားသူ ဘွတ်ကင်ပြန်လုပ်နိုင်လား?
@@ -386,7 +386,7 @@
 1. Settings → **Online booking** → price blank ထားရင် `15,000` ပြပြီး custom `25000` ရိုက်ရင် effective price `25,000` ပြလား? `0` ရိုက်ပြီး save ရင် validation error ပြလား?
 2. Online booking switch ဖွင့်ပြီး payment details မထည့်ဘဲ save ရင် "MMQR ပုံ သို့မဟုတ် ငွေလွှဲဖုန်း/အကောင့်အမည် ထည့်ပါ" error ပြလား? **QR ပုံ ရွေးမည်** → gallery မှ ပုံရွေး → preview ပြ + save ရင် server settings (`GET /settings`) တွင် `onlineBookingEnabled: true`, `onlineBookingPrice: 25000`, `paymentQrImage` data URL, account name/phone/instructions ရောက်လား?
 3. Phone offline (airplane mode) ထားပြီး settings save လုပ်ပါ → local တွင် သိမ်းပြီး `PATCH /settings` outbox တွင် စောင့်နေလား? အင်တာနက်ပြန်ရင် auto sync ဖြင့် server ရောက်လား?
-4. Client web မှ payment တင်လိုက်ရင် owner app Home တွင် bell badge + notification card (`{team} submitted an online payment`) ၃၀ စက္ကန့်အတွင်း/refresh/resume ရင် ပေါ်လား? **ကြည့်မည်** → Pending review filter ဖြင့် request ပေါ်လား?
+4. Client web မှ payment တင်လိုက်ရင် owner app Home တွင် bell badge + notification card (`{team} submitted an online payment`) ၃၀ စက္ကန့်အတွင်း/refresh/resume ရင် ပေါ်လား? **ကြည့်မည်** → Pending review filter ဖြင့် request ပေါ်လား? ဖုန်း system notification တွင် title **`Online booking စောင့်ဆိုင်းနေပါသည်`** နှင့် team/date/time body ပြလား? (Android 13+ ပထမအကြိမ် ဖွင့်ရင် notification permission ခွင့်ပြုရန် မေးလား — Allow လုပ်ပါ)
 5. Request card နှိပ်ပြီး detail တွင် customer phone, sender name/phone/transaction ref, slip ပုံ, ငွေလွှဲအချိန် ပြလား? **ငွေပေးချေမှု အတည်ပြုမည်** → optional review note ထည့် → confirm → `ဘွတ်ကင် အတည်ပြုပြီးပါပြီ`; Home/Day တွင် booking အသစ် (Online · Paid 25,000) ပေါ်လား? Badge/card လျော့/ပျောက်လား?
 6. အခြား request ကို **ပယ်ချမည်** + review note → client web တွင် rejected reason ပြပြီး slot ပြန်လွတ်လား?
 7. Online booking ရွှေ့/ပြင်ဆင် သို့မဟုတ် cancel လုပ်ပါ → client web status/ticket တွင် အပြောင်းအလဲ မြင်ရလား? Prepaid booking cancel ရင် owner app confirm dialog တွင် no-refund notice ပြ + cancel ပြီးနောက် booking detail/tile တွင် "Cancel လုပ်ပြီး · ငွေကြိုလွှဲ ပြန်မအမ်း" ပြလား? Report income တွင် paid amount ဆက်ပါလား?
@@ -396,5 +396,34 @@
 ### 13.3 Owner side / edge cases (API သို့မဟုတ် Owner app)
 1. `GET /online-bookings` တွင် customer phone + payment details/slip ပြလား? အခြား owner ရဲ့ request မမြင်ရဘူးလား?
 2. Owner **reject** (`reviewNote` ပါ) → public page တွင် rejected reason ပြပြီး slot ပြန်လွတ်လား?
-3. Hold ကို ၁၅ မိနစ်ကျော်စေပြီး schedule ဖွင့်ပါ → slot ပြန်လွတ်ပြီး public status `expired` ဖြစ်လား? ထို hold ကို payment တင်ရင် `HOLD_EXPIRED`/`ONLINE_BOOKING_NOT_PAYABLE` ပြန့်?
+3. Hold ကို ၁၀ မိနစ်ကျော်စေပြီး schedule ဖွင့်ပါ → slot ပြန်လွတ်ပြီး public status `expired` ဖြစ်လား? ထို hold ကို payment တင်ရင် `HOLD_EXPIRED`/`ONLINE_BOOKING_NOT_PAYABLE` ပြန့်?
 4. Owner subscription expired/suspended ဖြစ်နေရင် public page တွင် online booking UI ပျောက်ပြီး hold/payment `403 ONLINE_BOOKING_DISABLED` ပြန့်? ရှိပြီးသား paid request ကို approve မလုပ်နိုင်ဘူးလား?
+
+### 13.4 Owner Delete + auto-delete + 10-minute hold + notices + phone notification (2026-12-24 အသစ်)
+
+> **Phone notification limitation:** လက်ရှိ notification သည် app ဖွင့်ထားချိန် (foreground/OS ခွင့်ပြုသလောက် background) တွင် 30s sync polling/refresh ဖြင့် ရှာပြီး ပြသည်။ App ကို လုံးဝပိတ်/killed ထားချိန် remote push ရရန် FCM/APNs credentials လိုအပ်ပြီး မရှိသေးပါ — ထိုအချိန်တွင် app ပြန်ဖွင့်/sync လုပ်မှ notification/Home card ပေါ်လာမည်။
+
+#### A. Delete button (finished requests only)
+1. Owner app → Settings → Online booking ဖွင့်ထားပြီး client web မှ request တစ်ခု `pending_review` ဖြစ်နေချိန် Online booking requests screen ကို ဖွင့်ပါ → ထို card တွင် **ဖျက်မည် / Delete** ခလုတ် **မပါ** ရမည်; detail sheet ထဲတွင်လည်း Delete မပါရမည်။ (`awaiting_payment` လည်း မပါရ)
+2. Request ကို owner **Approve** လုပ်ပြီး ပြီးစီး/confirmed ဖြစ်ပါ (သို့မဟုတ် client cancel/reject/expire ဖြစ်ပါ) → card နှင့် detail sheet တွင် **Delete** ပေါ်လာလား?
+3. Card Delete နှိပ်ပါ → confirm dialog (`အွန်လိုင်း ဘွတ်ကင်စာရင်းမှ ဖျက်မလား?` + history/report မပြောင်းလဲကြောင်း hint) ပြလား? `ပိတ်မည်` နှိပ်ရင် ဘာမှမဖျက်ဘူးလား? ပြန်နှိပ်ပြီး အတည်ပြုရင် card/list မှ ပျောက်သွားပြီး `အွန်လိုင်း ဘွတ်ကင်စာရင်းမှ ဖျက်ပြီးပါပြီ` snackbar ပြလား?
+4. **Booking ledger/report untouched:** Home/Day view တွင် ထို booking (confirmed/Online/Paid) နှင့် report ဝင်ငွေ ဆက်ရှိလား? Client web ticket လည်း ဆက်အလုပ်လုပ်လား?
+5. Detail sheet ထဲက Delete နှိပ်ပြီး confirm လုပ်ရင်လည်း list မှ ပျောက်ပြီး sheet ပိတ်သွားလား?
+6. Offline/network မရှိချိန် Delete နှိပ်ရင် network error ပြပြီး local list မှ မဖျက်ခံရဘူးလား? Account expired/suspended (read-only) ဆိုရင် Delete ခလုတ် disable ဖြစ်နေလား?
+7. API ဖြင့် `pending_review`/`awaiting_payment` ကို `DELETE /online-bookings/:id` ခေါ်ကြည့်ပါ → `409 ONLINE_BOOKING_NOT_DELETABLE` ပြန့်? Archived record ကို ထပ်ဖျက်ရင် `404 ONLINE_BOOKING_NOT_FOUND` ပြန့်?
+
+#### B. Auto-delete (system archive) + in-app notice
+1. **Confirmed ended:** ပွဲအချိန် (`date` + `endTime`, Myanmar time) ကုန်သွားပြီးနောက် Online booking requests screen ကို refresh/open ပါ → ထို confirmed request list မှ auto-hidden ဖြစ်လား? Screen အပေါ်တွင် dismissible notice banner (`အွန်လိုင်း ဘွတ်ကင်စာရင်းမှ အလိုအလျောက် ဖျက်ပြီး` + ပွဲအချိန်ကျော်သွားကြောင်း) ပြလား? Booking history/report မပြောင်းလဲဘူးလား?
+2. **Pending timeout 24h:** `pending_review` ဖြစ်ပြီး `payment.submittedAt` မှ ၂၄ နာရီကျော်သွားအောင် စမ်းပါ (သို့မဟုတ် test/DB time ဖြင့်) → request က `expired` ဖြစ်ပြီး list မှ auto-hidden ဖြစ်လား? Slot က public schedule တွင် ပြန်လွတ်လား? Payment record archive တွင် ကျန်ပြီး Booking/income အသစ် မဖန်တီးထားဘူးလား? Notice banner တွင် `ငွေပေးချေမှု စစ်ဆေးရန် ၂၄ နာရီ ကျော်သွားသဖြင့်...` ပြလား?
+3. **Rejected / cancelled / expired + 24h:** `reviewedAt` / `cancelledAt` / `holdExpiresAt` မှ ၂၄ နာရီကျော်ပြီးနောက် list မှ auto-hidden ဖြစ်ပြီး ၂၄ နာရီ stale notice ပြလား?
+4. **Notice dismiss:** banner ရဲ့ `×` / `ပိတ်မည်` ကို နှိပ်ပါ → banner ပျောက်သွားလား? ထပ်ပြီး refresh လုပ်ရင်လည်း ပြန်မပေါ်ဘူးလား? App ပိတ်/ပြန်ဖွင့်ရင်လည်း မပေါ်တော့ဘူးလား?
+5. Notice သည် **Online booking requests screen အတွင်းသာ** ပြကြောင်း စစ်ပါ — Home/other screen တွင် auto-delete banner မပါရ။ Client web schedule/status တွင် auto-delete notice လုံးဝ မပြရ။
+6. **10-minute hold:** Client web တွင် slot ရွေး → hold ရပြီး countdown **၁၀:၀၀ မိနစ်** မှ စတင်လား? ၁၀ မိနစ်ကုန်သွားရင် slot ပြန်လွတ်ပြီး status `expired` ဖြစ်လား? ထို hold ကို payment တင်ရင် `HOLD_EXPIRED`/`ONLINE_BOOKING_NOT_PAYABLE` ပြန့်? `awaiting_payment` ကို owner app မှ manual Delete မလုပ်နိုင်ဘူးလား?
+7. **Sync pull archive:** app refresh/sync လုပ်ရင် archived system record က local cache မှ ဖျက်ပြီး notice အသစ်တစ်ခုသာ ပေါ်လာလား? Owner manual delete အတွက် auto-delete notice မပေါ်ရ။
+
+#### C. Pending-review phone notification
+1. Android 13+ ဖုန်းတွင် app ကို ဖွင့်ထားပြီး (notification permission Allow ထားပြီး) client web မှ payment တင်ပါ → ၃၀ စက္ကန့်အတွင်း/refresh လုပ်ရင် ဖုန်း system notification ပေါ်လား? Title က **`Online booking စောင့်ဆိုင်းနေပါသည်`** ဖြစ်ပြီး body တွင် team + ရက် + အချိန် (12h AM/PM) ပါလား?
+2. App language ကို English ပြောင်းထားလည်း notification title က **`Online booking စောင့်ဆိုင်းနေပါသည်`** အတိုင်း ပြီး body က English ဖြစ်လား?
+3. ထို request အတွက် refresh/sync ထပ်လုပ်ပါ → notification ထပ်မပေါ်ဘူးလား (booking id တစ်ခုလျှင် တစ်ကြိမ်)? အခြား request အသစ် `pending_review` ဝင်လာရင် notification အသစ်တစ်ခု ထပ်ပေါ်လား? `awaiting_payment` hold အတွက် notification မပေါ်ရ။
+4. Notification permission ငြင်းထားရင်/ပိတ်ထားရင် app/sync error မတက်ဘဲ Home bell/card ဆက်အလုပ်လုပ်လား? Permission ပြန်ဖွင့်ပြီး request အသစ်ဝင်လာရင် notification ပေါ်လာလား?
+5. **Limitation စစ်ရန်:** app ကို recent apps မှ လုံးဝပိတ်/killed ထားပြီး client payment တင်ပါ → ဖုန်း notification ချက်ချင်း မပေါ်နိုင်ပါ (FCM/APNs မရှိသေး)။ App ပြန်ဖွင့်/login/sync လုပ်ရင် ဖုန်း notification နှင့် Home card/bell ပေါ်လာလား? ဤ limitation ကို bug မဟုတ်ဟု မှတ်ထားပါ။

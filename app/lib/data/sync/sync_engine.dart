@@ -10,6 +10,7 @@ import '../local/app_database.dart';
 import '../local/online_booking_mapper.dart';
 import '../remote/api_client.dart';
 import '../repositories/auth_repository.dart';
+import '../services/online_booking_alert_service.dart';
 import '../../core/security/token_store.dart';
 
 enum SyncOutcomePhase { synced, offline, authRequired, error, restricted }
@@ -52,6 +53,7 @@ class SyncEngine {
     this._tokens, {
     Uuid? uuid,
     DateTime Function()? clock,
+    this.alerts,
   }) : _uuid = uuid ?? const Uuid(),
        _clock = clock ?? DateTime.now;
 
@@ -65,6 +67,7 @@ class SyncEngine {
   final TokenStore _tokens;
   final Uuid _uuid;
   final DateTime Function() _clock;
+  final OnlineBookingAlertService? alerts;
 
   Future<SyncLocalState> localState() async {
     final row = await _ensureState();
@@ -445,9 +448,17 @@ class SyncEngine {
 
     if (collection == 'onlineBookings') {
       final online = OnlineBooking.fromJson({...data, 'id': id});
+      if (online.isDeleted) {
+        await (_db.delete(_db.onlineBookings)
+              ..where((table) => table.id.equals(id)))
+            .go();
+        await recordAutoDeletedNotice(_db, online);
+        return;
+      }
       await _db
           .into(_db.onlineBookings)
           .insertOnConflictUpdate(online.toCompanion());
+      await alerts?.notifyPendingReview([online]);
       return;
     }
 

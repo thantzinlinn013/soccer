@@ -2192,6 +2192,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Short notes shown under the QR, e.g. transfer the exact amount.'**
   String get qrInstructionsHint;
+
+  /// No description provided for @onlineBookingPendingAlertTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Online booking စောင့်ဆိုင်းနေပါသည်'**
+  String get onlineBookingPendingAlertTitle;
+
+  /// No description provided for @onlineBookingPendingAlertBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{team} · {date} {time} — Payment submitted and waiting for your review.'**
+  String onlineBookingPendingAlertBody(String team, String date, String time);
+
+  /// No description provided for @deleteOnlineBooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteOnlineBooking;
+
+  /// No description provided for @deleteOnlineBookingQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete from online booking list?'**
+  String get deleteOnlineBookingQuestion;
+
+  /// No description provided for @deleteOnlineBookingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only removed from the online booking requests list. Booking history and reports are not changed.'**
+  String get deleteOnlineBookingHint;
+
+  /// No description provided for @onlineBookingDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from online booking list'**
+  String get onlineBookingDeleted;
+
+  /// No description provided for @onlineBookingNotDeletable.
+  ///
+  /// In en, this message translates to:
+  /// **'Only confirmed, rejected, cancelled or expired requests can be deleted.'**
+  String get onlineBookingNotDeletable;
+
+  /// No description provided for @onlineBookingAutoDeletedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-deleted from online booking list'**
+  String get onlineBookingAutoDeletedTitle;
+
+  /// No description provided for @onlineBookingAutoDeletedConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Match time ended — removed from the online booking list. Booking history and reports are unchanged.'**
+  String get onlineBookingAutoDeletedConfirmed;
+
+  /// No description provided for @onlineBookingAutoDeletedStale.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed automatically after 24 hours. Booking history and reports are unchanged.'**
+  String get onlineBookingAutoDeletedStale;
+
+  /// No description provided for @onlineBookingAutoDeletedPendingTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment review timed out after 24 hours — request removed and slot released.'**
+  String get onlineBookingAutoDeletedPendingTimeout;
+
+  /// No description provided for @dismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get dismiss;
+
+  /// No description provided for @onlineBookingHoldWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer has 10 minutes to submit payment.'**
+  String get onlineBookingHoldWindow;
 }
 
 class _AppLocalizationsDelegate

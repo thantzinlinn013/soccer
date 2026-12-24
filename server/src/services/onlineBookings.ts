@@ -3,6 +3,8 @@ import {
   OnlineBookingModel,
   type OnlineBooking,
   type OnlineBookingCancelledBy,
+  type OnlineBookingDeleteReason,
+  type OnlineBookingDeletedBy,
   type OnlineBookingStatus,
 } from '../models/onlineBooking';
 import {
@@ -78,6 +80,131 @@ export async function expireStaleOnlineHolds(
   return result.modifiedCount;
 }
 
+const AUTO_DELETE_AFTER_MS = 24 * 60 * 60 * 1000;
+const PENDING_NOTICE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Soft-deletes stale online requests so the owner list only shows live work.
+ *
+ * - `confirmed` hides once the match end time has passed (Myanmar wall clock).
+ * - `pending_review` expires + hides 24h after payment submission, releasing
+ *   the slot (otherwise a hidden request would block the slot forever).
+ * - `rejected` hides 24h after review; `cancelled` 24h after cancellation;
+ *   `expired` 24h after hold expiry.
+ *
+ * Linked `Booking` rows, reports and history are never touched.
+ */
+export async function autoArchiveStaleOnlineBookings(
+  ownerId?: string,
+  now = new Date(),
+): Promise<number> {
+  await expireStaleOnlineHolds(ownerId, now);
+
+  const baseFilter: Record<string, unknown> = ownerId ? { ownerId } : {};
+  const { date, time } = myanmarNow(now);
+  const cutoff = new Date(now.getTime() - AUTO_DELETE_AFTER_MS);
+
+  const archive = (reason: OnlineBookingDeleteReason) => ({
+    $set: {
+      deletedAt: now,
+      deletedBy: 'system' as const,
+      deleteReason: reason,
+    },
+  });
+
+  const [confirmed, pendingTimeout, rejected, cancelled, expired] =
+    await Promise.all([
+      OnlineBookingModel.updateMany(
+        {
+          ...baseFilter,
+          status: 'confirmed',
+          deletedAt: null,
+          $or: [
+            { date: { $lt: date } },
+            { date, endTime: { $lte: time } },
+          ],
+        },
+        archive('confirmed_ended'),
+      ),
+      OnlineBookingModel.updateMany(
+        {
+          ...baseFilter,
+          status: 'pending_review',
+          deletedAt: null,
+          $or: [
+            { 'payment.submittedAt': { $lte: cutoff } },
+            { payment: null, updatedAt: { $lte: cutoff } },
+          ],
+        },
+        {
+          $set: {
+            status: 'expired',
+            deletedAt: now,
+            deletedBy: 'system',
+            deleteReason: 'pending_timeout',
+          },
+        },
+      ),
+      OnlineBookingModel.updateMany(
+        {
+          ...baseFilter,
+          status: 'rejected',
+          deletedAt: null,
+          $or: [
+            { reviewedAt: { $lte: cutoff } },
+            { reviewedAt: null, updatedAt: { $lte: cutoff } },
+          ],
+        },
+        archive('stale_24h'),
+      ),
+      OnlineBookingModel.updateMany(
+        {
+          ...baseFilter,
+          status: 'cancelled',
+          deletedAt: null,
+          $or: [
+            { cancelledAt: { $lte: cutoff } },
+            { cancelledAt: null, updatedAt: { $lte: cutoff } },
+          ],
+        },
+        archive('stale_24h'),
+      ),
+      OnlineBookingModel.updateMany(
+        {
+          ...baseFilter,
+          status: 'expired',
+          deletedAt: null,
+          holdExpiresAt: { $lte: cutoff },
+        },
+        archive('stale_24h'),
+      ),
+    ]);
+
+  return (
+    confirmed.modifiedCount +
+    pendingTimeout.modifiedCount +
+    rejected.modifiedCount +
+    cancelled.modifiedCount +
+    expired.modifiedCount
+  );
+}
+
+/** System auto-deleted requests shown as in-app notices for a short window. */
+export async function recentAutoDeletedOnlineBookings(
+  ownerId: string,
+  now = new Date(),
+): Promise<OnlineBooking[]> {
+  const cutoff = new Date(now.getTime() - PENDING_NOTICE_WINDOW_MS);
+  return OnlineBookingModel.find({
+    ownerId,
+    deletedBy: 'system',
+    deletedAt: { $gte: cutoff },
+  })
+    .sort({ deletedAt: -1 })
+    .limit(100)
+    .lean<OnlineBooking[]>();
+}
+
 export interface SlotWindow {
   date: string;
   startTime: string;
@@ -97,6 +224,7 @@ export async function findConflictingOnlineHold(
     ownerId,
     date: slot.date,
     status: { $in: ACTIVE_ONLINE_BOOKING_STATUSES },
+    deletedAt: null,
   };
   if (excludeId) filter._id = { $ne: excludeId };
   const candidates = await OnlineBookingModel.find(filter).lean<OnlineBooking[]>();
@@ -186,6 +314,9 @@ export interface OwnerOnlineBooking extends PublicOnlineBooking {
     slipImage: string | null;
     submittedAt: string;
   } | null;
+  deletedAt: string | null;
+  deletedBy: OnlineBookingDeletedBy | null;
+  deleteReason: OnlineBookingDeleteReason | null;
 }
 
 /** Owner view: adds the customer's phone and full payment submission. */
@@ -203,5 +334,8 @@ export function ownerOnlineBooking(booking: OnlineBooking): OwnerOnlineBooking {
           submittedAt: booking.payment.submittedAt.toISOString(),
         }
       : null,
+    deletedAt: booking.deletedAt ? booking.deletedAt.toISOString() : null,
+    deletedBy: booking.deletedBy ?? null,
+    deleteReason: booking.deleteReason ?? null,
   };
 }

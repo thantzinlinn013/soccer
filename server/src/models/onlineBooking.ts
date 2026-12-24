@@ -20,6 +20,27 @@ export const ONLINE_BOOKING_CANCELLED_BY = ['client', 'owner'] as const;
 export type OnlineBookingCancelledBy =
   (typeof ONLINE_BOOKING_CANCELLED_BY)[number];
 
+export const ONLINE_BOOKING_DELETED_BY = ['owner', 'system'] as const;
+export type OnlineBookingDeletedBy =
+  (typeof ONLINE_BOOKING_DELETED_BY)[number];
+
+export const ONLINE_BOOKING_DELETE_REASONS = [
+  'manual',
+  'confirmed_ended',
+  'stale_24h',
+  'pending_timeout',
+] as const;
+export type OnlineBookingDeleteReason =
+  (typeof ONLINE_BOOKING_DELETE_REASONS)[number];
+
+/** Statuses the owner may remove from the online booking requests list. */
+export const DELETABLE_ONLINE_BOOKING_STATUSES: OnlineBookingStatus[] = [
+  'confirmed',
+  'rejected',
+  'cancelled',
+  'expired',
+];
+
 export interface OnlineBookingPayment {
   senderName: string;
   senderPhone: string;
@@ -47,6 +68,10 @@ export interface OnlineBooking {
   bookingId: string | null;
   cancelledAt: Date | null;
   cancelledBy: OnlineBookingCancelledBy | null;
+  /** Soft delete/archive: hidden from the owner requests list only. */
+  deletedAt: Date | null;
+  deletedBy: OnlineBookingDeletedBy | null;
+  deleteReason: OnlineBookingDeleteReason | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -91,6 +116,17 @@ const onlineBookingSchema = new Schema<OnlineBooking>(
       enum: ONLINE_BOOKING_CANCELLED_BY,
       default: null,
     },
+    deletedAt: { type: Date, default: null },
+    deletedBy: {
+      type: String,
+      enum: ONLINE_BOOKING_DELETED_BY,
+      default: null,
+    },
+    deleteReason: {
+      type: String,
+      enum: ONLINE_BOOKING_DELETE_REASONS,
+      default: null,
+    },
   },
   {
     timestamps: true,
@@ -120,6 +156,7 @@ onlineBookingSchema.index(
 onlineBookingSchema.index({ ownerId: 1, createdAt: -1 });
 onlineBookingSchema.index({ ownerId: 1, status: 1, createdAt: -1 });
 onlineBookingSchema.index({ status: 1, holdExpiresAt: 1 });
+onlineBookingSchema.index({ ownerId: 1, deletedAt: 1 });
 
 export const OnlineBookingModel =
   (models.OnlineBooking as typeof import('mongoose').Model<OnlineBooking>) ??

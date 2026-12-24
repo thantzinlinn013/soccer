@@ -493,5 +493,31 @@
   "qrAccountPhone": "Payment phone number",
   "qrAccountPhoneHint": "Phone number linked to the payment account",
   "qrInstructions": "Payment instructions",
-  "qrInstructionsHint": "Short notes shown under the QR, e.g. transfer the exact amount."
+  "qrInstructionsHint": "Short notes shown under the QR, e.g. transfer the exact amount.",
+  "onlineBookingPendingAlertTitle": "Online booking စောင့်ဆိုင်းနေပါသည်",
+  "onlineBookingPendingAlertBody": "{team} · {date} {time} — Payment submitted and waiting for your review.",
+  "@onlineBookingPendingAlertBody": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteOnlineBooking": "Delete",
+  "deleteOnlineBookingQuestion": "Delete from online booking list?",
+  "deleteOnlineBookingHint": "Only removed from the online booking requests list. Booking history and reports are not changed.",
+  "onlineBookingDeleted": "Removed from online booking list",
+  "onlineBookingNotDeletable": "Only confirmed, rejected, cancelled or expired requests can be deleted.",
+  "onlineBookingAutoDeletedTitle": "Auto-deleted from online booking list",
+  "onlineBookingAutoDeletedConfirmed": "Match time ended — removed from the online booking list. Booking history and reports are unchanged.",
+  "onlineBookingAutoDeletedStale": "Removed automatically after 24 hours. Booking history and reports are unchanged.",
+  "onlineBookingAutoDeletedPendingTimeout": "Payment review timed out after 24 hours — request removed and slot released.",
+  "dismiss": "Dismiss",
+  "onlineBookingHoldWindow": "The customer has 10 minutes to submit payment."
 }

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart' as http;
 
 import 'core/network/connectivity_service.dart';
+import 'core/notifications/local_notification_service.dart';
 import 'core/security/biometric_service.dart';
 import 'core/security/credential_store.dart';
 import 'core/security/token_store.dart';
@@ -15,12 +16,14 @@ import 'data/repositories/booking_repository.dart';
 import 'data/repositories/expense_repository.dart';
 import 'data/repositories/online_booking_repository.dart';
 import 'data/repositories/report_repository.dart';
+import 'data/services/online_booking_alert_service.dart';
 import 'data/sync/sync_engine.dart';
 import 'domain/models/app_settings.dart';
 import 'domain/models/booking.dart';
 import 'domain/models/expense.dart';
 import 'domain/models/expense_category.dart';
 import 'domain/models/online_booking.dart';
+import 'domain/models/online_booking_notice.dart';
 import 'domain/models/report.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/sync/sync_controller.dart';
@@ -43,12 +46,29 @@ final reportRepositoryProvider = Provider<ReportRepository>((ref) {
   return ReportRepository(ref.watch(databaseProvider));
 });
 
+/// System notification service for pending online booking payments.
+final localNotificationServiceProvider = Provider<LocalNotificationService>((
+  ref,
+) {
+  return FlutterLocalNotificationService();
+});
+
+final onlineBookingAlertServiceProvider = Provider<OnlineBookingAlertService>(
+  (ref) {
+    return OnlineBookingAlertService(
+      ref.watch(databaseProvider),
+      ref.watch(localNotificationServiceProvider),
+    );
+  },
+);
+
 final onlineBookingRepositoryProvider = Provider<OnlineBookingRepository>((
   ref,
 ) {
   return OnlineBookingRepository(
     ref.watch(databaseProvider),
     ref.watch(syncApiProvider),
+    alerts: ref.watch(onlineBookingAlertServiceProvider),
   );
 });
 
@@ -56,6 +76,13 @@ final onlineBookingRepositoryProvider = Provider<OnlineBookingRepository>((
 final onlineBookingsProvider = StreamProvider<List<OnlineBooking>>((ref) {
   return ref.watch(onlineBookingRepositoryProvider).watchAll();
 });
+
+/// Auto-delete in-app notices shown inside the Online booking screen only.
+final onlineBookingNoticesProvider = StreamProvider<List<OnlineBookingNotice>>(
+  (ref) {
+    return ref.watch(onlineBookingRepositoryProvider).watchNotices();
+  },
+);
 
 /// Requests waiting for the owner's payment review (notification source).
 final pendingOnlineBookingsProvider = Provider<List<OnlineBooking>>((ref) {
@@ -111,6 +138,7 @@ final syncEngineProvider = Provider<SyncEngine>((ref) {
     ref.watch(syncApiProvider),
     ref.watch(authRepositoryProvider),
     ref.watch(tokenStoreProvider),
+    alerts: ref.watch(onlineBookingAlertServiceProvider),
   );
 });
 

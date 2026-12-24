@@ -2392,6 +2392,757 @@ class OnlineBookingsCompanion extends UpdateCompanion<OnlineBookingRow> {
   }
 }
 
+class $OnlineBookingNoticesTable extends OnlineBookingNotices
+    with TableInfo<$OnlineBookingNoticesTable, OnlineBookingNoticeRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OnlineBookingNoticesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _teamNameMeta = const VerificationMeta(
+    'teamName',
+  );
+  @override
+  late final GeneratedColumn<String> teamName = GeneratedColumn<String>(
+    'team_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<String> date = GeneratedColumn<String>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startTimeMeta = const VerificationMeta(
+    'startTime',
+  );
+  @override
+  late final GeneratedColumn<String> startTime = GeneratedColumn<String>(
+    'start_time',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endTimeMeta = const VerificationMeta(
+    'endTime',
+  );
+  @override
+  late final GeneratedColumn<String> endTime = GeneratedColumn<String>(
+    'end_time',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deleteReasonMeta = const VerificationMeta(
+    'deleteReason',
+  );
+  @override
+  late final GeneratedColumn<String> deleteReason = GeneratedColumn<String>(
+    'delete_reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dismissedAtMeta = const VerificationMeta(
+    'dismissedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dismissedAt = GeneratedColumn<DateTime>(
+    'dismissed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    teamName,
+    date,
+    startTime,
+    endTime,
+    deleteReason,
+    deletedAt,
+    dismissedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'online_booking_notices';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OnlineBookingNoticeRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('team_name')) {
+      context.handle(
+        _teamNameMeta,
+        teamName.isAcceptableOrUnknown(data['team_name']!, _teamNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_teamNameMeta);
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    if (data.containsKey('start_time')) {
+      context.handle(
+        _startTimeMeta,
+        startTime.isAcceptableOrUnknown(data['start_time']!, _startTimeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startTimeMeta);
+    }
+    if (data.containsKey('end_time')) {
+      context.handle(
+        _endTimeMeta,
+        endTime.isAcceptableOrUnknown(data['end_time']!, _endTimeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_endTimeMeta);
+    }
+    if (data.containsKey('delete_reason')) {
+      context.handle(
+        _deleteReasonMeta,
+        deleteReason.isAcceptableOrUnknown(
+          data['delete_reason']!,
+          _deleteReasonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_deletedAtMeta);
+    }
+    if (data.containsKey('dismissed_at')) {
+      context.handle(
+        _dismissedAtMeta,
+        dismissedAt.isAcceptableOrUnknown(
+          data['dismissed_at']!,
+          _dismissedAtMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  OnlineBookingNoticeRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OnlineBookingNoticeRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      teamName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}team_name'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date'],
+      )!,
+      startTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}start_time'],
+      )!,
+      endTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}end_time'],
+      )!,
+      deleteReason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}delete_reason'],
+      ),
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      )!,
+      dismissedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}dismissed_at'],
+      ),
+    );
+  }
+
+  @override
+  $OnlineBookingNoticesTable createAlias(String alias) {
+    return $OnlineBookingNoticesTable(attachedDatabase, alias);
+  }
+}
+
+class OnlineBookingNoticeRow extends DataClass
+    implements Insertable<OnlineBookingNoticeRow> {
+  /// Online booking id; one notice per auto-deleted request.
+  final String id;
+  final String teamName;
+  final String date;
+  final String startTime;
+  final String endTime;
+  final String? deleteReason;
+  final DateTime deletedAt;
+  final DateTime? dismissedAt;
+  const OnlineBookingNoticeRow({
+    required this.id,
+    required this.teamName,
+    required this.date,
+    required this.startTime,
+    required this.endTime,
+    this.deleteReason,
+    required this.deletedAt,
+    this.dismissedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['team_name'] = Variable<String>(teamName);
+    map['date'] = Variable<String>(date);
+    map['start_time'] = Variable<String>(startTime);
+    map['end_time'] = Variable<String>(endTime);
+    if (!nullToAbsent || deleteReason != null) {
+      map['delete_reason'] = Variable<String>(deleteReason);
+    }
+    map['deleted_at'] = Variable<DateTime>(deletedAt);
+    if (!nullToAbsent || dismissedAt != null) {
+      map['dismissed_at'] = Variable<DateTime>(dismissedAt);
+    }
+    return map;
+  }
+
+  OnlineBookingNoticesCompanion toCompanion(bool nullToAbsent) {
+    return OnlineBookingNoticesCompanion(
+      id: Value(id),
+      teamName: Value(teamName),
+      date: Value(date),
+      startTime: Value(startTime),
+      endTime: Value(endTime),
+      deleteReason: deleteReason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deleteReason),
+      deletedAt: Value(deletedAt),
+      dismissedAt: dismissedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dismissedAt),
+    );
+  }
+
+  factory OnlineBookingNoticeRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OnlineBookingNoticeRow(
+      id: serializer.fromJson<String>(json['id']),
+      teamName: serializer.fromJson<String>(json['teamName']),
+      date: serializer.fromJson<String>(json['date']),
+      startTime: serializer.fromJson<String>(json['startTime']),
+      endTime: serializer.fromJson<String>(json['endTime']),
+      deleteReason: serializer.fromJson<String?>(json['deleteReason']),
+      deletedAt: serializer.fromJson<DateTime>(json['deletedAt']),
+      dismissedAt: serializer.fromJson<DateTime?>(json['dismissedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'teamName': serializer.toJson<String>(teamName),
+      'date': serializer.toJson<String>(date),
+      'startTime': serializer.toJson<String>(startTime),
+      'endTime': serializer.toJson<String>(endTime),
+      'deleteReason': serializer.toJson<String?>(deleteReason),
+      'deletedAt': serializer.toJson<DateTime>(deletedAt),
+      'dismissedAt': serializer.toJson<DateTime?>(dismissedAt),
+    };
+  }
+
+  OnlineBookingNoticeRow copyWith({
+    String? id,
+    String? teamName,
+    String? date,
+    String? startTime,
+    String? endTime,
+    Value<String?> deleteReason = const Value.absent(),
+    DateTime? deletedAt,
+    Value<DateTime?> dismissedAt = const Value.absent(),
+  }) => OnlineBookingNoticeRow(
+    id: id ?? this.id,
+    teamName: teamName ?? this.teamName,
+    date: date ?? this.date,
+    startTime: startTime ?? this.startTime,
+    endTime: endTime ?? this.endTime,
+    deleteReason: deleteReason.present ? deleteReason.value : this.deleteReason,
+    deletedAt: deletedAt ?? this.deletedAt,
+    dismissedAt: dismissedAt.present ? dismissedAt.value : this.dismissedAt,
+  );
+  OnlineBookingNoticeRow copyWithCompanion(OnlineBookingNoticesCompanion data) {
+    return OnlineBookingNoticeRow(
+      id: data.id.present ? data.id.value : this.id,
+      teamName: data.teamName.present ? data.teamName.value : this.teamName,
+      date: data.date.present ? data.date.value : this.date,
+      startTime: data.startTime.present ? data.startTime.value : this.startTime,
+      endTime: data.endTime.present ? data.endTime.value : this.endTime,
+      deleteReason: data.deleteReason.present
+          ? data.deleteReason.value
+          : this.deleteReason,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      dismissedAt: data.dismissedAt.present
+          ? data.dismissedAt.value
+          : this.dismissedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OnlineBookingNoticeRow(')
+          ..write('id: $id, ')
+          ..write('teamName: $teamName, ')
+          ..write('date: $date, ')
+          ..write('startTime: $startTime, ')
+          ..write('endTime: $endTime, ')
+          ..write('deleteReason: $deleteReason, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('dismissedAt: $dismissedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    teamName,
+    date,
+    startTime,
+    endTime,
+    deleteReason,
+    deletedAt,
+    dismissedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OnlineBookingNoticeRow &&
+          other.id == this.id &&
+          other.teamName == this.teamName &&
+          other.date == this.date &&
+          other.startTime == this.startTime &&
+          other.endTime == this.endTime &&
+          other.deleteReason == this.deleteReason &&
+          other.deletedAt == this.deletedAt &&
+          other.dismissedAt == this.dismissedAt);
+}
+
+class OnlineBookingNoticesCompanion
+    extends UpdateCompanion<OnlineBookingNoticeRow> {
+  final Value<String> id;
+  final Value<String> teamName;
+  final Value<String> date;
+  final Value<String> startTime;
+  final Value<String> endTime;
+  final Value<String?> deleteReason;
+  final Value<DateTime> deletedAt;
+  final Value<DateTime?> dismissedAt;
+  final Value<int> rowid;
+  const OnlineBookingNoticesCompanion({
+    this.id = const Value.absent(),
+    this.teamName = const Value.absent(),
+    this.date = const Value.absent(),
+    this.startTime = const Value.absent(),
+    this.endTime = const Value.absent(),
+    this.deleteReason = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.dismissedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OnlineBookingNoticesCompanion.insert({
+    required String id,
+    required String teamName,
+    required String date,
+    required String startTime,
+    required String endTime,
+    this.deleteReason = const Value.absent(),
+    required DateTime deletedAt,
+    this.dismissedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       teamName = Value(teamName),
+       date = Value(date),
+       startTime = Value(startTime),
+       endTime = Value(endTime),
+       deletedAt = Value(deletedAt);
+  static Insertable<OnlineBookingNoticeRow> custom({
+    Expression<String>? id,
+    Expression<String>? teamName,
+    Expression<String>? date,
+    Expression<String>? startTime,
+    Expression<String>? endTime,
+    Expression<String>? deleteReason,
+    Expression<DateTime>? deletedAt,
+    Expression<DateTime>? dismissedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (teamName != null) 'team_name': teamName,
+      if (date != null) 'date': date,
+      if (startTime != null) 'start_time': startTime,
+      if (endTime != null) 'end_time': endTime,
+      if (deleteReason != null) 'delete_reason': deleteReason,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (dismissedAt != null) 'dismissed_at': dismissedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OnlineBookingNoticesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? teamName,
+    Value<String>? date,
+    Value<String>? startTime,
+    Value<String>? endTime,
+    Value<String?>? deleteReason,
+    Value<DateTime>? deletedAt,
+    Value<DateTime?>? dismissedAt,
+    Value<int>? rowid,
+  }) {
+    return OnlineBookingNoticesCompanion(
+      id: id ?? this.id,
+      teamName: teamName ?? this.teamName,
+      date: date ?? this.date,
+      startTime: startTime ?? this.startTime,
+      endTime: endTime ?? this.endTime,
+      deleteReason: deleteReason ?? this.deleteReason,
+      deletedAt: deletedAt ?? this.deletedAt,
+      dismissedAt: dismissedAt ?? this.dismissedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (teamName.present) {
+      map['team_name'] = Variable<String>(teamName.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<String>(date.value);
+    }
+    if (startTime.present) {
+      map['start_time'] = Variable<String>(startTime.value);
+    }
+    if (endTime.present) {
+      map['end_time'] = Variable<String>(endTime.value);
+    }
+    if (deleteReason.present) {
+      map['delete_reason'] = Variable<String>(deleteReason.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (dismissedAt.present) {
+      map['dismissed_at'] = Variable<DateTime>(dismissedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OnlineBookingNoticesCompanion(')
+          ..write('id: $id, ')
+          ..write('teamName: $teamName, ')
+          ..write('date: $date, ')
+          ..write('startTime: $startTime, ')
+          ..write('endTime: $endTime, ')
+          ..write('deleteReason: $deleteReason, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('dismissedAt: $dismissedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $OnlineBookingAlertsTable extends OnlineBookingAlerts
+    with TableInfo<$OnlineBookingAlertsTable, OnlineBookingAlertRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OnlineBookingAlertsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _bookingIdMeta = const VerificationMeta(
+    'bookingId',
+  );
+  @override
+  late final GeneratedColumn<String> bookingId = GeneratedColumn<String>(
+    'booking_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _notifiedAtMeta = const VerificationMeta(
+    'notifiedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> notifiedAt = GeneratedColumn<DateTime>(
+    'notified_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [bookingId, notifiedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'online_booking_alerts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OnlineBookingAlertRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('booking_id')) {
+      context.handle(
+        _bookingIdMeta,
+        bookingId.isAcceptableOrUnknown(data['booking_id']!, _bookingIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bookingIdMeta);
+    }
+    if (data.containsKey('notified_at')) {
+      context.handle(
+        _notifiedAtMeta,
+        notifiedAt.isAcceptableOrUnknown(data['notified_at']!, _notifiedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_notifiedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {bookingId};
+  @override
+  OnlineBookingAlertRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OnlineBookingAlertRow(
+      bookingId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}booking_id'],
+      )!,
+      notifiedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}notified_at'],
+      )!,
+    );
+  }
+
+  @override
+  $OnlineBookingAlertsTable createAlias(String alias) {
+    return $OnlineBookingAlertsTable(attachedDatabase, alias);
+  }
+}
+
+class OnlineBookingAlertRow extends DataClass
+    implements Insertable<OnlineBookingAlertRow> {
+  /// Local dedupe log for phone notifications of pending review requests.
+  final String bookingId;
+  final DateTime notifiedAt;
+  const OnlineBookingAlertRow({
+    required this.bookingId,
+    required this.notifiedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['booking_id'] = Variable<String>(bookingId);
+    map['notified_at'] = Variable<DateTime>(notifiedAt);
+    return map;
+  }
+
+  OnlineBookingAlertsCompanion toCompanion(bool nullToAbsent) {
+    return OnlineBookingAlertsCompanion(
+      bookingId: Value(bookingId),
+      notifiedAt: Value(notifiedAt),
+    );
+  }
+
+  factory OnlineBookingAlertRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OnlineBookingAlertRow(
+      bookingId: serializer.fromJson<String>(json['bookingId']),
+      notifiedAt: serializer.fromJson<DateTime>(json['notifiedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'bookingId': serializer.toJson<String>(bookingId),
+      'notifiedAt': serializer.toJson<DateTime>(notifiedAt),
+    };
+  }
+
+  OnlineBookingAlertRow copyWith({String? bookingId, DateTime? notifiedAt}) =>
+      OnlineBookingAlertRow(
+        bookingId: bookingId ?? this.bookingId,
+        notifiedAt: notifiedAt ?? this.notifiedAt,
+      );
+  OnlineBookingAlertRow copyWithCompanion(OnlineBookingAlertsCompanion data) {
+    return OnlineBookingAlertRow(
+      bookingId: data.bookingId.present ? data.bookingId.value : this.bookingId,
+      notifiedAt: data.notifiedAt.present
+          ? data.notifiedAt.value
+          : this.notifiedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OnlineBookingAlertRow(')
+          ..write('bookingId: $bookingId, ')
+          ..write('notifiedAt: $notifiedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(bookingId, notifiedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OnlineBookingAlertRow &&
+          other.bookingId == this.bookingId &&
+          other.notifiedAt == this.notifiedAt);
+}
+
+class OnlineBookingAlertsCompanion
+    extends UpdateCompanion<OnlineBookingAlertRow> {
+  final Value<String> bookingId;
+  final Value<DateTime> notifiedAt;
+  final Value<int> rowid;
+  const OnlineBookingAlertsCompanion({
+    this.bookingId = const Value.absent(),
+    this.notifiedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OnlineBookingAlertsCompanion.insert({
+    required String bookingId,
+    required DateTime notifiedAt,
+    this.rowid = const Value.absent(),
+  }) : bookingId = Value(bookingId),
+       notifiedAt = Value(notifiedAt);
+  static Insertable<OnlineBookingAlertRow> custom({
+    Expression<String>? bookingId,
+    Expression<DateTime>? notifiedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (bookingId != null) 'booking_id': bookingId,
+      if (notifiedAt != null) 'notified_at': notifiedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OnlineBookingAlertsCompanion copyWith({
+    Value<String>? bookingId,
+    Value<DateTime>? notifiedAt,
+    Value<int>? rowid,
+  }) {
+    return OnlineBookingAlertsCompanion(
+      bookingId: bookingId ?? this.bookingId,
+      notifiedAt: notifiedAt ?? this.notifiedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (bookingId.present) {
+      map['booking_id'] = Variable<String>(bookingId.value);
+    }
+    if (notifiedAt.present) {
+      map['notified_at'] = Variable<DateTime>(notifiedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OnlineBookingAlertsCompanion(')
+          ..write('bookingId: $bookingId, ')
+          ..write('notifiedAt: $notifiedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $ExpensesTable extends Expenses
     with TableInfo<$ExpensesTable, ExpenseRow> {
   @override
@@ -6165,6 +6916,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $BookingsTable bookings = $BookingsTable(this);
   late final $OnlineBookingsTable onlineBookings = $OnlineBookingsTable(this);
+  late final $OnlineBookingNoticesTable onlineBookingNotices =
+      $OnlineBookingNoticesTable(this);
+  late final $OnlineBookingAlertsTable onlineBookingAlerts =
+      $OnlineBookingAlertsTable(this);
   late final $ExpensesTable expenses = $ExpensesTable(this);
   late final $ExpenseCategoriesTable expenseCategories =
       $ExpenseCategoriesTable(this);
@@ -6178,6 +6933,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     bookings,
     onlineBookings,
+    onlineBookingNotices,
+    onlineBookingAlerts,
     expenses,
     expenseCategories,
     settings,
@@ -7264,6 +8021,467 @@ typedef $$OnlineBookingsTableProcessedTableManager =
         BaseReferences<_$AppDatabase, $OnlineBookingsTable, OnlineBookingRow>,
       ),
       OnlineBookingRow,
+      PrefetchHooks Function()
+    >;
+typedef $$OnlineBookingNoticesTableCreateCompanionBuilder =
+    OnlineBookingNoticesCompanion Function({
+      required String id,
+      required String teamName,
+      required String date,
+      required String startTime,
+      required String endTime,
+      Value<String?> deleteReason,
+      required DateTime deletedAt,
+      Value<DateTime?> dismissedAt,
+      Value<int> rowid,
+    });
+typedef $$OnlineBookingNoticesTableUpdateCompanionBuilder =
+    OnlineBookingNoticesCompanion Function({
+      Value<String> id,
+      Value<String> teamName,
+      Value<String> date,
+      Value<String> startTime,
+      Value<String> endTime,
+      Value<String?> deleteReason,
+      Value<DateTime> deletedAt,
+      Value<DateTime?> dismissedAt,
+      Value<int> rowid,
+    });
+
+class $$OnlineBookingNoticesTableFilterComposer
+    extends Composer<_$AppDatabase, $OnlineBookingNoticesTable> {
+  $$OnlineBookingNoticesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get teamName => $composableBuilder(
+    column: $table.teamName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get startTime => $composableBuilder(
+    column: $table.startTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get endTime => $composableBuilder(
+    column: $table.endTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deleteReason => $composableBuilder(
+    column: $table.deleteReason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dismissedAt => $composableBuilder(
+    column: $table.dismissedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$OnlineBookingNoticesTableOrderingComposer
+    extends Composer<_$AppDatabase, $OnlineBookingNoticesTable> {
+  $$OnlineBookingNoticesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get teamName => $composableBuilder(
+    column: $table.teamName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get startTime => $composableBuilder(
+    column: $table.startTime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get endTime => $composableBuilder(
+    column: $table.endTime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get deleteReason => $composableBuilder(
+    column: $table.deleteReason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dismissedAt => $composableBuilder(
+    column: $table.dismissedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$OnlineBookingNoticesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OnlineBookingNoticesTable> {
+  $$OnlineBookingNoticesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get teamName =>
+      $composableBuilder(column: $table.teamName, builder: (column) => column);
+
+  GeneratedColumn<String> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumn<String> get startTime =>
+      $composableBuilder(column: $table.startTime, builder: (column) => column);
+
+  GeneratedColumn<String> get endTime =>
+      $composableBuilder(column: $table.endTime, builder: (column) => column);
+
+  GeneratedColumn<String> get deleteReason => $composableBuilder(
+    column: $table.deleteReason,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get dismissedAt => $composableBuilder(
+    column: $table.dismissedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$OnlineBookingNoticesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OnlineBookingNoticesTable,
+          OnlineBookingNoticeRow,
+          $$OnlineBookingNoticesTableFilterComposer,
+          $$OnlineBookingNoticesTableOrderingComposer,
+          $$OnlineBookingNoticesTableAnnotationComposer,
+          $$OnlineBookingNoticesTableCreateCompanionBuilder,
+          $$OnlineBookingNoticesTableUpdateCompanionBuilder,
+          (
+            OnlineBookingNoticeRow,
+            BaseReferences<
+              _$AppDatabase,
+              $OnlineBookingNoticesTable,
+              OnlineBookingNoticeRow
+            >,
+          ),
+          OnlineBookingNoticeRow,
+          PrefetchHooks Function()
+        > {
+  $$OnlineBookingNoticesTableTableManager(
+    _$AppDatabase db,
+    $OnlineBookingNoticesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OnlineBookingNoticesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OnlineBookingNoticesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$OnlineBookingNoticesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> teamName = const Value.absent(),
+                Value<String> date = const Value.absent(),
+                Value<String> startTime = const Value.absent(),
+                Value<String> endTime = const Value.absent(),
+                Value<String?> deleteReason = const Value.absent(),
+                Value<DateTime> deletedAt = const Value.absent(),
+                Value<DateTime?> dismissedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OnlineBookingNoticesCompanion(
+                id: id,
+                teamName: teamName,
+                date: date,
+                startTime: startTime,
+                endTime: endTime,
+                deleteReason: deleteReason,
+                deletedAt: deletedAt,
+                dismissedAt: dismissedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String teamName,
+                required String date,
+                required String startTime,
+                required String endTime,
+                Value<String?> deleteReason = const Value.absent(),
+                required DateTime deletedAt,
+                Value<DateTime?> dismissedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OnlineBookingNoticesCompanion.insert(
+                id: id,
+                teamName: teamName,
+                date: date,
+                startTime: startTime,
+                endTime: endTime,
+                deleteReason: deleteReason,
+                deletedAt: deletedAt,
+                dismissedAt: dismissedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $OnlineBookingNoticesTable,
+                    OnlineBookingNoticeRow
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $OnlineBookingNoticesTable,
+                    OnlineBookingNoticeRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$OnlineBookingNoticesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OnlineBookingNoticesTable,
+      OnlineBookingNoticeRow,
+      $$OnlineBookingNoticesTableFilterComposer,
+      $$OnlineBookingNoticesTableOrderingComposer,
+      $$OnlineBookingNoticesTableAnnotationComposer,
+      $$OnlineBookingNoticesTableCreateCompanionBuilder,
+      $$OnlineBookingNoticesTableUpdateCompanionBuilder,
+      (
+        OnlineBookingNoticeRow,
+        BaseReferences<
+          _$AppDatabase,
+          $OnlineBookingNoticesTable,
+          OnlineBookingNoticeRow
+        >,
+      ),
+      OnlineBookingNoticeRow,
+      PrefetchHooks Function()
+    >;
+typedef $$OnlineBookingAlertsTableCreateCompanionBuilder =
+    OnlineBookingAlertsCompanion Function({
+      required String bookingId,
+      required DateTime notifiedAt,
+      Value<int> rowid,
+    });
+typedef $$OnlineBookingAlertsTableUpdateCompanionBuilder =
+    OnlineBookingAlertsCompanion Function({
+      Value<String> bookingId,
+      Value<DateTime> notifiedAt,
+      Value<int> rowid,
+    });
+
+class $$OnlineBookingAlertsTableFilterComposer
+    extends Composer<_$AppDatabase, $OnlineBookingAlertsTable> {
+  $$OnlineBookingAlertsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get bookingId => $composableBuilder(
+    column: $table.bookingId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get notifiedAt => $composableBuilder(
+    column: $table.notifiedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$OnlineBookingAlertsTableOrderingComposer
+    extends Composer<_$AppDatabase, $OnlineBookingAlertsTable> {
+  $$OnlineBookingAlertsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get bookingId => $composableBuilder(
+    column: $table.bookingId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get notifiedAt => $composableBuilder(
+    column: $table.notifiedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$OnlineBookingAlertsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $OnlineBookingAlertsTable> {
+  $$OnlineBookingAlertsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get bookingId =>
+      $composableBuilder(column: $table.bookingId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get notifiedAt => $composableBuilder(
+    column: $table.notifiedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$OnlineBookingAlertsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $OnlineBookingAlertsTable,
+          OnlineBookingAlertRow,
+          $$OnlineBookingAlertsTableFilterComposer,
+          $$OnlineBookingAlertsTableOrderingComposer,
+          $$OnlineBookingAlertsTableAnnotationComposer,
+          $$OnlineBookingAlertsTableCreateCompanionBuilder,
+          $$OnlineBookingAlertsTableUpdateCompanionBuilder,
+          (
+            OnlineBookingAlertRow,
+            BaseReferences<
+              _$AppDatabase,
+              $OnlineBookingAlertsTable,
+              OnlineBookingAlertRow
+            >,
+          ),
+          OnlineBookingAlertRow,
+          PrefetchHooks Function()
+        > {
+  $$OnlineBookingAlertsTableTableManager(
+    _$AppDatabase db,
+    $OnlineBookingAlertsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OnlineBookingAlertsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OnlineBookingAlertsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$OnlineBookingAlertsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> bookingId = const Value.absent(),
+                Value<DateTime> notifiedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OnlineBookingAlertsCompanion(
+                bookingId: bookingId,
+                notifiedAt: notifiedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String bookingId,
+                required DateTime notifiedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => OnlineBookingAlertsCompanion.insert(
+                bookingId: bookingId,
+                notifiedAt: notifiedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$OnlineBookingAlertsTable, OnlineBookingAlertRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $OnlineBookingAlertsTable,
+                    OnlineBookingAlertRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$OnlineBookingAlertsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $OnlineBookingAlertsTable,
+      OnlineBookingAlertRow,
+      $$OnlineBookingAlertsTableFilterComposer,
+      $$OnlineBookingAlertsTableOrderingComposer,
+      $$OnlineBookingAlertsTableAnnotationComposer,
+      $$OnlineBookingAlertsTableCreateCompanionBuilder,
+      $$OnlineBookingAlertsTableUpdateCompanionBuilder,
+      (
+        OnlineBookingAlertRow,
+        BaseReferences<
+          _$AppDatabase,
+          $OnlineBookingAlertsTable,
+          OnlineBookingAlertRow
+        >,
+      ),
+      OnlineBookingAlertRow,
       PrefetchHooks Function()
     >;
 typedef $$ExpensesTableCreateCompanionBuilder = ExpensesCompanion Function({
@@ -9067,6 +10285,10 @@ class $AppDatabaseManager {
       $$BookingsTableTableManager(_db, _db.bookings);
   $$OnlineBookingsTableTableManager get onlineBookings =>
       $$OnlineBookingsTableTableManager(_db, _db.onlineBookings);
+  $$OnlineBookingNoticesTableTableManager get onlineBookingNotices =>
+      $$OnlineBookingNoticesTableTableManager(_db, _db.onlineBookingNotices);
+  $$OnlineBookingAlertsTableTableManager get onlineBookingAlerts =>
+      $$OnlineBookingAlertsTableTableManager(_db, _db.onlineBookingAlerts);
   $$ExpensesTableTableManager get expenses =>
       $$ExpensesTableTableManager(_db, _db.expenses);
   $$ExpenseCategoriesTableTableManager get expenseCategories =>

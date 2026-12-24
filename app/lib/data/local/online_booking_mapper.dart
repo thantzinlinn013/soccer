@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 
 import '../../domain/models/online_booking.dart';
+import '../../domain/models/online_booking_notice.dart';
 import 'app_database.dart';
 
 extension OnlineBookingRowMapper on OnlineBookingRow {
@@ -40,6 +41,21 @@ extension OnlineBookingRowMapper on OnlineBookingRow {
       noRefundNotice: noRefundNotice,
       createdAt: createdAt,
       updatedAt: updatedAt,
+    );
+  }
+}
+
+extension OnlineBookingNoticeRowMapper on OnlineBookingNoticeRow {
+  OnlineBookingNotice toDomain() {
+    return OnlineBookingNotice(
+      id: id,
+      teamName: teamName,
+      date: date,
+      startTime: startTime,
+      endTime: endTime,
+      deleteReason: deleteReason,
+      deletedAt: deletedAt,
+      dismissedAt: dismissedAt,
     );
   }
 }

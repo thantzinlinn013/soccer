@@ -1163,4 +1163,53 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get qrInstructionsHint =>
       'Short notes shown under the QR, e.g. transfer the exact amount.';
+
+  @override
+  String get onlineBookingPendingAlertTitle =>
+      'Online booking စောင့်ဆိုင်းနေပါသည်';
+
+  @override
+  String onlineBookingPendingAlertBody(String team, String date, String time) {
+    return '$team · $date $time — Payment submitted and waiting for your review.';
+  }
+
+  @override
+  String get deleteOnlineBooking => 'Delete';
+
+  @override
+  String get deleteOnlineBookingQuestion => 'Delete from online booking list?';
+
+  @override
+  String get deleteOnlineBookingHint =>
+      'Only removed from the online booking requests list. Booking history and reports are not changed.';
+
+  @override
+  String get onlineBookingDeleted => 'Removed from online booking list';
+
+  @override
+  String get onlineBookingNotDeletable =>
+      'Only confirmed, rejected, cancelled or expired requests can be deleted.';
+
+  @override
+  String get onlineBookingAutoDeletedTitle =>
+      'Auto-deleted from online booking list';
+
+  @override
+  String get onlineBookingAutoDeletedConfirmed =>
+      'Match time ended — removed from the online booking list. Booking history and reports are unchanged.';
+
+  @override
+  String get onlineBookingAutoDeletedStale =>
+      'Removed automatically after 24 hours. Booking history and reports are unchanged.';
+
+  @override
+  String get onlineBookingAutoDeletedPendingTimeout =>
+      'Payment review timed out after 24 hours — request removed and slot released.';
+
+  @override
+  String get dismiss => 'Dismiss';
+
+  @override
+  String get onlineBookingHoldWindow =>
+      'The customer has 10 minutes to submit payment.';
 }

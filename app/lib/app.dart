@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -21,6 +23,12 @@ class _SoccerAppState extends ConsumerState<SoccerApp> {
     super.initState();
     // Kick off connectivity watching + automatic sync in the real app only.
     ref.read(syncControllerProvider.notifier).start();
+    unawaited(
+      ref
+          .read(localNotificationServiceProvider)
+          .initialize()
+          .catchError((_) {}),
+    );
   }
 
   @override

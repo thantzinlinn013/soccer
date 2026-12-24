@@ -194,6 +194,12 @@ abstract class SyncApi {
 
   Future<OnlineBooking> rejectOnlineBooking(String id, {String? reviewNote});
 
+  /// Removes a finished request from the owner's online booking list only.
+  Future<void> deleteOnlineBooking(String id);
+
+  /// Recently auto-deleted requests for in-app notices.
+  Future<List<OnlineBooking>> fetchOnlineBookingNotices();
+
   Future<PushResult> push({
     required String deviceId,
     required List<Map<String, dynamic>> changes,
@@ -409,6 +415,23 @@ class ApiClient implements SyncApi {
       body: {'reviewNote': reviewNote},
     );
     return _onlineBooking(json);
+  }
+
+  @override
+  Future<void> deleteOnlineBooking(String id) async {
+    await _authorized(
+      'DELETE',
+      '/online-bookings/${Uri.encodeComponent(id)}',
+    );
+  }
+
+  @override
+  Future<List<OnlineBooking>> fetchOnlineBookingNotices() async {
+    final json = await _authorized('GET', '/online-bookings/notices');
+    return (json['items'] as List<dynamic>? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(OnlineBooking.fromJson)
+        .toList();
   }
 
   OnlineBooking _onlineBooking(Map<String, dynamic> json) {

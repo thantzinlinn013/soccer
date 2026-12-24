@@ -19,7 +19,7 @@ import {
 } from '../models/expenseCategory';
 import { autoCompleteExpiredBookings, findConflictingBooking } from '../services/bookings';
 import {
-  expireStaleOnlineHolds,
+  autoArchiveStaleOnlineBookings,
   findConflictingOnlineHold,
   ownerOnlineBooking,
 } from '../services/onlineBookings';
@@ -276,7 +276,7 @@ async function applyBookingChange(
   const endTime = endTimeFor(data.startTime, data.durationMinutes);
 
   if (status !== 'cancelled') {
-    await expireStaleOnlineHolds(ownerId, new Date());
+    await autoArchiveStaleOnlineBookings(ownerId, new Date());
     const [conflict, holdConflict] = await Promise.all([
       findConflictingBooking(
         ownerId,
@@ -565,6 +565,7 @@ syncRouter.get('/pull', async (request, response) => {
   const ownerId = request.auth!.sub;
   const query = parse(pullSchema, request.query);
   await autoCompleteExpiredBookings(new Date(), ownerId);
+  await autoArchiveStaleOnlineBookings(ownerId);
 
   const since = query.since ? new Date(query.since) : new Date(0);
   const [bookings, expenses, categories, onlineBookings] = await Promise.all([
@@ -618,9 +619,11 @@ syncRouter.get('/pull', async (request, response) => {
     })),
     ...onlineBookings.map((online) => ({
       collection: 'onlineBookings' as const,
-      op: online.createdAt > since
-        ? ('create' as const)
-        : ('update' as const),
+      op: online.deletedAt
+        ? ('delete' as const)
+        : online.createdAt > since
+          ? ('create' as const)
+          : ('update' as const),
       id: online._id,
       data: ownerOnlineBooking(online),
       updatedAt: online.updatedAt.toISOString(),

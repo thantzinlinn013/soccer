@@ -493,5 +493,31 @@
   "qrAccountPhone": "ငွေလွှဲ ဖုန်းနံပါတ်",
   "qrAccountPhoneHint": "ငွေပေးချေမှု အကောင့်နှင့် ချိတ်ထားသော ဖုန်းနံပါတ်",
   "qrInstructions": "ငွေလွှဲ ညွှန်ကြားချက်",
-  "qrInstructionsHint": "QR အောက်တွင် ပြမည့် အတိုချုပ် ညွှန်ကြားချက်"
+  "qrInstructionsHint": "QR အောက်တွင် ပြမည့် အတိုချုပ် ညွှန်ကြားချက်",
+  "onlineBookingPendingAlertTitle": "Online booking စောင့်ဆိုင်းနေပါသည်",
+  "onlineBookingPendingAlertBody": "{team} · {date} {time} — ငွေချေထားပြီး အတည်ပြုချက် စောင့်ဆိုင်းနေပါသည်။",
+  "@onlineBookingPendingAlertBody": {
+    "placeholders": {
+      "team": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteOnlineBooking": "ဖျက်မည်",
+  "deleteOnlineBookingQuestion": "အွန်လိုင်း ဘွတ်ကင်စာရင်းမှ ဖျက်မလား?",
+  "deleteOnlineBookingHint": "အွန်လိုင်း ဘွတ်ကင် တောင်းဆိုမှုစာရင်းမှသာ ဖျောက်မည်။ ဘွတ်ကင် မှတ်တမ်းနှင့် report များ မပြောင်းလဲပါ။",
+  "onlineBookingDeleted": "အွန်လိုင်း ဘွတ်ကင်စာရင်းမှ ဖျက်ပြီးပါပြီ",
+  "onlineBookingNotDeletable": "အတည်ပြုပြီး၊ ပယ်ချပြီး၊ ပယ်ဖျက်ပြီး သို့မဟုတ် သက်တမ်းကုန်ပြီး တောင်းဆိုမှုများကိုသာ ဖျက်နိုင်သည်။",
+  "onlineBookingAutoDeletedTitle": "အွန်လိုင်း ဘွတ်ကင်စာရင်းမှ အလိုအလျောက် ဖျက်ပြီး",
+  "onlineBookingAutoDeletedConfirmed": "ပွဲအချိန် ကျော်သွားသဖြင့် အွန်လိုင်း ဘွတ်ကင်စာရင်းမှ ဖယ်လိုက်ပါပြီ။ ဘွတ်ကင်မှတ်တမ်းနှင့် report များ မပြောင်းလဲပါ။",
+  "onlineBookingAutoDeletedStale": "၂၄ နာရီကြာသဖြင့် အလိုအလျောက် ဖယ်လိုက်ပါပြီ။ ဘွတ်ကင်မှတ်တမ်းနှင့် report များ မပြောင်းလဲပါ။",
+  "onlineBookingAutoDeletedPendingTimeout": "ငွေပေးချေမှု စစ်ဆေးရန် ၂၄ နာရီ ကျော်သွားသဖြင့် တောင်းဆိုမှုကို ဖယ်ပြီး slot ပြန်လွှတ်လိုက်ပါပြီ။",
+  "dismiss": "ပိတ်မည်",
+  "onlineBookingHoldWindow": "Customer က ငွေလွှဲရန် ၁၀ မိနစ် ရှိသည်။"
 }

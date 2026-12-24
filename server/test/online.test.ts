@@ -143,7 +143,7 @@ describe('online booking and MMQR prepayment', () => {
     const hold = await createHold();
     expect(hold.status).toBe(201);
     expect(hold.body).toMatchObject({
-      holdMinutes: 15,
+      holdMinutes: 10,
       onlineBooking: {
         teamName: 'Client FC',
         date,
@@ -160,6 +160,10 @@ describe('online booking and MMQR prepayment', () => {
       },
     });
     const id = hold.body.onlineBooking.id as string;
+    const holdRemainingMs =
+      Date.parse(hold.body.onlineBooking.holdExpiresAt) - Date.now();
+    expect(holdRemainingMs).toBeGreaterThan(9 * 60 * 1000);
+    expect(holdRemainingMs).toBeLessThanOrEqual(10 * 60 * 1000 + 2000);
 
     const heldSchedule = await request(app).get(schedulePath());
     const heldSlot = heldSchedule.body.slots.find(
@@ -673,6 +677,339 @@ describe('online booking and MMQR prepayment', () => {
     );
     expect(daily.status).toBe(200);
     expect(daily.body.income).toBe(15000);
+  });
+
+  it('allows deleting finished requests only and keeps the linked Booking ledger', async () => {
+    await enableOnlineBooking();
+
+    // Active holds can never be manually deleted from the requests list.
+    const awaiting = await createHold('09:00');
+    const awaitingId = awaiting.body.onlineBooking.id as string;
+    const deleteAwaiting = await auth(
+      owner.token,
+      request(app).delete(`/api/v1/online-bookings/${awaitingId}`),
+    );
+    expect(deleteAwaiting.status).toBe(409);
+    expect(deleteAwaiting.body.error.code).toBe('ONLINE_BOOKING_NOT_DELETABLE');
+
+    const pending = await createHold('10:00');
+    const pendingId = pending.body.onlineBooking.id as string;
+    expect((await pay(pendingId)).status).toBe(200);
+    const deletePending = await auth(
+      owner.token,
+      request(app).delete(`/api/v1/online-bookings/${pendingId}`),
+    );
+    expect(deletePending.status).toBe(409);
+    expect(deletePending.body.error.code).toBe('ONLINE_BOOKING_NOT_DELETABLE');
+
+    // A confirmed request can be hidden from the list; its Booking row and
+    // income reports stay exactly as they were.
+    const approved = await auth(
+      owner.token,
+      request(app).post(`/api/v1/online-bookings/${pendingId}/approve`),
+    ).send({});
+    expect(approved.status).toBe(200);
+    const bookingId = approved.body.booking._id as string;
+
+    const dailyBefore = await auth(
+      owner.token,
+      request(app).get(`/api/v1/reports/daily?date=${date}`),
+    );
+    const deleted = await auth(
+      owner.token,
+      request(app).delete(`/api/v1/online-bookings/${pendingId}`),
+    );
+    expect(deleted.status).toBe(200);
+    expect(deleted.body.onlineBooking).toMatchObject({
+      id: pendingId,
+      status: 'confirmed',
+      bookingId,
+      deletedBy: 'owner',
+      deleteReason: 'manual',
+    });
+    expect(deleted.body.onlineBooking.deletedAt).toBeTruthy();
+
+    const list = await auth(owner.token, request(app).get('/api/v1/online-bookings'));
+    expect(list.body.total).toBe(1);
+    expect(list.body.items[0].id).toBe(awaitingId);
+
+    const bookings = await auth(owner.token, request(app).get(`/api/v1/bookings?date=${date}`));
+    expect(bookings.body.total).toBe(1);
+    expect(bookings.body.items[0]._id).toBe(bookingId);
+    const daily = await auth(
+      owner.token,
+      request(app).get(`/api/v1/reports/daily?date=${date}`),
+    );
+    expect(daily.status).toBe(200);
+    expect(daily.body).toEqual(dailyBefore.body);
+
+    // The archived marker is delivered through sync pull as a delete op.
+    const pull = await auth(
+      owner.token,
+      request(app).get('/api/v1/sync/pull?deviceId=test-device'),
+    );
+    const archived = pull.body.changes.find(
+      (entry: { collection: string; id: string }) =>
+        entry.collection === 'onlineBookings' && entry.id === pendingId,
+    );
+    expect(archived).toMatchObject({
+      op: 'delete',
+      data: {
+        id: pendingId,
+        deletedBy: 'owner',
+        deleteReason: 'manual',
+      },
+    });
+
+    // Deleting again is a 404; other owners cannot see/delete it.
+    const again = await auth(
+      owner.token,
+      request(app).delete(`/api/v1/online-bookings/${pendingId}`),
+    );
+    expect(again.status).toBe(404);
+    const other = await provisionOwner(app, {
+      phone: '09222222222',
+      ownerName: 'Other Owner',
+      fieldName: 'Other Field',
+    });
+    const otherDelete = await auth(
+      other.token,
+      request(app).delete(`/api/v1/online-bookings/${pendingId}`),
+    );
+    expect(otherDelete.status).toBe(404);
+
+    // Manual delete also works for rejected, cancelled and expired requests.
+    const rejectedHold = await createHold('12:00');
+    const rejectedId = rejectedHold.body.onlineBooking.id as string;
+    await pay(rejectedId);
+    await auth(
+      owner.token,
+      request(app).post(`/api/v1/online-bookings/${rejectedId}/reject`),
+    ).send({});
+    expect(
+      (
+        await auth(
+          owner.token,
+          request(app).delete(`/api/v1/online-bookings/${rejectedId}`),
+        )
+      ).status,
+    ).toBe(200);
+
+    await request(app).post(`/api/v1/public/online-bookings/${awaitingId}/cancel`);
+    expect(
+      (
+        await auth(
+          owner.token,
+          request(app).delete(`/api/v1/online-bookings/${awaitingId}`),
+        )
+      ).status,
+    ).toBe(200);
+
+    const expiredHold = await createHold('13:00');
+    const expiredId = expiredHold.body.onlineBooking.id as string;
+    await OnlineBookingModel.updateOne(
+      { _id: expiredId },
+      { $set: { holdExpiresAt: new Date(Date.now() - 1000) } },
+    );
+    expect(
+      (
+        await auth(
+          owner.token,
+          request(app).delete(`/api/v1/online-bookings/${expiredId}`),
+        )
+      ).status,
+    ).toBe(200);
+  });
+
+  it('refuses manual deletion when the owner subscription is suspended', async () => {
+    await enableOnlineBooking();
+    const hold = await createHold('09:00');
+    const id = hold.body.onlineBooking.id as string;
+    await request(app).post(`/api/v1/public/online-bookings/${id}/cancel`);
+
+    const { OwnerModel } = await import('../src/models/owner');
+    await OwnerModel.updateOne(
+      { _id: owner.owner.id },
+      { $set: { status: 'suspended' } },
+    );
+    const deleted = await auth(
+      owner.token,
+      request(app).delete(`/api/v1/online-bookings/${id}`),
+    );
+    expect(deleted.status).toBe(403);
+    expect(deleted.body.error.code).toBe('ACCOUNT_SUSPENDED');
+  });
+
+  it('auto-archives confirmed requests after match end without touching Booking', async () => {
+    await enableOnlineBooking();
+    const hold = await createHold('10:00');
+    const id = hold.body.onlineBooking.id as string;
+    await pay(id);
+    const approved = await auth(
+      owner.token,
+      request(app).post(`/api/v1/online-bookings/${id}/approve`),
+    ).send({});
+    const bookingId = approved.body.booking._id as string;
+
+    // Simulate the match end time having passed (yesterday in Myanmar time).
+    await OnlineBookingModel.updateOne(
+      { _id: id },
+      { $set: { date: addDays(myanmarNow().date, -1) } },
+    );
+
+    const dailyBefore = await auth(
+      owner.token,
+      request(app).get(`/api/v1/reports/daily?date=${date}`),
+    );
+    const list = await auth(owner.token, request(app).get('/api/v1/online-bookings'));
+    expect(list.body.total).toBe(0);
+
+    const notices = await auth(
+      owner.token,
+      request(app).get('/api/v1/online-bookings/notices'),
+    );
+    expect(notices.status).toBe(200);
+    expect(notices.body.items).toHaveLength(1);
+    expect(notices.body.items[0]).toMatchObject({
+      id,
+      status: 'confirmed',
+      deletedBy: 'system',
+      deleteReason: 'confirmed_ended',
+    });
+
+    // Linked Booking + income report remain intact after auto-archive.
+    const bookings = await auth(owner.token, request(app).get(`/api/v1/bookings?date=${date}`));
+    expect(bookings.body.total).toBe(1);
+    expect(bookings.body.items[0]._id).toBe(bookingId);
+    const daily = await auth(
+      owner.token,
+      request(app).get(`/api/v1/reports/daily?date=${date}`),
+    );
+    expect(daily.body).toEqual(dailyBefore.body);
+
+    const stored = await OnlineBookingModel.findById(id).lean();
+    expect(stored).toMatchObject({
+      deletedBy: 'system',
+      deleteReason: 'confirmed_ended',
+    });
+    expect(stored?.deletedAt).toBeTruthy();
+  });
+
+  it('auto-archives terminal requests 24 hours after their reference time', async () => {
+    await enableOnlineBooking();
+    const old = new Date(Date.now() - 25 * 60 * 60 * 1000);
+
+    const rejectedHold = await createHold('11:00');
+    const rejectedId = rejectedHold.body.onlineBooking.id as string;
+    await pay(rejectedId);
+    await auth(
+      owner.token,
+      request(app).post(`/api/v1/online-bookings/${rejectedId}/reject`),
+    ).send({});
+    await OnlineBookingModel.updateOne(
+      { _id: rejectedId },
+      { $set: { reviewedAt: old } },
+    );
+
+    const cancelledHold = await createHold('12:00');
+    const cancelledId = cancelledHold.body.onlineBooking.id as string;
+    await pay(cancelledId);
+    const cancelled = await request(app).post(
+      `/api/v1/public/online-bookings/${cancelledId}/cancel`,
+    );
+    expect(cancelled.status).toBe(200);
+    await OnlineBookingModel.updateOne(
+      { _id: cancelledId },
+      { $set: { cancelledAt: old } },
+    );
+
+    const expiredHold = await createHold('13:00');
+    const expiredId = expiredHold.body.onlineBooking.id as string;
+    await OnlineBookingModel.updateOne(
+      { _id: expiredId },
+      { $set: { holdExpiresAt: old, status: 'expired' } },
+    );
+
+    const list = await auth(owner.token, request(app).get('/api/v1/online-bookings'));
+    expect(list.body.total).toBe(0);
+
+    const notices = await auth(
+      owner.token,
+      request(app).get('/api/v1/online-bookings/notices'),
+    );
+    const byId = new Map<string, Record<string, unknown>>(
+      notices.body.items.map((item: Record<string, unknown>) => [item.id as string, item]),
+    );
+    for (const id of [rejectedId, cancelledId, expiredId]) {
+      expect(byId.get(id)).toMatchObject({
+        deletedBy: 'system',
+        deleteReason: 'stale_24h',
+      });
+    }
+  });
+
+  it('times out pending review after 24 hours, archives it, and releases the slot', async () => {
+    await enableOnlineBooking();
+    const hold = await createHold('14:00');
+    const id = hold.body.onlineBooking.id as string;
+    await pay(id);
+    const old = new Date(Date.now() - 25 * 60 * 60 * 1000);
+    await OnlineBookingModel.updateOne(
+      { _id: id },
+      { $set: { 'payment.submittedAt': old } },
+    );
+
+    const schedule = await request(app).get(schedulePath());
+    expect(
+      schedule.body.slots.find(
+        (slot: { startTime: string }) => slot.startTime === '14:00',
+      ),
+    ).toMatchObject({ available: true, pending: false });
+
+    const list = await auth(owner.token, request(app).get('/api/v1/online-bookings'));
+    expect(list.body.total).toBe(0);
+
+    const notices = await auth(
+      owner.token,
+      request(app).get('/api/v1/online-bookings/notices'),
+    );
+    expect(notices.body.items[0]).toMatchObject({
+      id,
+      status: 'expired',
+      deletedBy: 'system',
+      deleteReason: 'pending_timeout',
+      payment: { transactionRef: 'TXN-123456' },
+    });
+
+    const stored = await OnlineBookingModel.findById(id).lean();
+    expect(stored).toMatchObject({
+      status: 'expired',
+      deletedBy: 'system',
+      deleteReason: 'pending_timeout',
+    });
+
+    const bookings = await auth(owner.token, request(app).get(`/api/v1/bookings?date=${date}`));
+    expect(bookings.body.total).toBe(0);
+
+    // The released slot can be held again by another customer.
+    const rebook = await createHold('14:00');
+    expect(rebook.status).toBe(201);
+  });
+
+  it('does not archive an expired unpaid hold until 24 hours after expiry', async () => {
+    await enableOnlineBooking();
+    const hold = await createHold('15:00');
+    const id = hold.body.onlineBooking.id as string;
+    const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
+    await OnlineBookingModel.updateOne(
+      { _id: id },
+      { $set: { holdExpiresAt: twoHoursAgo } },
+    );
+
+    const list = await auth(owner.token, request(app).get('/api/v1/online-bookings'));
+    expect(list.body.total).toBe(1);
+    expect(list.body.items[0]).toMatchObject({ id, status: 'expired' });
+    expect(list.body.items[0].deletedAt).toBeNull();
   });
 
   it('pulls online booking requests through sync with payment details', async () => {
