@@ -255,7 +255,7 @@
 - `/admin` login (username/password — env `ADMIN_USERNAME`/`ADMIN_PASSWORD`); token ကို `sessionStorage` မှာ သိမ်း; sign out
 - Owners list + search (phone/owner/field/publicId) + filter status/access + paging; card မှာ plan/expiry/access/public link
 - Owner card: activate/suspend၊ configured plan များအတိုင်း extend (ဥပမာ +1 month/+3 months/+6 months/+1 year) သို့မဟုတ် custom months ထည့်၊ `Edit months…` ဖြင့် စုစုပေါင်းလ ပြန်ပြင်
-- Owner `Edit` modal အောက်တွင် **Delete account** — confirm နှစ်ဆင့်ပြီး `DELETE /admin/owners/:id`; owner + bookings/expenses/expense categories/settings ဖျက်; payment audit record များ ဆက်ရှိ (owner မရှိတော့သော record ကို `Deleted owner` + audit note ဖြင့်ပြ); ဖျက်ပြီးသား owner ရဲ့ login/old token/public link မအလုပ်လုပ်
+- Owner `Edit` modal အောက်တွင် **Delete account** — confirm နှစ်ဆင့်ပြီး `DELETE /admin/owners/:id`; owner + bookings/expenses/expense categories/online booking requests/settings ဖျက်; payment audit record များ ဆက်ရှိ (owner မရှိတော့သော record ကို `Deleted owner` + audit note ဖြင့်ပြ); ဖျက်ပြီးသား owner ရဲ့ login/old token/public link မအလုပ်လုပ်
 - Payments list (status filter + paging): approve (သက်တမ်းတိုး) / reject — review note ထည့်နိုင်; reviewed ကို repeat ရင် 409; card မှာ senderName (Transfer account name) နှင့် durationMonths ပြ; owner ဖျက်ထားသော record ကို audit အဖြစ် ဆက်ပြ (Deleted by owner marker)
 - Pricing & payment info edit: subscription plans (1/3/6/12 months preset + custom months + ဈေးနှုန်း; ရှိပြီးသား plan ကို `Edit` ဖြင့် လအရေအတွက်နှင့် ကျသင့်ငွေ ပြန်ပြင်နိုင်ပြီး ချက်ချင်း save)၊ KBZPay/WavePay/bank အချက်အလက်, instructions — /public/platform မှာ ချက်ချင်းထင်ဟပ်; custom months rate = 1-month plan price
 - Web panel light & dark mode toggle (login နှင့် app topbar); localStorage မှတ်ထား; first load တွင် system preference လိုက်
@@ -310,6 +310,7 @@
 | FR-41  | App နှင့် public schedule တွင် လက်ရှိ Myanmar အချိန် (AM/PM) ပြပြီး လက်ရှိ slot/booking ကို highlight ပြ | Must |
 | FR-42  | ပွဲမစမီ cancel လုပ်သော ပွဲများကို နေ့စဉ် cancelled စာရင်း/count မှ မထည့်; slot ပြန်လွတ်/ပြန်ဘွတ်ကင်ရ; record မဖျက် | Must |
 | FR-43  | Admin က အသုံးမပြုတော့သော owner account ကို Edit modal မှ delete လုပ်နိုင် (data ဖျက်; payment audit ကျန်) | Must |
+| FR-44  | Admin User Management — Total / Active (active access) / Expired / Suspended / Trial–Paid counts, new users (7 days), data totals, per-owner data summary (bookings/expenses/online requests), accurate server-side access filter + pagination | Must |
 
 ---
 
@@ -350,7 +351,7 @@
 | BR-37 | Plan catalog တွင် `durationMonths` 1–120 နှင့် `price` > 0 ဖြစ်ရမည်; duration ထပ်မရ (server `400 VALIDATION_ERROR`)။ Admin က existing plan ရဲ့ လနှင့် ကျသင့်ငွေကို `Edit` modal မှ ပြင်ပြီး `PUT /admin/platform-settings` ဖြင့် ချက်ချင်း save လုပ်သည်; 1-month plan price ပြောင်းရင် owner custom months rate ချက်ချင်းပြောင်းသည်။ |
 | BR-38 | Current-time highlight — `now` သည် Myanmar wall clock (UTC+6:30) ဖြင့် slot `[startTime, endTime)` အတွင်းရှိလျှင် အဲဒီ slot/booking ကို highlight ပြသည်; app ticker 10s, public page clock 15s (data 60s refresh); storage/API က `HH:mm` 24h, UI က 12h AM/PM။ |
 | BR-39 | Advance cancellation — `cancelledAt` (true UTC) သည် ပွဲ `date + startTime` (Myanmar wall clock) မတိုင်မီဖြစ်လျှင် slot release သာ; နေ့စဉ် cancelled count/list နှင့် day view cancelled tile မှ ဖယ်ပြီး slot ပြန်လွတ်စေသည်။ Late cancellation (cancel ချိန် ≥ start) က cancelled စာရင်း/count ထဲ ပါသည်။ Record ကို ဘယ်တော့မှ မဖျက်ပါ; မအမ်း deposit ဝင်ငွေ ဆက်တွက်သည်။ |
-| BR-40 | Admin owner delete — `DELETE /admin/owners/:id` သည် owner + tenant data (bookings, expenses, expense categories, settings) ကို hard delete လုပ်ပြီး payments ကို audit အတွက် ချန်ထားသည်; owner auth middleware က owner မရှိတော့လျှင် `401 UNAUTHORIZED` ပြန်; Edit modal မှ confirm နှစ်ဆင့်ဖြင့်သာ ဖျက်နိုင်သည်။ |
+| BR-40 | Admin owner delete — `DELETE /admin/owners/:id` သည် owner + tenant data (bookings, expenses, expense categories, online booking requests, settings) ကို hard delete လုပ်ပြီး payments ကို audit အတွက် ချန်ထားသည်; owner auth middleware က owner မရှိတော့လျှင် `401 UNAUTHORIZED` ပြန်; Edit modal မှ confirm နှစ်ဆင့်ဖြင့်သာ ဖျက်နိုင်သည်။ |
 | BR-26 | Public schedule link က owner ရဲ့ unique `publicId` (၁၀ လုံး hex) နဲ့ `/schedule/:publicId`; JSON `/api/v1/public/schedule/:publicId`။ |
 | BR-27 | Booking အချိန်မရောက်သေးဘဲ cancel လုပ်ထားတဲ့ record ကို day view မှာ free slot အဖြစ်ပြ (ပြန်ဘွတ်ကင်လုပ်နိုင်); အချိန်ကျော်သွားပြီးမှ cancel လုပ်ထားတာကို cancelled အဖြစ်ပြ။ Record ကို မဖျက်ဘဲ သိမ်းထား။ |
 | BR-28 | Past slot ကို အသစ်မှတ်တမ်းတင်ရင် "အချိန်ကျော်သွားပါပြီ" confirm ပြီးမှ `completed` / `cancelled` ၂ မျိုးသာ ခွင့်ပြု။ |
@@ -485,3 +486,16 @@
 | Local schema v9 | Drift schema **v9** — `online_booking_notices` (auto-delete in-app notice, `dismissedAt`) နှင့် `online_booking_alerts` (`bookingId` dedupe) table နှစ်ခုထည့်သည်; sign-out cleanup တွင် ဖျက်သည်။ |
 | Platform build | Android `compileSdk = 37` (plugin requirement), core library desugaring `desugar_jdk_libs:2.1.4`, `multiDexEnabled = true`, `POST_NOTIFICATIONS` + `VIBRATE`, custom monochrome notification icon; iOS AppDelegate `UNUserNotificationCenter` delegate။ |
 | Tests | Server **87 tests / 10 suites** pass (`online.test.ts` 20 tests — Delete gating, subscription gate, confirmed/terminal/pending-timeout auto-archive, 24h logic, ledger preservation, 10-minute hold); Flutter **186 tests** pass (repository/alert/notice/sync/model + widget Delete dialog/success/error/read-only/notice banner/phone notification); `flutter analyze` clean; server lint/typecheck/build clean; Android debug APK build verified |
+
+---
+
+## 13. Requirement အသစ် — Admin User Management (stats + owner data summary) (ပြီး)
+
+| အပိုင်း | အကောင်အထည်ဖော်မှု |
+| ------- | ------------------- |
+| Summary stats API | `GET /api/v1/admin/stats` — `owners: { total, active, expired, suspended, trial, paid, newLast7Days }` နှင့် `data: { bookings, expenses, onlineBookings, pendingPayments }`။ **Active user** = `status: "active"` နှင့် `planExpiresAt > now` (active access); expired/suspended ကို သီးသန့်ရေတွက်သည်။ |
+| Owner data summary | `GET /admin/owners` နှင့် `GET /admin/owners/:id` တွင် owner တစ်ဦးချင်းရဲ့ `counts: { bookings, expenses, onlineBookings }` ပါသည်; patch/extend/plan-months response များတွင်လည်း ပါသည်။ UI owner card တွင် data summary ပြသည်။ |
+| Access filter fix | `GET /admin/owners?access=active|expired|suspended` ကို server-side Mongo query ဖြင့် စစ်ပြီး `total`/pagination နှင့် ကိုက်ညီစေသည် (ယခင် page လုပ်ပြီးမှ filter လုပ်သဖြင့် total မမှန်ခြင်း ပြင်သည်)။ |
+| Admin UI | **User management** tab — Total users / Active users / Expired / Suspended / Trial–Paid summary cards; Bookings / Expenses / Online requests / Pending payments data cards; owner search + status/access filter; per-owner counts နှင့် manage actions (suspend/activate, extend, edit plan months/expiry, delete) အားလုံး ဆက်ရှိ။ Assets `admin.css?v=16`, `admin.js?v=15`။ |
+| Delete cascade | Owner delete တွင် `OnlineBooking` records ပါ ဖျက်သည်; payment audit records ဆက်ရှိသည်။ |
+| Tests | `server/test/admin.test.ts` — stats/filter/counts/delete cascade tests အသစ်; server lint/typecheck/test/build pass။ |

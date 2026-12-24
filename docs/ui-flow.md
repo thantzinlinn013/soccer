@@ -377,12 +377,14 @@ Browser → http://<host>/admin
 Login (ADMIN_USERNAME / ADMIN_PASSWORD) → token in sessionStorage
   ▼
 Tabs:
-  ├── Owners
-  │     search (phone/owner/field/publicId) + status + access filter + paging
-  │     card: owner/field/phone/plan duration/expiry/access/public link
+  ├── User management
+  │     summary cards: Total users (+ new in 7 days), Active users (active access / subscription), Expired, Suspended, Trial / Paid
+  │     data cards: Bookings, Expenses, Online requests, Pending payments
+  │     search (phone/owner/field/publicId) + status + access filter (accurate server-side) + paging
+  │     card: owner/field/phone/plan duration/expiry/access/public link + data summary (bookings · expenses · online)
   │     badge: remaining months/days from today to expiry (Myanmar date, 30-day months; e.g. Dec 23, 2026 → May 22, 2027 = 5 months; leftover days show as `X months Y days`); extend response updates badge + expiry immediately
   │     `Edit` beside month badge → modal (Months from today 1–120 + expiry datetime; changing months auto-sets expiry = today + durationDays(months); editing expiry auto-updates months + live badge preview; `Recalculate expiry from today` button; Save sends both and updates card immediately)
-  │     modal အောက်က Danger zone: `Delete account…` → confirm နှစ်ဆင့် (`Keep account` / `Delete permanently`) → DELETE /admin/owners/:id → owner + bookings/expenses/categories/settings ဖျက်; payments audit ကျန်; card/list refresh
+  │     modal အောက်က Danger zone: `Delete account…` → confirm နှစ်ဆင့် (`Keep account` / `Delete permanently`) → DELETE /admin/owners/:id → owner + bookings/expenses/categories/online booking requests/settings ဖျက်; payments audit ကျန်; card/list refresh
   │     actions: Suspend / Activate, configured plan extend buttons (+1 month / +3 months / …) + Custom months…
   ├── Payments
   │     filter (pending default / all / approved / rejected) + paging
@@ -403,7 +405,7 @@ Sign out → POST /admin/logout → token revoke + sessionStorage clear
 - Dark mode က CSS variables (`[data-theme="dark"]`) + `color-scheme` ဖြင့် login, cards, forms, badges, toast အားလုံး လိုက်ပြောင်း; accent button text contrast ကို dark အတွက် သီးသန့် သတ်မှတ်။
 - Reviewed payment ကို ထပ် approve/reject လုပ်ရင် "already reviewed" error ပြ။
 - Owner account ဖျက်ထားသော payment ကို approve/reject မပြတော့ဘဲ "Owner account was deleted; this payment record is kept for audit." note ပြသည်။
-- Admin assets cache version: `?v=15` (blue/white production UI + owner delete UI); public schedule CSS `?v=4` / JS `?v=3`; privacy CSS `?v=3`; logo `?v=2`။
+- Admin assets cache version: `admin.css?v=16`, `admin.js?v=15` (User management stats + data counts); public schedule CSS `?v=4` / JS `?v=3`; privacy CSS `?v=3`; logo `?v=2`။
 - **Blue/White Design System (production UI/UX)** — App, admin, public schedule နှင့် privacy အားလုံးတွင် primary blue `#2563EB` / deep `#1D4ED8` / dark `#1E40AF`, soft `#EFF6FF`, container `#DBEAFE`, sky tertiary `#0EA5E9`, ink `#0F172A`, muted `#64748B`, line `#E2E8F0`, page `#F5F8FF`; dark mode navy `#070D1A`/`#0F172A`/primary `#60A5FA`။ Rounded 14–24 cards/inputs/buttons/dialogs, gradient hero cards, modern tabs/chips/segmented controls, elevated blue FAB။ Theme colors ကို app `AppTheme` နှင့် web CSS variables များမှ ဗဟိုချုပ်ထိန်းသည်။
 
 ### 3.17 Online Booking Requests — Delete, auto-delete notice, phone notification (2026-12-24)
@@ -490,4 +492,5 @@ pending_review detection (30s periodic sync + list refresh + sync pull):
 - [x] Expired/suspended = read-only + renewal via manual payment notice; admin approves/rejects in web panel
 - [x] Sign out clears local data + device lock; language + theme stay
 - [x] Admin panel = separate web app at `/admin`, English, sessionStorage token
+- [x] Admin User management = Total / Active (active access) / Expired / Suspended / Trial–Paid stats + data totals + per-owner data counts; access filter accurate server-side; owner delete cascade includes online bookings
 - [x] Online booking owner Delete = list-only soft delete; active holds cannot be deleted; auto-delete notices only in Online booking screen; pending-review phone notification title fixed Myanmar title (local polling; FCM/APNs not yet configured)

@@ -8,6 +8,7 @@ import { authRateLimit } from '../middleware/rateLimit';
 import { BookingModel } from '../models/booking';
 import { ExpenseModel } from '../models/expense';
 import { ExpenseCategoryModel } from '../models/expenseCategory';
+import { OnlineBookingModel } from '../models/onlineBooking';
 import {
   OWNER_STATUSES,
   OwnerModel,
@@ -133,6 +134,49 @@ function nullIfBlank(value: string | null | undefined): string | null {
   return trimmed.length === 0 ? null : trimmed;
 }
 
+export interface OwnerDataCounts {
+  bookings: number;
+  expenses: number;
+  onlineBookings: number;
+}
+
+async function countsByOwner(
+  ownerIds: string[],
+): Promise<Map<string, OwnerDataCounts>> {
+  const uniqueIds = [...new Set(ownerIds)];
+  if (uniqueIds.length === 0) return new Map();
+  const match = { $match: { ownerId: { $in: uniqueIds } } };
+  const group = { $group: { _id: '$ownerId', count: { $sum: 1 } } };
+  const [bookingRows, expenseRows, onlineRows] = await Promise.all([
+    BookingModel.aggregate<{ _id: string; count: number }>([match, group]),
+    ExpenseModel.aggregate<{ _id: string; count: number }>([match, group]),
+    OnlineBookingModel.aggregate<{ _id: string; count: number }>([match, group]),
+  ]);
+  const bookings = new Map(bookingRows.map((row) => [row._id, row.count]));
+  const expenses = new Map(expenseRows.map((row) => [row._id, row.count]));
+  const onlineBookings = new Map(onlineRows.map((row) => [row._id, row.count]));
+  const result = new Map<string, OwnerDataCounts>();
+  for (const ownerId of uniqueIds) {
+    result.set(ownerId, {
+      bookings: bookings.get(ownerId) ?? 0,
+      expenses: expenses.get(ownerId) ?? 0,
+      onlineBookings: onlineBookings.get(ownerId) ?? 0,
+    });
+  }
+  return result;
+}
+
+function ownerWithCounts(
+  owner: Parameters<typeof publicOwner>[0],
+  counts: OwnerDataCounts | undefined,
+  now = new Date(),
+) {
+  return {
+    ...publicOwner(owner, now),
+    counts: counts ?? { bookings: 0, expenses: 0, onlineBookings: 0 },
+  };
+}
+
 export const adminRouter = Router();
 
 /** Platform admin login. Credentials come from ADMIN_USERNAME/ADMIN_PASSWORD. */
@@ -155,11 +199,67 @@ adminRouter.post('/logout', async (request, response) => {
   response.json({ ok: true });
 });
 
+adminRouter.get('/stats', async (_request, response) => {
+  const now = new Date();
+  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const [
+    total,
+    active,
+    expired,
+    suspended,
+    trial,
+    newLast7Days,
+    bookings,
+    expenses,
+    onlineBookings,
+    pendingPayments,
+  ] = await Promise.all([
+    OwnerModel.countDocuments({}),
+    OwnerModel.countDocuments({ status: 'active', planExpiresAt: { $gt: now } }),
+    OwnerModel.countDocuments({ status: 'active', planExpiresAt: { $lte: now } }),
+    OwnerModel.countDocuments({ status: 'suspended' }),
+    OwnerModel.countDocuments({ plan: 'trial' }),
+    OwnerModel.countDocuments({ createdAt: { $gte: sevenDaysAgo } }),
+    BookingModel.countDocuments({}),
+    ExpenseModel.countDocuments({}),
+    OnlineBookingModel.countDocuments({}),
+    PaymentModel.countDocuments({ status: 'pending' }),
+  ]);
+
+  response.json({
+    owners: {
+      total,
+      active,
+      expired,
+      suspended,
+      trial,
+      paid: total - trial,
+      newLast7Days,
+    },
+    data: {
+      bookings,
+      expenses,
+      onlineBookings,
+      pendingPayments,
+    },
+    generatedAt: now.toISOString(),
+  });
+});
+
 adminRouter.get('/owners', async (request, response) => {
   const query = parse(ownerListSchema, request.query);
+  const now = new Date();
   const filter: Record<string, unknown> = {};
+  const and: Record<string, unknown>[] = [];
 
   if (query.status) filter.status = query.status;
+  if (query.access === 'active') {
+    and.push({ status: 'active' }, { planExpiresAt: { $gt: now } });
+  } else if (query.access === 'expired') {
+    and.push({ status: 'active' }, { planExpiresAt: { $lte: now } });
+  } else if (query.access === 'suspended') {
+    and.push({ status: 'suspended' });
+  }
   if (query.query) {
     const pattern = new RegExp(escapeRegex(query.query), 'i');
     filter.$or = [
@@ -169,6 +269,7 @@ adminRouter.get('/owners', async (request, response) => {
       { publicId: pattern },
     ];
   }
+  if (and.length > 0) filter.$and = and;
 
   const [owners, total] = await Promise.all([
     OwnerModel.find(filter)
@@ -178,10 +279,10 @@ adminRouter.get('/owners', async (request, response) => {
     OwnerModel.countDocuments(filter),
   ]);
 
-  const now = new Date();
-  const items = owners
-    .map((owner) => publicOwner(owner.toObject(), now))
-    .filter((owner) => !query.access || owner.access === query.access);
+  const counts = await countsByOwner(owners.map((owner) => owner._id));
+  const items = owners.map((owner) =>
+    ownerWithCounts(owner.toObject(), counts.get(owner._id), now),
+  );
 
   response.json({ items, total, page: query.page, limit: query.limit });
 });
@@ -189,7 +290,10 @@ adminRouter.get('/owners', async (request, response) => {
 adminRouter.get('/owners/:id', async (request, response) => {
   const owner = await OwnerModel.findById(request.params.id);
   if (!owner) throw notFound('Owner not found');
-  response.json({ owner: publicOwner(owner.toObject()) });
+  const counts = await countsByOwner([owner._id]);
+  response.json({
+    owner: ownerWithCounts(owner.toObject(), counts.get(owner._id)),
+  });
 });
 
 adminRouter.patch('/owners/:id', async (request, response) => {
@@ -200,7 +304,10 @@ adminRouter.patch('/owners/:id', async (request, response) => {
     { returnDocument: 'after', runValidators: true },
   );
   if (!owner) throw notFound('Owner not found');
-  response.json({ owner: publicOwner(owner.toObject()) });
+  const counts = await countsByOwner([owner._id]);
+  response.json({
+    owner: ownerWithCounts(owner.toObject(), counts.get(owner._id)),
+  });
 });
 
 adminRouter.delete('/owners/:id', async (request, response) => {
@@ -212,6 +319,7 @@ adminRouter.delete('/owners/:id', async (request, response) => {
     BookingModel.deleteMany({ ownerId }),
     ExpenseModel.deleteMany({ ownerId }),
     ExpenseCategoryModel.deleteMany({ ownerId }),
+    OnlineBookingModel.deleteMany({ ownerId }),
     SettingsModel.deleteOne({ _id: ownerId }),
   ]);
   await owner.deleteOne();
@@ -251,7 +359,10 @@ adminRouter.post('/owners/:id/extend', async (request, response) => {
 
   extendOwnerPlanMonths(owner, months, planKey);
   await owner.save();
-  response.json({ owner: publicOwner(owner.toObject()) });
+  const counts = await countsByOwner([owner._id]);
+  response.json({
+    owner: ownerWithCounts(owner.toObject(), counts.get(owner._id)),
+  });
 });
 
 adminRouter.post('/owners/:id/plan-months', async (request, response) => {
@@ -266,7 +377,10 @@ adminRouter.post('/owners/:id/plan-months', async (request, response) => {
     body.planExpiresAt ? new Date(body.planExpiresAt) : undefined,
   );
   await owner.save();
-  response.json({ owner: publicOwner(owner.toObject()) });
+  const counts = await countsByOwner([owner._id]);
+  response.json({
+    owner: ownerWithCounts(owner.toObject(), counts.get(owner._id)),
+  });
 });
 
 adminRouter.get('/payments', async (request, response) => {

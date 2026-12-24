@@ -459,6 +459,74 @@ textarea:focus {
   width: auto;
 }
 
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.stats-grid-data {
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--card-shadow);
+  padding: 14px 16px;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stat-card .stat-label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.stat-card strong {
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.stat-card .stat-sub {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.stat-card.stat-active {
+  border-color: var(--blue-100);
+  background: linear-gradient(135deg, var(--blue-50), var(--surface));
+}
+
+.stat-card.stat-active strong {
+  color: var(--blue-700);
+}
+
+.stat-card.stat-warn strong {
+  color: var(--amber-700);
+}
+
+.stat-card.stat-danger strong {
+  color: var(--red-600);
+}
+
+.stats-grid-data .stat-card {
+  padding: 10px 14px;
+  background: var(--field);
+  box-shadow: none;
+}
+
+.stats-grid-data .stat-card strong {
+  font-size: 20px;
+}
+
 .cards {
   display: grid;
   gap: 12px;

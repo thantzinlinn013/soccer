@@ -34,6 +34,8 @@
     ownerAccess: document.getElementById('owner-access'),
     ownerRefresh: document.getElementById('owner-refresh'),
     ownerError: document.getElementById('owner-error'),
+    statsGrid: document.getElementById('stats-grid'),
+    dataStatsGrid: document.getElementById('data-stats-grid'),
     ownersList: document.getElementById('owners-list'),
     ownerPrev: document.getElementById('owner-prev'),
     ownerNext: document.getElementById('owner-next'),
@@ -369,9 +371,82 @@
     );
   }
 
+  function statCard(label, value, sub, className) {
+    return (
+      '<div class="stat-card' +
+      (className ? ' ' + className : '') +
+      '">' +
+      '<span class="stat-label">' +
+      escapeHtml(label) +
+      '</span>' +
+      '<strong>' +
+      escapeHtml(value) +
+      '</strong>' +
+      (sub ? '<span class="stat-sub">' + escapeHtml(sub) + '</span>' : '') +
+      '</div>'
+    );
+  }
+
+  function renderStats(stats) {
+    var owners = (stats && stats.owners) || {};
+    var data = (stats && stats.data) || {};
+    if (nodes.statsGrid) {
+      nodes.statsGrid.innerHTML =
+        statCard(
+          'Total users',
+          String(owners.total || 0),
+          (owners.newLast7Days || 0) + ' new in 7 days',
+          ''
+        ) +
+        statCard(
+          'Active users',
+          String(owners.active || 0),
+          'Active access / subscription',
+          'stat-active'
+        ) +
+        statCard(
+          'Expired',
+          String(owners.expired || 0),
+          'Subscription ended',
+          'stat-warn'
+        ) +
+        statCard(
+          'Suspended',
+          String(owners.suspended || 0),
+          'Blocked by admin',
+          'stat-danger'
+        ) +
+        statCard(
+          'Trial / Paid',
+          String(owners.trial || 0) + ' / ' + String(owners.paid || 0),
+          'Accounts by plan type',
+          ''
+        );
+    }
+    if (nodes.dataStatsGrid) {
+      nodes.dataStatsGrid.innerHTML =
+        statCard('Bookings', String(data.bookings || 0), '', '') +
+        statCard('Expenses', String(data.expenses || 0), '', '') +
+        statCard('Online requests', String(data.onlineBookings || 0), '', '') +
+        statCard('Pending payments', String(data.pendingPayments || 0), '', '');
+    }
+  }
+
+  async function loadStats() {
+    try {
+      var stats = await api('GET', '/stats');
+      renderStats(stats);
+    } catch (error) {
+      if (error.message !== 'Unauthorized') {
+        renderStats(null);
+      }
+    }
+  }
+
   function ownerCard(owner) {
     var suspended = owner.status === 'suspended';
     var publicPath = '/schedule/' + encodeURIComponent(owner.publicId);
+    var counts = owner.counts || {};
     var remaining = ownerRemaining(owner);
     var remainingLabel =
       owner.plan === 'trial'
@@ -419,6 +494,14 @@
       '</div>' +
       '<div><span>Public ID</span>' +
       escapeHtml(owner.publicId) +
+      '</div>' +
+      '<div><span>Data</span>' +
+      escapeHtml(String(counts.bookings || 0)) +
+      ' bookings · ' +
+      escapeHtml(String(counts.expenses || 0)) +
+      ' expenses · ' +
+      escapeHtml(String(counts.onlineBookings || 0)) +
+      ' online' +
       '</div>' +
       '</div>' +
       '<div class="actions">' +
@@ -473,6 +556,7 @@
       state.owners.items = data.items || [];
       state.owners.total = data.total || 0;
       renderOwners();
+      await loadStats();
     } catch (error) {
       if (error.message !== 'Unauthorized') {
         showError(nodes.ownerError, error.message);

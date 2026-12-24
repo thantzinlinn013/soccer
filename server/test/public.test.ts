@@ -171,6 +171,8 @@ describe('public schedule', () => {
     expect(admin.status).toBe(200);
     expect(admin.text).toContain('admin.js');
     expect(admin.text).toContain('/admin-assets/theme.js');
+    expect(admin.text).toContain('User management');
+    expect(admin.text).toContain('stats-grid');
     expect(admin.text).not.toContain('localStorage.getItem');
 
     const theme = await request(app).get('/admin-assets/theme.js');

@@ -4,6 +4,7 @@ import { createApp } from '../src/app';
 import { BookingModel } from '../src/models/booking';
 import { ExpenseModel } from '../src/models/expense';
 import { ExpenseCategoryModel } from '../src/models/expenseCategory';
+import { OnlineBookingModel } from '../src/models/onlineBooking';
 import { OwnerModel, remainingPlanDuration } from '../src/models/owner';
 import { PaymentModel } from '../src/models/payment';
 import { SettingsModel } from '../src/models/settings';
@@ -97,6 +98,138 @@ describe('platform admin', () => {
       .get(`/api/v1/admin/owners/${first.owner.id}`)
       .set('Authorization', `Bearer ${token}`);
     expect(details.body.owner.fieldName).toBe('Renamed Field');
+  });
+
+  it('reports account stats, filters by access accurately, and includes data counts', async () => {
+    const active = await provisionOwner(app);
+    const expired = await provisionOwner(app, {
+      phone: '09987654322',
+      ownerName: 'Expired Owner',
+      fieldName: 'Expired Field',
+    });
+    const suspended = await provisionOwner(app, {
+      phone: '09987654323',
+      ownerName: 'Suspended Owner',
+      fieldName: 'Suspended Field',
+    });
+    await OwnerModel.updateOne(
+      { _id: expired.owner.id },
+      { $set: { planExpiresAt: new Date(Date.now() - 60_000) } },
+    );
+    const token = await adminToken();
+    await request(app)
+      .patch(`/api/v1/admin/owners/${suspended.owner.id}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ status: 'suspended' });
+
+    await BookingModel.create({
+      _id: 'count-booking-1',
+      ownerId: active.owner.id,
+      teamName: 'Count FC',
+      date: '2026-12-25',
+      startTime: '10:00',
+      durationMinutes: 60,
+      endTime: '11:00',
+      price: 15000,
+    });
+    await ExpenseModel.create({
+      _id: 'count-expense-1',
+      ownerId: active.owner.id,
+      date: '2026-12-24',
+      category: 'water',
+      amount: 5000,
+    });
+    await OnlineBookingModel.create({
+      _id: 'count-online-1',
+      ownerId: active.owner.id,
+      teamName: 'Online Client',
+      phone: '09111111111',
+      date: '2026-12-26',
+      startTime: '12:00',
+      durationMinutes: 60,
+      endTime: '13:00',
+      price: 15000,
+      status: 'pending_review',
+      holdExpiresAt: new Date(Date.now() + 10 * 60_000),
+    });
+    await PaymentModel.create({
+      _id: 'count-payment-1',
+      ownerId: active.owner.id,
+      plan: 'monthly',
+      durationMonths: 1,
+      amount: 30000,
+      method: 'kbzpay',
+      senderName: 'Payer',
+      senderPhone: '09222222222',
+      reference: null,
+      note: null,
+      status: 'pending',
+    });
+
+    const stats = await request(app)
+      .get('/api/v1/admin/stats')
+      .set('Authorization', `Bearer ${token}`);
+    expect(stats.status).toBe(200);
+    expect(stats.body.owners).toMatchObject({
+      total: 3,
+      active: 1,
+      expired: 1,
+      suspended: 1,
+      trial: 3,
+      paid: 0,
+      newLast7Days: 3,
+    });
+    expect(stats.body.data).toEqual({
+      bookings: 1,
+      expenses: 1,
+      onlineBookings: 1,
+      pendingPayments: 1,
+    });
+    expect(stats.body.generatedAt).toEqual(expect.any(String));
+
+    const activeList = await request(app)
+      .get('/api/v1/admin/owners')
+      .query({ access: 'active' })
+      .set('Authorization', `Bearer ${token}`);
+    expect(activeList.status).toBe(200);
+    expect(activeList.body.total).toBe(1);
+    expect(activeList.body.items).toHaveLength(1);
+    expect(activeList.body.items[0]).toMatchObject({
+      id: active.owner.id,
+      access: 'active',
+      counts: { bookings: 1, expenses: 1, onlineBookings: 1 },
+    });
+
+    const expiredList = await request(app)
+      .get('/api/v1/admin/owners')
+      .query({ access: 'expired' })
+      .set('Authorization', `Bearer ${token}`);
+    expect(expiredList.body.total).toBe(1);
+    expect(expiredList.body.items[0].id).toBe(expired.owner.id);
+
+    const suspendedList = await request(app)
+      .get('/api/v1/admin/owners')
+      .query({ access: 'suspended' })
+      .set('Authorization', `Bearer ${token}`);
+    expect(suspendedList.body.total).toBe(1);
+    expect(suspendedList.body.items[0].id).toBe(suspended.owner.id);
+
+    const detail = await request(app)
+      .get(`/api/v1/admin/owners/${active.owner.id}`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(detail.body.owner.counts).toEqual({
+      bookings: 1,
+      expenses: 1,
+      onlineBookings: 1,
+    });
+
+    const removed = await request(app)
+      .delete(`/api/v1/admin/owners/${active.owner.id}`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(removed.status).toBe(200);
+    expect(
+      await OnlineBookingModel.countDocuments({ ownerId: active.owner.id }),
+    ).toBe(0);
   });
 
   it('extends an owner subscription by monthly and yearly plans', async () => {

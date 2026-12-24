@@ -8,7 +8,7 @@
     <link rel="icon" type="image/png" href="/public/logo.png?v=2" />
     <link rel="apple-touch-icon" href="/public/logo.png?v=2" />
     <script src="/admin-assets/theme.js"></script>
-    <link rel="stylesheet" href="/admin-assets/admin.css?v=15" />
+    <link rel="stylesheet" href="/admin-assets/admin.css?v=16" />
   </head>
   <body>
     <main id="login-view" class="login-shell">
@@ -58,14 +58,20 @@
       </header>
 
       <nav class="tabs" aria-label="Sections">
-        <button class="tab active" data-tab="owners" type="button">Owners</button>
+        <button class="tab active" data-tab="owners" type="button">User management</button>
         <button class="tab" data-tab="payments" type="button">Payments</button>
         <button class="tab" data-tab="settings" type="button">Pricing &amp; payment info</button>
       </nav>
 
       <section id="tab-owners" class="tab-panel">
         <div class="panel-head">
-          <h2>Owner accounts</h2>
+          <div>
+            <h2>User management</h2>
+            <p class="muted small-text">
+              View total and active owners, search accounts, and manage
+              subscriptions, access, and owner data.
+            </p>
+          </div>
           <div class="filters">
             <input id="owner-search" type="search" placeholder="Search phone, owner, field, public link" />
             <select id="owner-status" aria-label="Account status">
@@ -79,9 +85,11 @@
               <option value="expired">Expired</option>
               <option value="suspended">Suspended</option>
             </select>
-            <button id="owner-refresh" class="btn" type="button">Search</button>
+            <button id="owner-refresh" class="btn" type="button">Search / Refresh</button>
           </div>
         </div>
+        <div id="stats-grid" class="stats-grid" aria-live="polite"></div>
+        <div id="data-stats-grid" class="stats-grid stats-grid-data" aria-live="polite"></div>
         <p id="owner-error" class="error" role="alert" hidden></p>
         <div id="owners-list" class="cards"></div>
         <div class="pager">
@@ -259,8 +267,8 @@
             <strong>Delete owner account</strong>
             <p class="muted small-text">
               For accounts that are no longer used. This permanently removes the
-              owner login, bookings, expenses, expense categories and settings.
-              Payment records stay in admin for audit.
+              owner login, bookings, expenses, expense categories, online booking
+              requests and settings. Payment records stay in admin for audit.
             </p>
           </div>
           <button id="delete-owner-start" class="btn danger" type="button">
@@ -283,6 +291,6 @@
     </div>
 
     <div id="toast" class="toast" role="status" hidden></div>
-    <script src="/admin-assets/admin.js?v=14" defer></script>
+    <script src="/admin-assets/admin.js?v=15" defer></script>
   </body>
 </html>
