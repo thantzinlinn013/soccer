@@ -18,6 +18,7 @@ import {
   type ExpenseCategory,
 } from '../models/expenseCategory';
 import { autoCompleteExpiredBookings, findConflictingBooking } from '../services/bookings';
+import { withSlotLock } from '../services/slotLock';
 import {
   autoArchiveStaleOnlineBookings,
   findConflictingOnlineHold,
@@ -284,50 +285,6 @@ async function applyBookingChange(
 
   const status: BookingStatus = data.status;
   const endTime = endTimeFor(data.startTime, data.durationMinutes);
-
-  if (status !== 'cancelled') {
-    await autoArchiveStaleOnlineBookings(ownerId, new Date());
-    const [conflict, holdConflict] = await Promise.all([
-      findConflictingBooking(
-        ownerId,
-        { date: data.date, startTime: data.startTime, endTime },
-        change.id,
-      ),
-      findConflictingOnlineHold(
-        ownerId,
-        { date: data.date, startTime: data.startTime, endTime },
-        existing?.onlineBookingId ?? undefined,
-      ),
-    ]);
-    if (conflict) {
-      return {
-        collection: 'bookings',
-        id: change.id,
-        ok: false,
-        code: 'SLOT_TAKEN',
-        message: 'This time slot is already booked',
-        details: {
-          id: conflict._id,
-          startTime: conflict.startTime,
-          endTime: conflict.endTime,
-        },
-      };
-    }
-    if (holdConflict) {
-      return {
-        collection: 'bookings',
-        id: change.id,
-        ok: false,
-        code: 'SLOT_TAKEN',
-        message: 'This time slot is already booked or held',
-        details: {
-          startTime: holdConflict.startTime,
-          endTime: holdConflict.endTime,
-        },
-      };
-    }
-  }
-
   const cancelledNow = status === 'cancelled' && existing?.status !== 'cancelled';
   const fields = {
     teamName: data.teamName,
@@ -346,37 +303,90 @@ async function applyBookingChange(
     updatedAt: incomingUpdatedAt,
   };
 
-  try {
-    if (existing) {
-      existing.set(fields);
-      if (cancelledNow) existing.cancelledBy = 'owner';
-      await existing.save({ timestamps: false });
-    } else {
-      const created = new BookingModel({
-        _id: change.id,
-        ownerId,
-        ...fields,
-        source: 'manual',
-        paymentStatus: 'unpaid',
-        paidAmount: 0,
-        cancelledBy: status === 'cancelled' ? 'owner' : null,
-        onlineBookingId: null,
-        createdAt: data.createdAt ? new Date(data.createdAt) : incomingUpdatedAt,
-      });
-      await created.save({ timestamps: false });
+  const persist = async (): Promise<ChangeResult> => {
+    if (status !== 'cancelled') {
+      await autoArchiveStaleOnlineBookings(ownerId, new Date());
+      const [conflict, holdConflict] = await Promise.all([
+        findConflictingBooking(
+          ownerId,
+          { date: data.date, startTime: data.startTime, endTime },
+          change.id,
+        ),
+        findConflictingOnlineHold(
+          ownerId,
+          { date: data.date, startTime: data.startTime, endTime },
+          existing?.onlineBookingId ?? undefined,
+        ),
+      ]);
+      if (conflict) {
+        return {
+          collection: 'bookings',
+          id: change.id,
+          ok: false,
+          code: 'SLOT_TAKEN',
+          message: 'This time slot is already booked',
+          details: {
+            id: conflict._id,
+            startTime: conflict.startTime,
+            endTime: conflict.endTime,
+          },
+        };
+      }
+      if (holdConflict) {
+        return {
+          collection: 'bookings',
+          id: change.id,
+          ok: false,
+          code: 'SLOT_TAKEN',
+          message: 'This time slot is already booked or held',
+          details: {
+            startTime: holdConflict.startTime,
+            endTime: holdConflict.endTime,
+          },
+        };
+      }
     }
-  } catch (error) {
-    if (isDuplicateSlot(error)) {
-      return {
-        collection: 'bookings',
-        id: change.id,
-        ok: false,
-        code: 'SLOT_TAKEN',
-        message: 'This time slot is already booked',
-      };
+
+    try {
+      if (existing) {
+        existing.set(fields);
+        if (cancelledNow) existing.cancelledBy = 'owner';
+        await existing.save({ timestamps: false });
+      } else {
+        const created = new BookingModel({
+          _id: change.id,
+          ownerId,
+          ...fields,
+          source: 'manual',
+          paymentStatus: 'unpaid',
+          paidAmount: 0,
+          cancelledBy: status === 'cancelled' ? 'owner' : null,
+          onlineBookingId: null,
+          createdAt: data.createdAt ? new Date(data.createdAt) : incomingUpdatedAt,
+        });
+        await created.save({ timestamps: false });
+      }
+    } catch (error) {
+      if (isDuplicateSlot(error)) {
+        return {
+          collection: 'bookings',
+          id: change.id,
+          ok: false,
+          code: 'SLOT_TAKEN',
+          message: 'This time slot is already booked',
+        };
+      }
+      throw error;
     }
-    throw error;
-  }
+
+    return { collection: 'bookings', id: change.id, ok: true, status: 'applied' };
+  };
+
+  const outcome =
+    status === 'cancelled'
+      ? await persist()
+      : await withSlotLock(ownerId, data.date, persist);
+  if (!outcome.ok) return outcome;
 
   // Keep the customer-facing online request/ticket in sync with owner edits
   // and cancellations made from the app (which arrive through sync push).
@@ -401,7 +411,7 @@ async function applyBookingChange(
     );
   }
 
-  return { collection: 'bookings', id: change.id, ok: true, status: 'applied' };
+  return outcome;
 }
 
 async function applyExpenseChange(

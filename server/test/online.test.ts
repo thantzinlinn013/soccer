@@ -317,6 +317,51 @@ describe('online booking and MMQR prepayment', () => {
     expect(bookings.body.items[0]._id).toBe(bookingId);
   });
 
+  it('prevents a public hold and a manual booking racing for overlapping times', async () => {
+    await enableOnlineBooking();
+
+    const [manual, hold] = await Promise.all([
+      auth(owner.token, request(app).post('/api/v1/bookings')).send({
+        teamName: 'Manual FC',
+        date,
+        startTime: '10:30',
+        durationMinutes: 60,
+        price: 15000,
+      }),
+      createHold('10:00'),
+    ]);
+    // Public slot 10:00-11:00 overlaps manual 10:30-11:30: exactly one wins.
+    expect([manual.status, hold.status].sort()).toEqual([201, 409]);
+    const conflict = manual.status === 409 ? manual : hold;
+    expect(conflict.body.error.code).toBe('SLOT_TAKEN');
+  });
+
+  it('prevents an owner approval and a manual booking racing for overlapping times', async () => {
+    await enableOnlineBooking();
+    const hold = await createHold('10:00');
+    const id = hold.body.onlineBooking.id as string;
+    expect((await pay(id)).status).toBe(200);
+
+    const [approved, manual] = await Promise.all([
+      auth(owner.token, request(app).post(`/api/v1/online-bookings/${id}/approve`)).send({}),
+      auth(owner.token, request(app).post('/api/v1/bookings')).send({
+        teamName: 'Manual FC',
+        date,
+        startTime: '10:30',
+        durationMinutes: 60,
+        price: 15000,
+      }),
+    ]);
+    expect([approved.status, manual.status].sort()).toEqual([200, 409]);
+    const conflict = approved.status === 409 ? approved : manual;
+    expect(conflict.body.error.code).toBe('SLOT_TAKEN');
+
+    const bookings = await auth(owner.token, request(app).get(`/api/v1/bookings?date=${date}`));
+    expect(bookings.body.total).toBe(1);
+    const stored = await OnlineBookingModel.findById(id);
+    expect(stored!.status).toBe(approved.status === 200 ? 'confirmed' : 'pending_review');
+  });
+
   it('treats a paid cancellation as non-refundable and keeps the income', async () => {
     await enableOnlineBooking();
     const hold = await createHold('11:00');

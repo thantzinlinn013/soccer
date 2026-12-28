@@ -13,6 +13,7 @@ import { PlatformSettingsModel } from '../../src/models/platformSettings';
 import { PushTokenModel } from '../../src/models/pushToken';
 import { RevokedToken } from '../../src/models/revokedToken';
 import { SettingsModel } from '../../src/models/settings';
+import { SlotLockModel } from '../../src/models/slotLock';
 import { SupportMessageModel } from '../../src/models/supportMessage';
 
 export const TEST_DEVICE_ID = 'test-device-0001';
@@ -66,6 +67,7 @@ export async function connectTestDb(): Promise<void> {
     RevokedToken.init(),
     SupportMessageModel.init(),
     PushTokenModel.init(),
+    SlotLockModel.init(),
   ]);
 }
 

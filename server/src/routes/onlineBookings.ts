@@ -11,6 +11,7 @@ import {
   type OnlineBooking,
 } from '../models/onlineBooking';
 import { autoCompleteExpiredBookings, findConflictingBooking } from '../services/bookings';
+import { withSlotLock } from '../services/slotLock';
 import {
   autoArchiveStaleOnlineBookings,
   findConflictingOnlineHold,
@@ -171,92 +172,96 @@ onlineBookingsRouter.post(
       throw new ApiError(409, 'SLOT_PAST', 'This match time has already passed');
     }
 
-    await autoCompleteExpiredBookings(now, ownerId);
-    const [bookingConflict, holdConflict] = await Promise.all([
-      findConflictingBooking(ownerId, {
-        date: online.date,
-        startTime: online.startTime,
-        endTime: online.endTime,
-      }),
-      findConflictingOnlineHold(
-        ownerId,
-        {
+    const { claimed, booking } = await withSlotLock(ownerId, online.date, async () => {
+      await autoCompleteExpiredBookings(now, ownerId);
+      const [bookingConflict, holdConflict] = await Promise.all([
+        findConflictingBooking(ownerId, {
           date: online.date,
           startTime: online.startTime,
           endTime: online.endTime,
-        },
-        online._id,
-      ),
-    ]);
-    if (bookingConflict || holdConflict) {
-      throw new ApiError(409, 'SLOT_TAKEN', 'This time slot is already booked or held', {
-        startTime: online.startTime,
-        endTime: online.endTime,
-      });
-    }
+        }),
+        findConflictingOnlineHold(
+          ownerId,
+          {
+            date: online.date,
+            startTime: online.startTime,
+            endTime: online.endTime,
+          },
+          online._id,
+        ),
+      ]);
+      if (bookingConflict || holdConflict) {
+        throw new ApiError(409, 'SLOT_TAKEN', 'This time slot is already booked or held', {
+          startTime: online.startTime,
+          endTime: online.endTime,
+        });
+      }
 
-    const bookingId = randomUUID();
-    // Claim the request first so two concurrent approvals cannot both create a booking.
-    const claimed = await OnlineBookingModel.findOneAndUpdate(
-      { _id: online._id, ownerId, status: 'pending_review' },
-      {
-        $set: {
-          status: 'confirmed',
-          bookingId,
-          reviewedAt: now,
-          reviewNote: body.reviewNote?.trim() || null,
-        },
-      },
-      { returnDocument: 'after' },
-    );
-    if (!claimed) {
-      throw new ApiError(
-        409,
-        'ONLINE_BOOKING_NOT_PENDING',
-        'Only a request awaiting review can be approved',
-      );
-    }
-
-    let booking: Booking;
-    try {
-      booking = await BookingModel.create({
-        _id: bookingId,
-        ownerId,
-        teamName: online.teamName,
-        phone: online.phone,
-        date: online.date,
-        startTime: online.startTime,
-        durationMinutes: online.durationMinutes,
-        endTime: online.endTime,
-        price: online.price,
-        deposit: null,
-        depositRefunded: null,
-        status: 'booked',
-        completedAt: null,
-        cancelledAt: null,
-        note: 'Online booking',
-        source: 'online',
-        paymentStatus: 'paid',
-        paidAmount: online.price,
-        cancelledBy: null,
-        onlineBookingId: online._id,
-      });
-    } catch (error) {
-      await OnlineBookingModel.updateOne(
-        { _id: online._id, ownerId, status: 'confirmed' },
+      const bookingId = randomUUID();
+      // Claim the request first so two concurrent approvals cannot both create a booking.
+      const claimed = await OnlineBookingModel.findOneAndUpdate(
+        { _id: online._id, ownerId, status: 'pending_review' },
         {
           $set: {
-            status: 'pending_review',
-            bookingId: null,
-            reviewedAt: null,
+            status: 'confirmed',
+            bookingId,
+            reviewedAt: now,
+            reviewNote: body.reviewNote?.trim() || null,
           },
         },
+        { returnDocument: 'after' },
       );
-      if (isDuplicateKey(error)) {
-        throw new ApiError(409, 'SLOT_TAKEN', 'This time slot is already booked or held');
+      if (!claimed) {
+        throw new ApiError(
+          409,
+          'ONLINE_BOOKING_NOT_PENDING',
+          'Only a request awaiting review can be approved',
+        );
       }
-      throw error;
-    }
+
+      let booking: Booking;
+      try {
+        booking = await BookingModel.create({
+          _id: bookingId,
+          ownerId,
+          teamName: online.teamName,
+          phone: online.phone,
+          date: online.date,
+          startTime: online.startTime,
+          durationMinutes: online.durationMinutes,
+          endTime: online.endTime,
+          price: online.price,
+          deposit: null,
+          depositRefunded: null,
+          status: 'booked',
+          completedAt: null,
+          cancelledAt: null,
+          note: 'Online booking',
+          source: 'online',
+          paymentStatus: 'paid',
+          paidAmount: online.price,
+          cancelledBy: null,
+          onlineBookingId: online._id,
+        });
+      } catch (error) {
+        await OnlineBookingModel.updateOne(
+          { _id: online._id, ownerId, status: 'confirmed' },
+          {
+            $set: {
+              status: 'pending_review',
+              bookingId: null,
+              reviewedAt: null,
+            },
+          },
+        );
+        if (isDuplicateKey(error)) {
+          throw new ApiError(409, 'SLOT_TAKEN', 'This time slot is already booked or held');
+        }
+        throw error;
+      }
+
+      return { claimed, booking };
+    });
 
     response.json({
       onlineBooking: ownerOnlineBooking(claimed.toObject()),

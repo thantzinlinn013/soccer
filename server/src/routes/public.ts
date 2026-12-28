@@ -16,6 +16,7 @@ import {
   getOrCreateSettings,
 } from '../models/settings';
 import { autoCompleteExpiredBookings, findConflictingBooking } from '../services/bookings';
+import { withSlotLock } from '../services/slotLock';
 import {
   onlineBookingCancelledPush,
   onlineBookingPendingPush,
@@ -313,66 +314,68 @@ publicRouter.post(
       throw new ApiError(409, 'SLOT_PAST', 'This time slot has already passed');
     }
 
-    await autoCompleteExpiredBookings(nowInstant, owner._id);
-    await autoArchiveStaleOnlineBookings(owner._id, nowInstant);
-
-    const [bookingConflict, holdConflict] = await Promise.all([
-      findConflictingBooking(owner._id, {
-        date: body.date,
-        startTime: slot.startTime,
-        endTime: slot.endTime,
-      }),
-      findConflictingOnlineHold(owner._id, {
-        date: body.date,
-        startTime: slot.startTime,
-        endTime: slot.endTime,
-      }),
-    ]);
-    if (bookingConflict || holdConflict) {
-      throw new ApiError(409, 'SLOT_TAKEN', 'This time slot is already booked or held', {
-        startTime: slot.startTime,
-        endTime: slot.endTime,
-      });
-    }
-
     const price = effectiveOnlineBookingPrice(settings);
     const holdExpiresAt = new Date(
       nowInstant.getTime() + PAYMENT_HOLD_MINUTES * 60 * 1000,
     );
 
-    try {
-      const created = await OnlineBookingModel.create({
-        _id: randomUUID(),
-        ownerId: owner._id,
-        teamName: body.teamName,
-        phone: body.phone,
-        date: body.date,
-        startTime: slot.startTime,
-        durationMinutes: slotMinutes,
-        endTime: slot.endTime,
-        price,
-        status: 'awaiting_payment',
-        holdExpiresAt,
-        payment: null,
-        reviewNote: null,
-        reviewedAt: null,
-        bookingId: null,
-        cancelledAt: null,
-        cancelledBy: null,
-      });
+    const created = await withSlotLock(owner._id, body.date, async () => {
+      await autoCompleteExpiredBookings(nowInstant, owner._id);
+      await autoArchiveStaleOnlineBookings(owner._id, nowInstant);
 
-      response.status(201).json({
-        onlineBooking: publicOnlineBooking(created.toObject()),
-        holdMinutes: PAYMENT_HOLD_MINUTES,
-        payment: publicPaymentDetails(settings),
-        noRefundNotice: NO_REFUND_NOTICE,
-      });
-    } catch (error) {
-      if (isDuplicateKey(error)) {
-        throw new ApiError(409, 'SLOT_TAKEN', 'This time slot is already booked or held');
+      const [bookingConflict, holdConflict] = await Promise.all([
+        findConflictingBooking(owner._id, {
+          date: body.date,
+          startTime: slot.startTime,
+          endTime: slot.endTime,
+        }),
+        findConflictingOnlineHold(owner._id, {
+          date: body.date,
+          startTime: slot.startTime,
+          endTime: slot.endTime,
+        }),
+      ]);
+      if (bookingConflict || holdConflict) {
+        throw new ApiError(409, 'SLOT_TAKEN', 'This time slot is already booked or held', {
+          startTime: slot.startTime,
+          endTime: slot.endTime,
+        });
       }
-      throw error;
-    }
+
+      try {
+        return await OnlineBookingModel.create({
+          _id: randomUUID(),
+          ownerId: owner._id,
+          teamName: body.teamName,
+          phone: body.phone,
+          date: body.date,
+          startTime: slot.startTime,
+          durationMinutes: slotMinutes,
+          endTime: slot.endTime,
+          price,
+          status: 'awaiting_payment',
+          holdExpiresAt,
+          payment: null,
+          reviewNote: null,
+          reviewedAt: null,
+          bookingId: null,
+          cancelledAt: null,
+          cancelledBy: null,
+        });
+      } catch (error) {
+        if (isDuplicateKey(error)) {
+          throw new ApiError(409, 'SLOT_TAKEN', 'This time slot is already booked or held');
+        }
+        throw error;
+      }
+    });
+
+    response.status(201).json({
+      onlineBooking: publicOnlineBooking(created.toObject()),
+      holdMinutes: PAYMENT_HOLD_MINUTES,
+      payment: publicPaymentDetails(settings),
+      noRefundNotice: NO_REFUND_NOTICE,
+    });
   },
 );
 

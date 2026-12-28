@@ -89,6 +89,41 @@ describe('bookings API', () => {
     expect(adjacent.status).toBe(201);
   });
 
+  it('prevents overlapping bookings created at the same time', async () => {
+    const [first, second] = await Promise.all([
+      createBooking({ startTime: '19:00', durationMinutes: 60 }),
+      createBooking({ startTime: '19:30', durationMinutes: 60 }),
+    ]);
+    expect([first.status, second.status].sort()).toEqual([201, 409]);
+    const rejected = first.status === 409 ? first : second;
+    expect(rejected.body.error.code).toBe('SLOT_TAKEN');
+
+    const list = await auth(request(app).get(`/api/v1/bookings?date=${DATE}`));
+    expect(list.body.total).toBe(1);
+  });
+
+  it('prevents an overlapping booking racing with a booking update', async () => {
+    const existing = await createBooking({ startTime: '19:00' });
+    const movable = await createBooking({ startTime: '21:00' });
+    expect(existing.status).toBe(201);
+    expect(movable.status).toBe(201);
+
+    const [created, moved] = await Promise.all([
+      createBooking({ startTime: '20:30' }),
+      auth(request(app).patch(`/api/v1/bookings/${movable.body._id}`)).send({
+        startTime: '20:30',
+      }),
+    ]);
+    // The existing 19:00-20:00 booking does not conflict with 20:30-21:30;
+    // exactly one of the two new 20:30 bookings may win.
+    expect([created.status, moved.status].sort()).toEqual([200, 409]);
+    const conflict = created.status === 409 ? created : moved;
+    expect(conflict.body.error.code).toBe('SLOT_TAKEN');
+
+    const list = await auth(request(app).get(`/api/v1/bookings?date=${DATE}`));
+    expect(list.body.total).toBe(2);
+  });
+
   it('updates details and re-checks the slot', async () => {
     const first = await createBooking();
     const second = await createBooking({ startTime: '20:00' });

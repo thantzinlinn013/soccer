@@ -6,6 +6,7 @@ import { requireActiveSubscription, requireAuth } from '../middleware/auth';
 import { BOOKING_STATUSES, BookingModel, type Booking } from '../models/booking';
 import { OnlineBookingModel } from '../models/onlineBooking';
 import { autoCompleteExpiredBookings, findConflictingBooking } from '../services/bookings';
+import { withSlotLock } from '../services/slotLock';
 import {
   NO_REFUND_NOTICE,
   expireStaleOnlineHolds,
@@ -177,28 +178,30 @@ bookingsRouter.post('/', requireActiveSubscription, async (request, response) =>
   const endTime = endTimeFor(body.startTime, durationMinutes);
   const deposit = body.deposit ?? null;
 
-  await assertSlotFree(ownerId, {
-    date: body.date,
-    startTime: body.startTime,
-    endTime,
-  });
+  const booking = await withSlotLock(ownerId, body.date, async () => {
+    await assertSlotFree(ownerId, {
+      date: body.date,
+      startTime: body.startTime,
+      endTime,
+    });
 
-  const booking = await BookingModel.create({
-    _id: body._id ?? randomUUID(),
-    ownerId,
-    teamName: body.teamName,
-    phone: nullIfBlank(body.phone),
-    date: body.date,
-    startTime: body.startTime,
-    durationMinutes,
-    endTime,
-    price: body.price,
-    deposit,
-    depositRefunded: null,
-    status: 'booked',
-    completedAt: null,
-    cancelledAt: null,
-    note: nullIfBlank(body.note),
+    return BookingModel.create({
+      _id: body._id ?? randomUUID(),
+      ownerId,
+      teamName: body.teamName,
+      phone: nullIfBlank(body.phone),
+      date: body.date,
+      startTime: body.startTime,
+      durationMinutes,
+      endTime,
+      price: body.price,
+      deposit,
+      depositRefunded: null,
+      status: 'booked',
+      completedAt: null,
+      cancelledAt: null,
+      note: nullIfBlank(body.note),
+    });
   });
 
   response.status(201).json(booking);
@@ -243,20 +246,28 @@ bookingsRouter.patch('/:id', requireActiveSubscription, async (request, response
 
   booking.endTime = endTimeFor(booking.startTime, booking.durationMinutes);
 
-  if (booking.status !== 'cancelled') {
-    await assertSlotFree(
-      ownerId,
-      {
-        date: booking.date,
-        startTime: booking.startTime,
-        endTime: booking.endTime,
-      },
-      booking._id,
-      booking.onlineBookingId,
-    );
-  }
+  const persist = async (): Promise<void> => {
+    if (booking.status !== 'cancelled') {
+      await assertSlotFree(
+        ownerId,
+        {
+          date: booking.date,
+          startTime: booking.startTime,
+          endTime: booking.endTime,
+        },
+        booking._id,
+        booking.onlineBookingId,
+      );
+    }
 
-  await booking.save();
+    await booking.save();
+  };
+
+  if (booking.status !== 'cancelled') {
+    await withSlotLock(ownerId, booking.date, persist);
+  } else {
+    await persist();
+  }
 
   if (booking.onlineBookingId) {
     await OnlineBookingModel.updateOne(
