@@ -42,7 +42,10 @@ import {
   paymentRejectedPush,
   sendPushToOwner,
 } from '../services/push';
-import { extendOwnerPlanMonths, setOwnerPlanMonths } from '../services/subscriptions';
+import {
+  extendOwnerPlanMonthsAtomic,
+  setOwnerPlanMonths,
+} from '../services/subscriptions';
 import { randomUUID } from 'node:crypto';
 import { parse } from '../utils/validation';
 import { isValidMyanmarPhone } from '../utils/phone';
@@ -358,14 +361,14 @@ adminRouter.post('/owners/:id/extend', async (request, response) => {
     }
   }
 
-  extendOwnerPlanMonths(owner, months, planKey);
-  await owner.save();
+  const updated = await extendOwnerPlanMonthsAtomic(owner._id, months, planKey);
+  if (!updated) throw notFound('Owner not found');
   const platform = await getPlatformSettings();
   response.json({
     owner: publicOwner(
-      owner.toObject(),
+      updated.toObject(),
       new Date(),
-      findLocation(platform, owner.locationId),
+      findLocation(platform, updated.locationId),
     ),
   });
 });
@@ -435,23 +438,52 @@ adminRouter.get('/payments', async (request, response) => {
 
 adminRouter.post('/payments/:id/approve', async (request, response) => {
   const body = parse(reviewSchema, request.body ?? {});
-  const payment = await PaymentModel.findById(request.params.id);
-  if (!payment) throw notFound('Payment not found');
-  if (payment.status !== 'pending') {
-    throw new ApiError(409, 'PAYMENT_ALREADY_REVIEWED', 'Payment has already been reviewed');
+  const now = new Date();
+  // Atomically claim the payment first: two concurrent approvals can never
+  // both extend the owner's plan.
+  const payment = await PaymentModel.findOneAndUpdate(
+    { _id: request.params.id, status: 'pending' },
+    {
+      $set: {
+        status: 'approved',
+        reviewNote: nullIfBlank(body.reviewNote),
+        reviewedAt: now,
+      },
+    },
+    { returnDocument: 'after' },
+  );
+  if (!payment) {
+    const exists = await PaymentModel.exists({ _id: request.params.id });
+    if (!exists) throw notFound('Payment not found');
+    throw new ApiError(
+      409,
+      'PAYMENT_ALREADY_REVIEWED',
+      'Payment has already been reviewed',
+    );
   }
 
-  const owner = await OwnerModel.findById(payment.ownerId);
-  if (!owner) throw notFound('Owner not found');
-
-  const now = new Date();
-  extendOwnerPlanMonths(owner, paymentDurationMonths(payment), payment.plan, now);
-  await owner.save();
-
-  payment.status = 'approved';
-  payment.reviewNote = nullIfBlank(body.reviewNote);
-  payment.reviewedAt = now;
-  await payment.save();
+  let owner;
+  try {
+    owner = await extendOwnerPlanMonthsAtomic(
+      payment.ownerId,
+      paymentDurationMonths(payment),
+      payment.plan,
+      now,
+    );
+  } catch (error) {
+    await PaymentModel.updateOne(
+      { _id: payment._id, status: 'approved' },
+      { $set: { status: 'pending', reviewNote: null, reviewedAt: null } },
+    );
+    throw error;
+  }
+  if (!owner) {
+    await PaymentModel.updateOne(
+      { _id: payment._id, status: 'approved' },
+      { $set: { status: 'pending', reviewNote: null, reviewedAt: null } },
+    );
+    throw notFound('Owner not found');
+  }
 
   void sendPushToOwner(
     owner._id,
@@ -471,16 +503,26 @@ adminRouter.post('/payments/:id/approve', async (request, response) => {
 
 adminRouter.post('/payments/:id/reject', async (request, response) => {
   const body = parse(reviewSchema, request.body ?? {});
-  const payment = await PaymentModel.findById(request.params.id);
-  if (!payment) throw notFound('Payment not found');
-  if (payment.status !== 'pending') {
-    throw new ApiError(409, 'PAYMENT_ALREADY_REVIEWED', 'Payment has already been reviewed');
+  const payment = await PaymentModel.findOneAndUpdate(
+    { _id: request.params.id, status: 'pending' },
+    {
+      $set: {
+        status: 'rejected',
+        reviewNote: nullIfBlank(body.reviewNote),
+        reviewedAt: new Date(),
+      },
+    },
+    { returnDocument: 'after' },
+  );
+  if (!payment) {
+    const exists = await PaymentModel.exists({ _id: request.params.id });
+    if (!exists) throw notFound('Payment not found');
+    throw new ApiError(
+      409,
+      'PAYMENT_ALREADY_REVIEWED',
+      'Payment has already been reviewed',
+    );
   }
-
-  payment.status = 'rejected';
-  payment.reviewNote = nullIfBlank(body.reviewNote);
-  payment.reviewedAt = new Date();
-  await payment.save();
 
   void sendPushToOwner(
     payment.ownerId,

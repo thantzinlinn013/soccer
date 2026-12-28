@@ -1107,6 +1107,150 @@ describe('platform admin', () => {
     expect(again.status).toBe(404);
   });
 
+  it('extends the owner plan only once when approve requests race', async () => {
+    const owner = await provisionOwner(app);
+    const admin = await adminToken();
+    await request(app)
+      .put('/api/v1/admin/platform-settings')
+      .set('Authorization', `Bearer ${admin}`)
+      .send({
+        locations: [
+          { id: 'loc-yangon', region: 'Yangon Region', township: 'Hlaing', monthlyPrice: 60000 },
+        ],
+      });
+    await request(app)
+      .patch(`/api/v1/admin/owners/${owner.owner.id}`)
+      .set('Authorization', `Bearer ${admin}`)
+      .send({ locationId: 'loc-yangon' });
+    const submitted = await request(app)
+      .post('/api/v1/account/payments')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({
+        plan: 'monthly',
+        method: 'kbzpay',
+        senderPhone: '09123456789',
+        senderName: 'U Kyaw',
+      });
+    expect(submitted.status).toBe(201);
+    const before = await OwnerModel.findById(owner.owner.id);
+    const expiryBefore = before!.planExpiresAt.getTime();
+
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () =>
+        request(app)
+          .post(`/api/v1/admin/payments/${submitted.body.payment.id}/approve`)
+          .set('Authorization', `Bearer ${admin}`)
+          .send({}),
+      ),
+    );
+    const statuses = results.map((result) => result.status).sort();
+    expect(statuses).toEqual([200, 409, 409, 409, 409]);
+    for (const result of results.filter((item) => item.status === 409)) {
+      expect(result.body.error.code).toBe('PAYMENT_ALREADY_REVIEWED');
+    }
+
+    const after = await OwnerModel.findById(owner.owner.id);
+    expect(after!.planMonths).toBe(1);
+    expect(after!.plan).toBe('monthly');
+    expect(after!.planExpiresAt.getTime()).toBeGreaterThan(expiryBefore + 29 * 86400000);
+    expect(after!.planExpiresAt.getTime()).toBeLessThan(expiryBefore + 31 * 86400000);
+  });
+
+  it('keeps both extensions when an admin extend races with payment approval', async () => {
+    const owner = await provisionOwner(app);
+    const admin = await adminToken();
+    await request(app)
+      .put('/api/v1/admin/platform-settings')
+      .set('Authorization', `Bearer ${admin}`)
+      .send({
+        locations: [
+          { id: 'loc-yangon', region: 'Yangon Region', township: 'Hlaing', monthlyPrice: 60000 },
+        ],
+      });
+    await request(app)
+      .patch(`/api/v1/admin/owners/${owner.owner.id}`)
+      .set('Authorization', `Bearer ${admin}`)
+      .send({ locationId: 'loc-yangon' });
+    const submitted = await request(app)
+      .post('/api/v1/account/payments')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({
+        plan: 'monthly',
+        method: 'kbzpay',
+        senderPhone: '09123456789',
+        senderName: 'U Kyaw',
+      });
+    expect(submitted.status).toBe(201);
+
+    const [approved, extended] = await Promise.all([
+      request(app)
+        .post(`/api/v1/admin/payments/${submitted.body.payment.id}/approve`)
+        .set('Authorization', `Bearer ${admin}`)
+        .send({}),
+      request(app)
+        .post(`/api/v1/admin/owners/${owner.owner.id}/extend`)
+        .set('Authorization', `Bearer ${admin}`)
+        .send({ plan: 'monthly' }),
+    ]);
+    expect(approved.status).toBe(200);
+    expect(extended.status).toBe(200);
+
+    const after = await OwnerModel.findById(owner.owner.id);
+    expect(after!.planMonths).toBe(2);
+    expect(after!.planExpiresAt.getTime()).toBeGreaterThan(
+      Date.now() + 59 * 86400000,
+    );
+  });
+
+  it('reviews a payment once when approve and reject race', async () => {
+    const owner = await provisionOwner(app);
+    const admin = await adminToken();
+    await request(app)
+      .put('/api/v1/admin/platform-settings')
+      .set('Authorization', `Bearer ${admin}`)
+      .send({
+        locations: [
+          { id: 'loc-yangon', region: 'Yangon Region', township: 'Hlaing', monthlyPrice: 60000 },
+        ],
+      });
+    await request(app)
+      .patch(`/api/v1/admin/owners/${owner.owner.id}`)
+      .set('Authorization', `Bearer ${admin}`)
+      .send({ locationId: 'loc-yangon' });
+    const submitted = await request(app)
+      .post('/api/v1/account/payments')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({
+        plan: 'monthly',
+        method: 'kbzpay',
+        senderPhone: '09123456789',
+        senderName: 'U Kyaw',
+      });
+    expect(submitted.status).toBe(201);
+
+    const [approve, reject] = await Promise.all([
+      request(app)
+        .post(`/api/v1/admin/payments/${submitted.body.payment.id}/approve`)
+        .set('Authorization', `Bearer ${admin}`)
+        .send({}),
+      request(app)
+        .post(`/api/v1/admin/payments/${submitted.body.payment.id}/reject`)
+        .set('Authorization', `Bearer ${admin}`)
+        .send({ reviewNote: 'Duplicate' }),
+    ]);
+    expect([approve.status, reject.status].sort()).toEqual([200, 409]);
+
+    const stored = await PaymentModel.findById(submitted.body.payment.id);
+    const after = await OwnerModel.findById(owner.owner.id);
+    if (approve.status === 200) {
+      expect(stored!.status).toBe('approved');
+      expect(after!.planMonths).toBe(1);
+    } else {
+      expect(stored!.status).toBe('rejected');
+      expect(after!.planMonths).toBe(0);
+    }
+  });
+
   it('logs out an admin token', async () => {
     const token = await adminToken();
     const logout = await request(app)

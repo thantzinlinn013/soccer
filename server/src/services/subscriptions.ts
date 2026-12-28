@@ -1,5 +1,6 @@
 import {
   MONTHLY_DAYS,
+  OwnerModel,
   durationDays,
   effectivePlanMonths,
   type OwnerDocument,
@@ -23,6 +24,61 @@ export function extendOwnerPlanMonths(
   owner.planExpiresAt = new Date(base + durationDays(durationMonths) * DAY_MS);
   owner.plan = planKey && planKey.trim().length > 0 ? planKey.trim() : owner.plan;
   owner.planMonths = previousMonths + durationMonths;
+}
+
+/**
+ * Race-safe variant of `extendOwnerPlanMonths`: computes the new expiry and
+ * cumulative months inside a single atomic MongoDB update so two concurrent
+ * approvals/extensions cannot overwrite each other (lost update).
+ */
+export async function extendOwnerPlanMonthsAtomic(
+  ownerId: string,
+  durationMonths: number,
+  planKey: string | undefined,
+  now = new Date(),
+): Promise<OwnerDocument | null> {
+  const extraMs = durationDays(durationMonths) * DAY_MS;
+  const trimmedPlan = planKey?.trim();
+  const set: Record<string, unknown> = {
+    planExpiresAt: {
+      $add: [
+        {
+          $cond: [
+            { $gt: ['$planExpiresAt', now] },
+            '$planExpiresAt',
+            now,
+          ],
+        },
+        extraMs,
+      ],
+    },
+    planMonths: {
+      $add: [
+        {
+          $cond: [
+            { $eq: [{ $ifNull: ['$plan', 'trial'] }, 'trial'] },
+            0,
+            {
+              $cond: [
+                { $gt: [{ $ifNull: ['$planMonths', 0] }, 0] },
+                '$planMonths',
+                { $cond: [{ $eq: ['$plan', 'yearly'] }, 12, 1] },
+              ],
+            },
+          ],
+        },
+        durationMonths,
+      ],
+    },
+    updatedAt: now,
+  };
+  if (trimmedPlan) set.plan = trimmedPlan;
+
+  return OwnerModel.findOneAndUpdate(
+    { _id: ownerId },
+    [{ $set: set }],
+    { returnDocument: 'after', updatePipeline: true },
+  );
 }
 
 /**
