@@ -7,6 +7,7 @@ import {
   getOrCreateSettings,
   publicSettings,
 } from '../models/settings';
+import { storeImage } from '../services/imageStorage';
 import { parse } from '../utils/validation';
 import { isValidMyanmarPhone } from '../utils/phone';
 
@@ -85,8 +86,13 @@ settingsRouter.patch('/', requireActiveSubscription, async (request, response) =
   await getOrCreateSettings(ownerId);
 
   const updates: Record<string, unknown> = { ...body };
-  if (typeof body.paymentQrImage === 'string' && body.paymentQrImage.length === 0) {
-    updates.paymentQrImage = null;
+  if (typeof body.paymentQrImage === 'string') {
+    // Photo data URLs are compressed locally; move them to R2 so MongoDB only
+    // stores a short https URL. Empty string clears the QR image.
+    updates.paymentQrImage = await storeImage(body.paymentQrImage, {
+      kind: 'qr',
+      ownerId,
+    });
   }
   for (const key of [
     'paymentAccountName',

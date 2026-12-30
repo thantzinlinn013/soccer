@@ -16,6 +16,7 @@ import {
   getOrCreateSettings,
 } from '../models/settings';
 import { autoCompleteExpiredBookings, findConflictingBooking } from '../services/bookings';
+import { storeImage } from '../services/imageStorage';
 import { withSlotLock } from '../services/slotLock';
 import {
   onlineBookingCancelledPush,
@@ -429,12 +430,15 @@ publicRouter.post(
       );
     }
 
-    const slip = body.slipImage?.trim();
+    const slipImage = await storeImage(body.slipImage, {
+      kind: 'slip',
+      ownerId: fresh.ownerId,
+    });
     fresh.payment = {
       senderName: body.senderName,
       senderPhone: body.senderPhone,
       transactionRef: body.transactionRef,
-      slipImage: slip ? slip : null,
+      slipImage,
       submittedAt: new Date(),
     };
     fresh.status = 'pending_review';

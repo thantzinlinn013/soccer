@@ -136,6 +136,7 @@
       slotPast: 'ဒီအချိန် ကျော်သွားပါပြီ။',
       disabledError: 'ဒီကွင်းမှာ အွန်လိုင်းဘွတ်ကင် ပိတ်ထားပါသည်။',
       alreadySubmitted: 'ငွေလွှဲအချက်အလက် တင်ပြီးသား ဖြစ်ပါသည်။',
+      imageUploadFailed: 'ပုံ တင်မရပါ။ ခဏစောင့်ပြီး ထပ်စမ်းပါ။',
       genericError: 'မအောင်မြင်ပါ။ ထပ်စမ်းပါ။',
       statusLabel: 'အခြေအနေ',
     },
@@ -238,6 +239,7 @@
       slotPast: 'This time slot has already passed.',
       disabledError: 'Online booking is disabled for this field.',
       alreadySubmitted: 'Payment details were already submitted.',
+      imageUploadFailed: 'Could not upload the image. Please try again.',
       genericError: 'Something went wrong. Please try again.',
       statusLabel: 'Status',
     },
@@ -607,6 +609,7 @@
         SLOT_PAST: t('slotPast'),
         ONLINE_BOOKING_DISABLED: t('disabledError'),
         PAYMENT_ALREADY_SUBMITTED: t('alreadySubmitted'),
+        IMAGE_UPLOAD_FAILED: t('imageUploadFailed'),
         RATE_LIMITED: t('networkError'),
       }[code] || t('genericError')
     );
