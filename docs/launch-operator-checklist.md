@@ -4,14 +4,17 @@
 > အဆင့်ဆင့်။ Code ပိုင်းကို developer က လုပ်ပြီးသားဖြစ်ပြီး ဒီစာရွက်က သင့် account /
 > dashboard ထဲမှာ သင်ကိုယ်တိုင် နှိပ်ရမည့်အရာများသာ ဖြစ်သည်။
 >
-> **လက်ရှိအခြေအနေ (2026-12-21):** Production server live
-> `https://soccer-7do8.onrender.com`; signed release APK ကို real Android device မှာ
-> စမ်းသပ်မည်; **Play Store upload ကို ခဏရပ်ထားပြီး direct APK ဖြင့် စမ်းသုံးမည်။**
+> **လက်ရှိအခြေအနေ (2026-12-30):** Production server live
+> `https://soccer-7do8.onrender.com`; R2 image storage code deploy live verified
+> (`/api/v1/health` → `"imageStorage":"inline"`, `schedule.js?v=6`) — **Cloudflare R2
+> env ထည့်ခြင်းနှင့် legacy image migration ကျန်သည်**; signed release APK ကို real Android
+> device မှာ စမ်းမည်; **Play Store upload ကို ခဏရပ်ထားပြီး direct APK ဖြင့် စမ်းသုံးမည်။**
 >
-> **Last updated:** 2026-12-21
+> **Last updated:** 2026-12-30
 
 **အရေးကြီး:** Password, PIN, recovery code, `JWT_SECRET`, `MONGODB_URI`,
-`ADMIN_PASSWORD` တို့ကို chat/email/screenshot ထဲ မပို့ပါနဲ့။
+`ADMIN_PASSWORD`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` တို့ကို
+chat/email/screenshot ထဲ မပို့ပါနဲ့။
 
 ---
 
@@ -109,6 +112,59 @@ npm run db:backup
 3. Interval **5 minutes** → alert email ထည့်ပါ။
 4. ဒီ monitor က server down ဖြစ်ရင် email ပို့မည်; free Render ကို နိုးနေစေဖို့လည်း
    အထောက်အကူပြုနိုင်သည် (သို့သော် paid plan လောက် မအာမခံပါ)။
+
+### 4.4 Cloudflare R2 image storage (QR/slip) — setup + migration
+
+Image များကို MongoDB base64 မဟုတ်ဘဲ Cloudflare R2 တွင် သိမ်းမည်။ App rebuild မလို။
+Code (`c70e776`) က Render ပေါ် deploy ပြီးသားဖြစ်သည်; အောက်ပါအဆင့်များကို သင်ကိုယ်တိုင် လုပ်ရမည်။
+
+**A. R2 bucket + API token ဖန်တီးခြင်း**
+
+1. https://dash.cloudflare.com → **R2 Object Storage** → **Create bucket** (ဥပမာ `soccer-field-images`)။
+2. Bucket → **Settings** → **Public access**:
+   - **R2.dev subdomain** ကို Enable လုပ်ပြီး `https://pub-xxxxxxxx.r2.dev` copy (အမြန်ဆုံး; owner များလာရင် custom domain ရွှေ့ပါ);
+   - သို့မဟုတ် **Connect Domain** ဖြင့် ကိုယ်ပိုင် domain ချိတ်ပါ။
+   - Bucket listing မဖွင့်ပါနှင့်။
+3. R2 → **Manage R2 API Tokens** → **Create API Token** → permission **Object Read & Write**၊ ဒီ bucket အတွက်သာ scope → **Access Key ID** နှင့် **Secret Access Key** copy (Secret ကို တစ်ခါပဲ ပြ)။
+4. **Account ID** ကို R2 Overview / sidebar မှ ယူပါ။
+
+**B. Render Environment ထည့်ခြင်း**
+
+1. Render → service `soccer-7do8` → **Environment** → အောက်ပါ ၅ ခု ထည့်ပါ:
+   - `R2_ACCOUNT_ID`
+   - `R2_ACCESS_KEY_ID`
+   - `R2_SECRET_ACCESS_KEY`
+   - `R2_BUCKET_NAME`
+   - `R2_PUBLIC_BASE_URL` (`https://pub-xxxxxxxx.r2.dev` သို့ custom domain; အဆုံးမှာ `/` မထည့်ပါ)
+2. Save → Render redeploy စောင့်ပါ။
+3. စစ်ဆေးခြင်း — `https://soccer-7do8.onrender.com/api/v1/health` တွင် `"imageStorage":"r2"` ပြရမည်။
+   - `"inline"` = R2 env မသိမ်းရသေးပါ (image များ base64 အတိုင်း ဆက်သိမ်းနေသည်);
+   - R2 var တစ်ပိုင်းတစ်စပ်သာ ထည့်ထားရင် server က boot မတက်ဘဲ deploy log တွင် error ပြမည် — var ၅ ခုလုံး အမည်ပေါင်းစုံ စစ်ပါ။
+4. Owner app Settings → Online booking → **QR ပုံအသစ်** save → `GET /settings` ၏ `paymentQrImage` သည် `https://...` URL ဖြစ်ကြောင်း စစ်ပါ။
+5. Public page မှ slip ပါ payment တင် → Owner app requests detail တွင် slip ပုံပြ + `GET /online-bookings` ၏ `payment.slipImage` သည် `https://...` URL ဖြစ်ကြောင်း စစ်ပါ။
+
+**C. ရှိပြီးသား base64 image များကို R2 ရွှေ့ခြင်း (🔴 backup + အတည်ပြုချက်မှသာ)**
+
+1. Mac ရဲ့ `~/soccer/server/.env` (git-ignored) တွင် `MONGODB_URI` နှင့် `R2_*` ငါးခု ထည့်ပါ (Render ထဲက values ကို copy; chat မပို့ရ)။
+2. **Backup အရင် ထုတ်ပါ** (`§4.1.1`):
+   ```bash
+   cd ~/soccer/server
+   export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+   npm run db:backup
+   ```
+   ထွက်လာသော `server/backups/<timestamp>/` ကို စစ်ပြီး Drive/external drive သို့ copy လုပ်ပါ။
+3. **Dry-run** (ဘာမှ မတင်၊ မပြောင်း — အရေအတွက်သာ ပြ):
+   ```bash
+   npm run db:migrate-images
+   ```
+4. ကျွန်တော်တို့ကို dry-run output ပို့ပြီး **အတည်ပြုချက် ရမှသာ**:
+   ```bash
+   npm run db:migrate-images -- --apply
+   ```
+   - Script က `settings.paymentQrImage` နှင့် `onlinebookings.payment.slipImage` ထဲက data URL များကိုသာ R2 တင်၍ URL ဖြင့် အစားထိုးမည်။ https URL များကို ကျော်မည်။
+   - ပျက်သွားရင် ထပ်မံ run နိုင်သည် (ပြီးသား URL များ ထပ်မတင်)။ `failed 0` ဖြစ်ကြောင်း စစ်ပါ။
+5. Owner app/Public page တွင် QR နှင့် slip အဟောင်းများ ဆက်ပြမနေလား စစ်ပါ။
+   - **မလုပ်ရ:** backup မရှိဘဲ `--apply` မလုပ်ရ; R2 Secret Key ကို chat/screenshot/git မထည့်ရ။
 
 ---
 
@@ -213,7 +269,8 @@ Android ကို အရင် real device စမ်းပြီး အသုံ
 3. [ ] Bug တွေ့ရင် screenshot + အဆင့်လိုက်ဖြစ်စဉ် ပို့ → ကျွန်တော်တို့ ပြင်မည်
 4. [ ] **Legacy data** ရွေးချယ်မှု ပြော (A ထားမည် / B backup+ဖျက် / C owner အောက်ရွှေ့)
 5. [ ] **Atlas Backup + Alerts** စစ်/ဖွင့် (M0 ဆိုရင် `npm run db:backup` နဲ့ လစဉ် backup ထုတ်ပြီး Drive မှာ သိမ်း / သို့ upgrade ရွေး)
-6. [ ] (ရွေးချယ်) **Render paid plan** upgrade — cold start မလိုချင်ရင်
-7. [ ] (ရွေးချယ်) **UptimeRobot** monitor ထည့်
-8. [ ] စမ်းသပ်ပြီး အဆင်ပြေရင် **အမှန်တကယ်သုံးမည့် owner account** ဖွင့် + pricing/payment info စစ်
-9. [ ] နောင်အခါ **Play Store upload** (Play Console account + screenshots + AAB)
+6. [ ] **Cloudflare R2 image storage** — bucket + API token ဖန်တီး → Render `R2_*` ၅ ခု ထည့် → health `"imageStorage":"r2"` စစ် → backup → dry-run → အတည်ပြုပြီး `db:migrate-images -- --apply` (`§4.4`)
+7. [ ] (ရွေးချယ်) **Render paid plan** upgrade — cold start မလိုချင်ရင်
+8. [ ] (ရွေးချယ်) **UptimeRobot** monitor ထည့်
+9. [ ] စမ်းသပ်ပြီး အဆင်ပြေရင် **အမှန်တကယ်သုံးမည့် owner account** ဖွင့် + pricing/payment info စစ်
+10. [ ] နောင်အခါ **Play Store upload** (Play Console account + screenshots + AAB)

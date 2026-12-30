@@ -450,7 +450,7 @@
 
 | အပိုင်း | အကောင်အထည်ဖော်မှု |
 | ------- | ------------------- |
-| Slot booking | `/schedule/:publicId` (`schedule.js?v=5`, `schedule.css?v=5`) — online booking ဖွင့်ထားရင် အားနေသော slot များ `is-bookable`; နှိပ်လျှင် modal form (အသင်းအမည်/ဖုန်း) → `POST /online-bookings` ၁၀ မိနစ် hold |
+| Slot booking | `/schedule/:publicId` (`schedule.js?v=6`, `schedule.css?v=5`) — online booking ဖွင့်ထားရင် အားနေသော slot များ `is-bookable`; နှိပ်လျှင် modal form (အသင်းအမည်/ဖုန်း) → `POST /online-bookings` ၁၀ မိနစ် hold |
 | MMQR payment step | Hold countdown (live 1s), MMQR ပုံ/အကောင့်အမည်/ဖုန်း/ညွှန်ကြားချက်, no-refund warning; senderName/senderPhone/transactionRef + slip ပုံ (canvas ဖိသိပ် ≤600k chars, optional) → `POST /payment`; error ဖြစ်လည်း form draft မပျောက် |
 | Status & ticket | Pending step (manual refresh + 8s auto poll), confirmed ticket (`bookingId`, payment ref), rejected/expired/cancelled terminal screens; owner cancel/ client cancel no-refund notice ပြ; active booking `localStorage` restore + "ကျွန်ုပ်၏ ဘွတ်ကင်" banner |
 | i18n/theme/UX | မြန်မာ/English toggle အပြည့်အစုံ (status, error, confirm copy), blue/white modern card/bottom-sheet modal, light + dark mode; `[hidden]` safe modal/backdrop; current-time slot highlight ဆက်ထိန်း |
@@ -553,6 +553,21 @@
 | Transaction ref rule | Online booking payment `transactionRef` သည် ဂဏန်းသာ ၁၅–၂၅ လုံး (`^\d{15,25}$`); စာလုံး/အကွာအဝေး/တို/ရှည် ငြင်းပယ်သည်။ Subscription billing `reference` သည် ယခင်အတိုင်း optional, max 100 (မပြောင်း)။ Duplicate transaction ref တားဆီးမှုကို မထည့်ထားပါ (အတည်ပြုမထားသောကြောင့်)။ |
 | Server | Shared helpers `server/src/utils/phone.ts` (`compactPhone`, `isValidMyanmarPhone`) နှင့် `server/src/utils/paymentRef.ts` (`TRANSACTION_REF_PATTERN`, `isValidTransactionRef`); auth register/login, account `PATCH /me` + payment `senderPhone`, settings `ownerPhone`/`paymentAccountPhone`, booking create/update phone, sync push booking phone, public online booking customer phone/senderPhone/transactionRef, admin platform phone fields အားလုံးတွင် အသုံးပြုသည်။ Error message များ: `Use a valid Myanmar phone number (e.g. 09xxxxxxxxx)` / `Use a 15-25 digit transaction reference (numbers only)`. |
 | Owner app | `lib/domain/validators/myanmar_phone.dart` (`compactMyanmarPhone`, `isValidMyanmarPhone`); `BookingValidator`, booking form, auth login/register, account edit dialog, Settings owner phone, Billing sender phone, Online booking payment account phone တို့တွင် အသုံးပြုပြီး my/en field error/inline error ပြသည်။ l10n `invalidPhone` / `ownerPhoneInvalid` / `phoneFormat` copy အသစ်; generated localizations update။ |
-| Public web | `server/public/schedule.js` တွင် `isValidMyanmarPhone` + `isValidTransactionRef`; booking modal phone, payment senderPhone, transactionRef client-side စစ်ပြီး server ကလည်း ထပ်စစ်သည်; my/en error copy (`invalidPhone`, `invalidTransactionRef`) + placeholder; `index.html` cache-bust `schedule.js?v=5`။ |
+| Public web | `server/public/schedule.js` တွင် `isValidMyanmarPhone` + `isValidTransactionRef`; booking modal phone, payment senderPhone, transactionRef client-side စစ်ပြီး server ကလည်း ထပ်စစ်သည်; my/en error copy (`invalidPhone`, `invalidTransactionRef`) + placeholder; `index.html` cache-bust `schedule.js?v=6` (R2 upload error copy အပါ)။ |
 | မပြောင်းလဲသောအရာ | Income/report logic (completed booking + paid cancelled online booking `paidAmount` သာ ဝင်ငွေ; approved online booking ကို completed မဖြစ်မချင်း မရေတွက်; rejected မှာ Booking/income မဖန်တီး) ကို user ညွှန်ကြားချက်အရ မထိပါ။ FCM killed/lock-screen notification issue ကို user က ခဏကျော်ထားသည်။ |
 | Tests | Server **96/96** (12 suites; invalid phone/ref cases — register/login/account/settings/bookings/sync/public online booking + sender phone + transactionRef/admin platform phone/billing senderPhone) + lint/typecheck/build clean; Flutter **202/202** (shared phone validator + BookingValidator + account/settings/billing/online-booking settings widget invalid phone tests) + `flutter analyze` clean; `node --check server/public/schedule.js` clean။ |
+
+---
+
+## 18. Requirement အသစ် — Cloudflare R2 image storage (QR/slip) (2026-12-30 အသစ်)
+
+| အပိုင်း | အကောင်အထည်ဖော်မှု |
+| ------- | ------------------- |
+| ရည်ရွယ်ချက် | Slip/QR image များကို MongoDB ထဲ base64 အဖြစ် မသိမ်းဘဲ Cloudflare R2 (S3-compatible) တွင် သိမ်း၍ https URL ကိုသာ DB ထဲ ထားသည်။ Owner အရေအတွက်/နှစ်များစွာ တိုးလာလည်း DB storage (M0 512MB) မြန်မပြည့်စေရန်။ |
+| Server service | `server/src/services/imageStorage.ts`: `@aws-sdk/client-s3` (`region: auto`, `forcePathStyle`, checksum `WHEN_REQUIRED`); data URL PNG/JPEG/WebP (≤450KB bytes) → R2 `soccer/qr/<ownerId>/<uuid>.<ext>` / `soccer/slips/<ownerId>/<uuid>.<ext>`; https URL ကို အတိုင်းထား; R2 မသတ်မှတ်ရင် data URL fallback (dev/test); partial config → boot error; upload fail → `502 IMAGE_UPLOAD_FAILED` + DB မပြောင်း။ |
+| Routes | `PATCH /settings` (`paymentQrImage`) နှင့် `POST /public/online-bookings/:id/payment` (`slipImage`) တွင် R2 upload ဖြင့် URL သိမ်း; `GET /health` တွင် `imageStorage: r2/inline/misconfigured`။ App/public page သည် URL ကို ပြီးသား support လုပ်ထားသဖြင့် app UI မပြောင်း၊ APK rebuild မလို။ |
+| Public web | `schedule.js` တွင် `IMAGE_UPLOAD_FAILED` my/en copy; `index.html` `schedule.js?v=6`။ |
+| Migration | `server/scripts/migrate-images-to-r2.ts` + `npm run db:migrate-images` — default dry-run; `--apply` မှသာ upload; `settings.paymentQrImage` နှင့် `onlinebookings.payment.slipImage` data URL များကိုသာ ရွှေ့; idempotent; backup + user အတည်ပြုချက်ပြီးမှ run ရန်။ |
+| Env / setup | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_BASE_URL` (ငါးခုအတူတကွ); optional `R2_KEY_PREFIX`, `R2_ENDPOINT`။ လမ်းညွှန် — `release.md` §4.2.1, `launch-operator-checklist.md` §4.4, `device-testing.md` §17။ |
+| Tests | Server **109/109** (13 suites; `test/imageStorage.test.ts` ၆ ခု — fake S3 HTTP server ဖြင့် QR/slip upload, fail 502, fallback, partial config, migration dry-run/apply/re-run) + lint/typecheck/build clean; Flutter **202/202** (မပြောင်း)။ |
+| မပြောင်းလဲသောအရာ | Income/report logic, transaction ref duplicate blocking မထည့်ခြင်း, `senderName` English-only မဆွေးနွေးရသေးခြင်း အားလုံး ယခင်အတိုင်း။ |

@@ -337,7 +337,7 @@
 4. Public schedule page ကို browser မှာဖွင့်ပါ → schedule header တွင် **Current time / လက်ရှိအချိန်** (AM/PM) ပြလား?
    လက်ရှိ slot က အပြာရောင် highlight + `Now · Free/Booked` (`ယခု · အား/မအား`) badge ပြလား?
    Legend တွင် `Now / ယခု` dot ပါလား? 15 စက္ကန့်တစ်ခါ clock update ဖြစ်လား?
-5. Public page ကို Hard refresh (`Ctrl/Cmd+Shift+R`) လုပ်ပြီး assets အသစ် (`schedule.js?v=5`) load ဖြစ်ကြောင်း စစ်ပါ။
+5. Public page ကို Hard refresh (`Ctrl/Cmd+Shift+R`) လုပ်ပြီး assets အသစ် (`schedule.js?v=6`) load ဖြစ်ကြောင်း စစ်ပါ။
 
 ### 12.2 Advance cancellation vs late cancellation
 1. မနက်ဖြန် (သို့ နောက်ရက်) 7:00 PM slot ကို booking တင်ပါ → ချက်ချင်း **Cancel** လုပ်ပါ (deposit မအမ်း/အမ်းရွေး)။
@@ -369,7 +369,7 @@
 
 ### 13.1 Public page booking flow
 1. Owner က `PATCH /settings` ဖြင့် `onlineBookingEnabled: true`, `onlineBookingPrice: 15000`, `paymentAccountName`, `paymentAccountPhone`, `paymentQrImage` (data URL), `paymentInstructions` ထည့်ပါ။
-2. `/schedule/:publicId` ကို Hard refresh (`Ctrl/Cmd+Shift+R`) လုပ်ပြီး subtitle `အွန်လိုင်း ကြိုဘွတ်ကင်` + `အွန်လိုင်း ကြိုဘွတ်ကင် · 15,000 ကျပ်` chip ပြလား? `schedule.js?v=5` / `schedule.css?v=5` load ဖြစ်ကြောင်း စစ်ပါ။
+2. `/schedule/:publicId` ကို Hard refresh (`Ctrl/Cmd+Shift+R`) လုပ်ပြီး subtitle `အွန်လိုင်း ကြိုဘွတ်ကင်` + `အွန်လိုင်း ကြိုဘွတ်ကင် · 15,000 ကျပ်` chip ပြလား? `schedule.js?v=6` / `schedule.css?v=5` load ဖြစ်ကြောင်း စစ်ပါ။
 3. မနက်ဖြန် (သို့ နောက်ရက်) slot တစ်ခုကို နှိပ်ပါ → modal တွင် slot/ကျသင့်ငွေ/no-refund warning + အမည်/ဖုန်း form ပြလား? ဖုန်းမှားရိုက်ပြီး ဆက်လုပ်ပါ → error ပြ + ရိုက်ထားတာ မပျောက်ဘူးလား?
 4. မှန်ကန်စွာဖြည့်ပြီး **MMQR ဖြင့် ဆက်လုပ်မည်** → ၁၀ မိနစ် countdown, MMQR ပုံ, အကောင့်အချက်အလက်, no-refund warning ပြလား? Public schedule မှာ အဲဒီ slot ချက်ချင်း busy ဖြစ်သွားလား?
 5. Sender အမည်/ဖုန်း/transaction ref (+ slip ပုံ optional) ဖြည့်ပြီး **ငွေလွှဲပြီးကြောင်း တင်မည်** → `Owner စစ်ဆေးနေသည်` pending screen ပြလား? Page reload လုပ်ရင် pending modal/banner ပြန်ပြနေလား?
@@ -382,7 +382,7 @@
 
 ### 13.2 Owner app (Phase 3)
 1. Settings → **Online booking** → price blank ထားရင် `15,000` ပြပြီး custom `25000` ရိုက်ရင် effective price `25,000` ပြလား? `0` ရိုက်ပြီး save ရင် validation error ပြလား?
-2. Online booking switch ဖွင့်ပြီး payment details မထည့်ဘဲ save ရင် "MMQR ပုံ သို့မဟုတ် ငွေလွှဲဖုန်း/အကောင့်အမည် ထည့်ပါ" error ပြလား? **QR ပုံ ရွေးမည်** → gallery မှ ပုံရွေး → preview ပြ + save ရင် server settings (`GET /settings`) တွင် `onlineBookingEnabled: true`, `onlineBookingPrice: 25000`, `paymentQrImage` data URL, account name/phone/instructions ရောက်လား?
+2. Online booking switch ဖွင့်ပြီး payment details မထည့်ဘဲ save ရင် "MMQR ပုံ သို့မဟုတ် ငွေလွှဲဖုန်း/အကောင့်အမည် ထည့်ပါ" error ပြလား? **QR ပုံ ရွေးမည်** → gallery မှ ပုံရွေး → preview ပြ + save ရင် server settings (`GET /settings`) တွင် `onlineBookingEnabled: true`, `onlineBookingPrice: 25000`, `paymentQrImage` သည် **R2 configured ဆိုရင် `https://...` URL** (မရှိသေးရင် data URL), account name/phone/instructions ရောက်လား?
 3. Phone offline (airplane mode) ထားပြီး settings save လုပ်ပါ → local တွင် သိမ်းပြီး `PATCH /settings` outbox တွင် စောင့်နေလား? အင်တာနက်ပြန်ရင် auto sync ဖြင့် server ရောက်လား?
 4. Client web မှ payment တင်လိုက်ရင် owner app Home တွင် bell badge + notification card (`{team} submitted an online payment`) ၃၀ စက္ကန့်အတွင်း/refresh/resume ရင် ပေါ်လား? **ကြည့်မည်** → Pending review filter ဖြင့် request ပေါ်လား? ဖုန်း system notification တွင် title **`Online booking စောင့်ဆိုင်းနေပါသည်`** နှင့် team/date/time body ပြလား? (Android 13+ ပထမအကြိမ် ဖွင့်ရင် notification permission ခွင့်ပြုရန် မေးလား — Allow လုပ်ပါ)
 5. Request card နှိပ်ပြီး detail တွင် customer phone, sender name/phone/transaction ref, slip ပုံ, ငွေလွှဲအချိန် ပြလား? **ငွေပေးချေမှု အတည်ပြုမည်** → optional review note ထည့် → confirm → `ဘွတ်ကင် အတည်ပြုပြီးပါပြီ`; Home/Day တွင် booking အသစ် (Online · Paid 25,000) ပေါ်လား? Badge/card လျော့/ပျောက်လား?
@@ -509,7 +509,7 @@
 
 ### 16.3 Public web schedule — Client booking/payment
 
-1. Public page ကို **Hard refresh** (`Ctrl/Cmd+Shift+R`) လုပ်ပြီး `schedule.js?v=5` load ဖြစ်ကြောင်း Network tab တွင် စစ်ပါ။
+1. Public page ကို **Hard refresh** (`Ctrl/Cmd+Shift+R`) လုပ်ပြီး `schedule.js?v=6` load ဖြစ်ကြောင်း Network tab တွင် စစ်ပါ။
 2. Slot ရွေး → booking modal တွင် ဖုန်း `123456` / `091234` / `0998765432a` ထည့် → modal အောက်တွင် `မြန်မာဖုန်းနံပါတ် မှန်ကန်စွာ ထည့်ပါ (ဥပမာ 09xxxxxxxxx)` / English error ပြပြီး hold မဖန်တီးရ။
 3. `09 123 456 789` သို့မဟုတ် `+95 9 123 456 789` ဖြင့် hold ဖန်တီးပါ → payment screen ရောက်လား?
 4. Payment form တွင် sender phone `123456` ထည့် → phone error ပြပြီး submit မဖြစ်ရ။ `09 123 456 789` ဖြင့် ပြန်စမ်းပါ → အောင်မြင်လား?
@@ -538,3 +538,25 @@
 4. စာရိုက် → Send → bubble ချက်ချင်းပေါ်ပြီး input ရှင်းလား? Admin reply ကို 30s အတွင်း/refresh နှင့် မြင်ရလား?
 5. Airplane mode ဖွင့်ထားစဉ် chat ဖွင့် → ရှိပြီးသား messages ဆက်ပြ + offline banner ပြ; စာပို့ကြည့်ရင် inline error ပြပြီး စာသား မပျက်ဘဲ ကျန်နေလား? Online ပြန်ရင် Send ထပ်နှိပ်ပြီး ပို့နိုင်လား?
 6. Chat screen ကို ပိတ်ပြီး ပြန်ဖွင့်ရင် messages ဆက်ရှိလား? App restart ပြီးလည်း server thread ပြန်ဆွဲပြီး messages ပေါ်လား?
+
+---
+
+## 17. Cloudflare R2 image storage (2026-12-30 အသစ်)
+
+> **မစမ်းမီ:** `docs/release.md` §4.2.1 / `docs/launch-operator-checklist.md` §4.4 အတိုင်း R2 bucket + Render env ထည့်ထားပြီး `/api/v1/health` တွင် `"imageStorage":"r2"` ဖြစ်ရမည်။ App rebuild မလို — လက်ရှိ signed APK ကို ဆက်သုံးနိုင်သည်။
+
+### 17.1 Health + QR image အသစ်
+
+1. Browser တွင် `https://soccer-7do8.onrender.com/api/v1/health` ဖွင့်ပါ → `"imageStorage":"r2"` ပြလား? (`"inline"` ဆိုရင် Render env မသိမ်းရသေးပါ; health ကို လုံးဝမရနိုင်ရင် R2 var တစ်ပိုင်းတစ်စပ်/မှားနေသဖြင့် server boot မတက်ခြင်း ဖြစ်နိုင်သည် — Render log စစ်ပါ။)
+2. Owner app Settings → Online booking → **QR ပုံ** အသစ်ရွေး → Save → `GET /api/v1/settings` response တွင် `paymentQrImage` သည် `https://...` URL ဖြစ်ပြီး `data:image` မပါလား? App ထဲတွင် QR preview ပုံ ဆက်ပြလား?
+3. ထို URL ကို browser တွင် ဖွင့်ပါ → QR ပုံ ပေါ်လား? Public page (`/schedule/:publicId`) မှာ slot ရွေး → payment screen တွင် QR ပုံ ပေါ်လား?
+4. Public page ကို Hard refresh (`Ctrl/Cmd+Shift+R`) လုပ်ပြီး Network tab တွင် `schedule.js?v=6` load ဖြစ်ကြောင်း စစ်ပါ။
+5. (စမ်းလိုရင်) R2 dashboard → bucket → Objects တွင် `soccer/qr/<ownerId>/<uuid>.<ext>` object ပေါ်နေလား?
+
+### 17.2 Customer slip အသစ်
+
+1. Public page မှ slot တစ်ခု hold လုပ်ပြီး payment form တွင် slip ပုံ (ဥပမာ PNG/JPEG) ရွေး → sender name/phone/valid 15–25 digit ref ဖြည့် → Submit။
+2. Owner app → Online booking requests → detail/ticket တွင် slip ပုံ ပေါ်လား? (Network response `payment.slipImage` သည် `https://...` URL ဖြစ်ပြီး base64 မဟုတ်; payload သိသိသာသာ ပေါ့လား?)
+3. R2 dashboard → Objects တွင် `soccer/slips/<ownerId>/<uuid>.<ext>` object ရှိလား?
+4. R2 bucket/API token ကို ခဏပိတ်ထားပြီး (သို့မဟုတ် မမှန်သော key ဖြင့်) slip submit စမ်းပါ → Public page တွင် `ပုံ တင်မရပါ။ ခဏစောင့်ပြီး ထပ်စမ်းပါ။` / English error ပြပြီး request က `awaiting_payment` အတိုင်း ကျန်၍ retry လုပ်နိုင်ဆဲလား? (စမ်းပြီးရင် Render env မှန်ကန်အောင် ပြန်ထားပါ)
+5. Migration လုပ်ပြီးရင် (user အတည်ပြုချက်ဖြင့် `db:migrate-images -- --apply`) — အဟောင်း QR နှင့် slip များ ဆက်ပြသလား? DB ထဲတွင် `data:image` မကျန်ကြောင်း စစ်ပါ။

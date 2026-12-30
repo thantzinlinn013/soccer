@@ -634,3 +634,15 @@ Synced
 - [x] Commit `1ce9378` pushed → Render auto-deploy live verified (health 200, malformed login phone → 400 validation, public `schedule.js?v=5` with validators).
 - [x] Signed APK/AAB rebuilt from `1ce9378` (AAB 70,688,215 / APK 72,285,974; cert unchanged; local copies + 72h mirror hash verified).
 - [ ] Real-device validation (§16); FCM killed-app retest and senderName English-only remain deferred.
+
+### Latest — Cloudflare R2 image storage (2026-12-30)
+
+- [x] Server `src/services/imageStorage.ts` — Cloudflare R2 (S3-compatible) uploader via `@aws-sdk/client-s3`; QR/slip data URLs → `soccer/qr|slips/<ownerId>/<uuid>.<ext>`; https URL pass-through; inline fallback when R2 unset; partial env fails startup; upload failure `502 IMAGE_UPLOAD_FAILED`.
+- [x] Routes: `PATCH /settings` uploads `paymentQrImage`; `POST /public/online-bookings/:id/payment` uploads `slipImage`; `GET /health` includes `imageStorage: r2|inline|misconfigured`.
+- [x] Migration script `scripts/migrate-images-to-r2.ts` + `npm run db:migrate-images` (default dry-run; `--apply`; idempotent; `settings` + `onlinebookings` collections).
+- [x] Public web: `IMAGE_UPLOAD_FAILED` my/en copy; `index.html` cache-bust `schedule.js?v=6`; `node --check server/public/schedule.js` clean.
+- [x] Tests: `test/imageStorage.test.ts` ၆ ခု (fake local S3 HTTP server) — server **109/109** (13 suites), lint/typecheck/build clean; Flutter **202/202** (no app changes).
+- [x] Docs: `release.md` (§4.2.1 R2 setup + migration), `launch-operator-checklist.md` (§4.4), `api.md`, `data-model.md`, `device-testing.md` (§17), `requirements.md` (§18), `security.md`.
+- [x] Commit `c70e776` pushed to `main` → Render auto-deploy live verified (`/api/v1/health` 200 `db: connected` + `imageStorage: inline`; `/schedule/:publicId` → `schedule.js?v=6`; `/api/v1/public/platform` 200).
+- [ ] Render env `R2_*` (user) → health `imageStorage: r2` verify → backup → dry-run → user confirm → `db:migrate-images -- --apply`.
+- [ ] Real-device QA: QR/slip uploads show R2 URLs and images still render (`device-testing.md` §17).

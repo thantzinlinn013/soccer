@@ -1,7 +1,7 @@
 # Release Guide — Soccer Field Ledger
 
-> **Status:** Release candidate v0.9 — Phase 0–10 + Requirements ၄–၁၀ + ၁–၃ + blue/white UI/UX redesign + online booking/MMQR (Phase 1–3 live) + owner Delete/auto-delete/10-minute hold/notices/phone notification (`c9c4e9b`) + Admin User Management stats + paid/trial filter (`dacea45`) + **Location-based pricing** (`0856e92`; live on Render verified; signed APK/AAB rebuilt) + **Admin contact links + Owner ↔ Admin support chat** (`8f1ba0c`; live on Render verified; signed APK/AAB rebuilt) + **Android FCM push notifications** (`cc2f525`; Render code live verified; `FIREBASE_SERVICE_ACCOUNT_BASE64` env var ထည့်ရန် ကျန်; signed APK/AAB rebuilt) + **Myanmar phone + 15–25 digit transaction-ref validation** (`1ce9378`; Render live verified; signed APK/AAB rebuilt & mirror verified) + Phase 4 pending; production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: new build real-device QA, Atlas backup/monitoring, legacy data decision
-> **Last updated:** 2026-12-24
+> **Status:** Release candidate v0.9 — Phase 0–10 + Requirements ၄–၁၀ + ၁–၃ + blue/white UI/UX redesign + online booking/MMQR (Phase 1–3 live) + owner Delete/auto-delete/10-minute hold/notices/phone notification (`c9c4e9b`) + Admin User Management stats + paid/trial filter (`dacea45`) + **Location-based pricing** (`0856e92`; live on Render verified; signed APK/AAB rebuilt) + **Admin contact links + Owner ↔ Admin support chat** (`8f1ba0c`; live on Render verified; signed APK/AAB rebuilt) + **Android FCM push notifications** (`cc2f525`; Render code live verified; `FIREBASE_SERVICE_ACCOUNT_BASE64` env var ထည့်ရန် ကျန်; signed APK/AAB rebuilt) + **Myanmar phone + 15–25 digit transaction-ref validation** (`1ce9378`; Render live verified; signed APK/AAB rebuilt & mirror verified) + **Cloudflare R2 image storage** (`c70e776`; Render env + legacy image migration ကျန်; app rebuild မလို) + Phase 4 pending; production server live on Render; signed APK ဖြင့် real-device testing (Play Store upload ကို ခဏရပ်ထား); ကျန်ရှိ: R2 env + migration, new build real-device QA, Atlas backup/monitoring, legacy data decision
+> **Last updated:** 2026-12-30
 >
 > **Related guides:** `docs/device-testing.md` (real Android device အဆင့်ဆင့် စမ်းသပ်ရန်) နှင့်
 > `docs/launch-operator-checklist.md` (Render/Atlas/admin password/legacy data လုပ်ငန်းစဉ်)။
@@ -14,15 +14,15 @@ Real device QA နဲ့ Atlas cluster ဖန်တီးခြင်းကိ�
 | Item | Value |
 | ---- | ----- |
 | Server URL | `https://soccer-7do8.onrender.com` |
-| Health check | `GET /api/v1/health` → `{"ok":true,"db":"connected"}` |
+| Health check | `GET /api/v1/health` → `{"ok":true,"db":"connected","imageStorage":"r2"}` (R2 env မထည့်သေးရင် `"inline"`) |
 | Admin panel | `https://soccer-7do8.onrender.com/admin` |
 | Public schedule | `https://soccer-7do8.onrender.com/schedule/:publicId` |
 | Privacy policy | `https://soccer-7do8.onrender.com/privacy` (Play Store listing URL) |
 | Platform info API | `GET /api/v1/public/platform` |
 | Render config | Root Directory `server`, Runtime Docker, Health check `/api/v1/health` |
-| Render env (names only) | `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD` |
+| Render env (names only) | `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `FIREBASE_SERVICE_ACCOUNT_BASE64`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_BASE_URL` |
 
-> Latest assets: admin `?v=19` (admin.css) / `?v=18` (admin.js) (support chat + admin contact + location pricing + blue/white production UI), public schedule CSS `?v=5` / JS `?v=5` (blue/white redesign + live Myanmar clock + current-slot highlight + online booking/MMQR UI + Myanmar phone/15–25 digit transaction-ref validation), privacy CSS `?v=3`, logo `?v=2`။ Owner delete လုပ်ရင် owner + bookings/expenses/expenseCategories/settings ဖျက်ပြီး payments audit ဆက်ရှိသည်; old owner token `401 UNAUTHORIZED`။
+> Latest assets: admin `?v=19` (admin.css) / `?v=18` (admin.js) (support chat + admin contact + location pricing + blue/white production UI), public schedule CSS `?v=5` / JS `?v=6` (blue/white redesign + live Myanmar clock + current-slot highlight + online booking/MMQR UI + Myanmar phone/15–25 digit transaction-ref validation + `IMAGE_UPLOAD_FAILED` copy), privacy CSS `?v=3`, logo `?v=2`။ Owner delete လုပ်ရင် owner + bookings/expenses/expenseCategories/settings ဖျက်ပြီး payments audit ဆက်ရှိသည်; old owner token `401 UNAUTHORIZED`။
 >
 > Render free plan သည် idle ပြီးနောက် ပထမ request မှာ ~၆၀–၇၀ စက္ကန့် cold start ရှိသည်။
 > Owner များ နေ့စဉ်သုံးမည်ဆိုလျှင် paid instance သို့ upgrade လုပ်ပါ။
@@ -147,8 +147,53 @@ device စမ်းချိန် crash/refusal ဖြစ်လျှင် ထ
 | `TOKEN_TTL_DAYS` | `180` (၆ လ) |
 | `BCRYPT_ROUNDS` | `10` |
 | `AUTH_RATE_LIMIT` | `30` (တစ်မိနစ်) |
+| `R2_ACCOUNT_ID` | Cloudflare R2 account id (R2 Overview) |
+| `R2_ACCESS_KEY_ID` | R2 API token Access Key ID |
+| `R2_SECRET_ACCESS_KEY` | R2 API token Secret Access Key (တစ်ခါပဲ ပြ) |
+| `R2_BUCKET_NAME` | R2 bucket အမည် (ဥပမာ `soccer-field-images`) |
+| `R2_PUBLIC_BASE_URL` | Public bucket base URL (`https://pub-xxxx.r2.dev` သို့ custom domain; trailing slash မပါ) |
+| `R2_KEY_PREFIX` | ရွေးချယ် — object key prefix (default `soccer`) |
+| `R2_ENDPOINT` | ရွေးချယ် — default `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` |
+
+`R2_*` ငါးခုသည် **အတူတကွ** လိုအပ်သည် — တစ်ခုချင်း လွဲနေရင် server က boot မတက်ဘဲ error ပြမည် (base64 သို့ တိတ်တဆိတ် ပြန်မကျရန်)။ တစ်ခုမှ မထည့်ထားရင် local dev/test အတွက် image များ data URL အဖြစ် DB ထဲ ဆက်သိမ်းမည် — production တွင် မထားရ။
 
 `JWT_SECRET`, `ADMIN_PASSWORD` နှင့် Atlas URI ကို git/.env.example ထဲ မထည့်ပါ (`.env` git-ignored, 0600)။ `JWT_SECRET` ပြောင်းလျှင် လက်ရှိ owner/admin token အားလုံး သက်တမ်းကုန်မည်။ Dev/test တွင် `ADMIN_PASSWORD` မထားရင် `admin-dev-password` fallback ရသည် — production မသုံးရ။
+
+### 4.2.1 Cloudflare R2 (slip/QR image storage)
+
+Owner MMQR (`settings.paymentQrImage`) နှင့် customer slip (`onlinebookings.payment.slipImage`) image များကို MongoDB ထဲ base64 မသိမ်းဘဲ **Cloudflare R2** သို့ တင်၍ https URL ကိုသာ DB ထဲ သိမ်းသည်။ App နှင့် public page သည် URL ကို ပြီးသား support လုပ်ထားသဖြင့် **app rebuild မလို**။
+
+**Cloudflare R2 ပြင်ဆင်ခြင်း (တစ်ခါတည်း):**
+
+1. https://dash.cloudflare.com → **R2 Object Storage** → **Create bucket** (ဥပမာ `soccer-field-images`)။
+2. Bucket → **Settings** → **Public access**:
+   - အမြန်ဆုံး — **R2.dev subdomain** ကို Enable လုပ်ပြီး `https://pub-xxxxxxxx.r2.dev` ကို copy (rate limit ရှိသဖြင့် owner များလာရင် custom domain ကို ရွှေ့ပါ);
+   - သို့မဟုတ် **Connect Domain** ဖြင့် ကိုယ်ပိုင် domain (ဥပမာ `https://img.yourdomain.com`) ချိတ်ပါ။
+   - Bucket listing/public directory မဖွင့်ပါနှင့် — object key တွင် random UUID ပါသည်။
+3. R2 → **Manage R2 API Tokens** → **Create API Token** → permission **Object Read & Write**၊ bucket ကို ရွေးချယ်ထားသော bucket အတွက်သာ scope လုပ်ပါ → Access Key ID နှင့် Secret Access Key ကို copy (Secret ကို တစ်ခါပဲ ပြ)။ Account ID ကို R2 Overview / sidebar မှ ယူပါ။
+4. Render → service `soccer-7do8` → **Environment** → အောက်ပါ ၅ ခု ထည့်ပြီး Save (redeploy):
+   - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_BASE_URL`
+   - ရွေးချယ် — `R2_KEY_PREFIX` (default `soccer`), `R2_ENDPOINT`။
+5. စစ်ဆေးခြင်း — `curl -s https://soccer-7do8.onrender.com/api/v1/health` တွင် `"imageStorage":"r2"` ပြနေရမည်။ `"inline"` ဆိုရင် env မသိမ်းရသေးပါ။ R2 var တစ်ပိုင်းတစ်စပ်သာ ထည့်ထားရင် server က boot မတက်ဘဲ Render deploy log တွင် error ပြမည် (health ကို မရနိုင်ပါ) — var ၅ ခုလုံး/အမည်ပေါင်းစုံ စစ်ပါ။
+6. Owner app Settings → Online booking → QR ပုံအသစ် save → `GET /settings` တွင် `paymentQrImage` က `https://...` URL ဖြစ်နေရမည်။ Public page မှ slip ပါ payment တင် → owner requests detail တွင် slip ပုံပြ + `payment.slipImage` က `https://...` URL ဖြစ်နေရမည်။
+
+**ရှိပြီးသား base64 image များကို ရွှေ့ခြင်း (backup + အတည်ပြုချက်ပြီးမှသာ):**
+
+```bash
+cd ~/soccer/server
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+# local server/.env တွင် MONGODB_URI နှင့် R2_* ငါးခု ထည့်ထားရမည် (secrets ကို chat မပို့ရ)
+npm run db:backup                 # 1) backup ထုတ်ပြီး folder ကို စစ်ပါ
+npm run db:migrate-images         # 2) dry-run — ဘာမှ မပြောင်း၊ အရေအတွက်သာ ပြ
+npm run db:migrate-images -- --apply   # 3) user အတည်ပြုပြီးမှသာ — R2 တင်၍ URL ဖြင့် အစားထိုး
+```
+
+- Script သည် `settings.paymentQrImage` နှင့် `onlinebookings.payment.slipImage` ထဲက `data:image/...` များကိုသာ ရွှေ့သည်; https URL များကို ကျော်သည်။
+- တစ်ပိုင်းပျက်သွားရင် ထပ်မံ run နိုင်သည် (ပြီးသား URL များ ထပ်မတင်)။ အောင်မြင်မှု/မအောင်မြင်မှု အရေအတွက်ကို ပြမည်။
+- Migration မလုပ်မချင်း image အဟောင်းများသည် data URL အတိုင်း ဆက်ပြနေမည် (app/public page က data URL ကို ဆက်ပံ့ပိုးသည်)။
+- **မလုပ်ရ:** backup မရှိဘဲ `--apply` မလုပ်ရ; `server/.env` နှင့် R2 keys ကို git/chat မပို့ရ။
+
+**မှတ်ချက်:** R2 သို့ တင်ထားသော slip/QR သည် public bucket URL ဖြစ်သဖြင့် URL ရသူ ကြည့်နိုင်သည် (key တွင် random UUID ပါ၍ ခန့်မှန်းရခက်သည်)။ Slip URL များကို အများသို့ မျှဝေခြင်းမှ ရှောင်ပါ။ QR အဟောင်း/slip အဟောင်းကို R2 မှ အလိုအလျောက် မဖျက်ပါ — လိုအပ်ရင် R2 dashboard/lifecycle rule ဖြင့် နောက်ပိုင်း ရှင်းနိုင်သည်။ Upload မအောင်မြင်ရင် API က `502 IMAGE_UPLOAD_FAILED` ပြန်ပြီး DB ကို မပြောင်းပါ။
 
 ### 4.3 Docker
 
@@ -314,6 +359,20 @@ settings (my + en).
 
 ---
 
+### Latest changes — Cloudflare R2 image storage (2026-12-30)
+
+> **Work state:** commit `c70e776` pushed to `main`; Render code deploy live verified (`/api/v1/health` 200 `{"ok":true,"db":"connected","imageStorage":"inline"}`; `/schedule/:publicId` → `schedule.js?v=6`; `/api/v1/public/platform` 200); **Render env `R2_*` ငါးခု ထည့်ပြီး legacy migration မလုပ်ရသေးပါ** — မထည့်သေးသရွေ့ `/api/v1/health` က `"imageStorage":"inline"` ပြပြီး image များ ယခင်အတိုင်း data URL အဖြစ် DB ထဲ ဆက်သိမ်းသည်။ App rebuild မလို (APK/AAB လက်ရှိ `1ce9378` build က URL ကို ပြီးသား support လုပ်သည်)။ Server **109/109** (13 suites) + lint/typecheck/build clean; Flutter **202/202** (မပြောင်း)။
+
+- **Server storage service:** `server/src/services/imageStorage.ts` — `@aws-sdk/client-s3` ဖြင့် Cloudflare R2 (S3-compatible, `region: auto`, `forcePathStyle`, checksum `WHEN_REQUIRED`) upload; key `soccer/qr/<ownerId>/<uuid>.<ext>` နှင့် `soccer/slips/<ownerId>/<uuid>.<ext>`; `Content-Type` + `Cache-Control: public, max-age=31536000, immutable`; data URL ကို bytes စစ် (≤450KB) → R2 URL ပြန်; https URL ကို မတင်ဘဲ အတိုင်းထား; R2 မသတ်မှတ်ရင် data URL အတိုင်း (dev/test fallback); config တစ်ပိုင်းတစ်စပ်ရှိရင် boot မတက် (`assertImageStorageConfig`); upload fail → `502 IMAGE_UPLOAD_FAILED` + DB မပြောင်း။
+- **Routes:** `PATCH /settings` က `paymentQrImage` data URL ကို R2 တင်၍ URL သိမ်း (empty/null ဆိုရင် clear); `POST /public/online-bookings/:id/payment` က `slipImage` ကို R2 တင်၍ URL သိမ်း; `GET /api/v1/health` တွင် `imageStorage: "r2" | "inline" | "misconfigured"` ထည့်။
+- **Public web:** `schedule.js` တွင် `IMAGE_UPLOAD_FAILED` my/en error copy; cache-bust `schedule.js?v=6` (`schedule.css?v=5` အတိုင်း)။
+- **Migration:** `server/scripts/migrate-images-to-r2.ts` + `npm run db:migrate-images` — default dry-run; `--apply` မှသာ R2 တင်; `settings.paymentQrImage` နှင့် `onlinebookings.payment.slipImage` (Mongoose collection name `onlinebookings`) မှ data URL များကိုသာ ရွှေ့; idempotent (https URL ကျော်); backup ထုတ်ပြီး user အတည်ပြုမှသာ run ရန်။
+- **Tests:** `server/test/imageStorage.test.ts` ၆ ခု — fake S3 HTTP server ဖြင့် QR upload, slip upload + owner list, upload fail 502, unconfigured fallback, partial config, migration dry-run/apply/re-run။
+- **Setup:** `docs/release.md` §4.2.1 နှင့် `docs/launch-operator-checklist.md` §4.4 တွင် Cloudflare R2 bucket/API token/Render env/migration အဆင့်ဆင့်။
+- **Next:** user က Cloudflare R2 bucket + API token ဖန်တီးပြီး Render env ထည့် → health `"imageStorage":"r2"` စစ် → `npm run db:backup` → dry-run → user အတည်ပြုမှ `npm run db:migrate-images -- --apply` → QR/slip အသစ်နှင့် အဟောင်း ပြသမှု စမ်း။
+
+---
+
 ### Latest changes — Myanmar phone + transaction reference validation (2026-12-24)
 
 > **Work state:** commit `1ce9378` pushed to `main`; Render auto-deploy live verified (`/api/v1/health` 200 db connected; `/api/v1/auth/login` `phone:"123456"` → `400 VALIDATION_ERROR` with Myanmar-phone message; valid-format unknown phone → `401 INVALID_CREDENTIALS`; `/public/schedule.js?v=5` contains phone/ref validators; `/schedule/:publicId` references `schedule.js?v=5`; `/api/v1/public/platform` 200; `/api/v1/account/me` unauth 401)။ Signed AAB/APK rebuild ပြီး; mirror verified။ Server **96/96** (12 suites) + lint/typecheck/build clean; Flutter **202/202** + `flutter analyze` clean; `node --check server/public/schedule.js` clean။
@@ -464,8 +523,9 @@ settings (my + en).
 | iOS bundle id | ✅ (build အတွက် Xcode/CocoaPods/Apple account လိုအပ်) |
 | CI: server lint/typecheck/test/build + Docker build, app analyze/test/release APK | ✅ latest verified run passed |
 | Server deploy files | ✅ `Dockerfile`, `.dockerignore`, `.env.example` |
-| Full test suite | ✅ app **202** / server **96** (2026-12-24; Myanmar phone + transaction-ref validation `1ce9378`) |
+| Full test suite | ✅ app **202** / server **109** (2026-12-30; Cloudflare R2 image storage `c70e776`; app unchanged since `1ce9378`) |
 | Phone / transaction-ref validation deploy | ✅ commit `1ce9378` pushed; Render live verified (`/api/v1/auth/login` malformed phone → 400 validation; `/public/schedule.js?v=5` live); signed APK/AAB rebuilt + mirror verified |
+| Cloudflare R2 image storage | 🟡 commit `c70e776` pushed; Render env `R2_*` + backup + `db:migrate-images -- --apply` ကျန်; လမ်းညွှန် `release.md` §4.2.1 / `launch-operator-checklist.md` §4.4 |
 | Production server deploy | ✅ Render `https://soccer-7do8.onrender.com` (`/api/v1/health` → 200 db connected); commit `8f1ba0c` support chat + admin contact live verified (`/admin` `admin.css?v=19` + `admin.js?v=18` + `tab-support` + `support-threads` + `adminTelegramUrl`; `/api/v1/public/platform` `adminContactPhone` `09-450516036` / `adminTelegramUrl` `https://t.me/thant013` / locations 53; `/api/v1/support/messages` + `/api/v1/admin/support/threads` unauth 401); previous live check `0856e92` location pricing; previous live checks: `5a60ab4` logo/admin `?v=14`/public `?v=3`, production smoke PASS for account edit, conflict/validation, custom payment, pending guards, report shape; QA owners cleaned |
 | Admin panel + pricing/payment info | ✅ `/admin` live; location pricing CRUD (52 default locations, fee 0) + owner location assign/filter + light/dark mode + senderName |
 | Public schedule per-owner HTTPS link | ✅ `/schedule/:publicId` live; verified slots/phone/refresh |

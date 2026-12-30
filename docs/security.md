@@ -1,7 +1,7 @@
 # Security — Account, Device Lock, Tenant & Admin
 
 > **Status:** အတည်ပြုပြီး (Accepted v1.4 — Phase 10 multi-tenant SaaS)
-> **Last updated:** 2026-12-20
+> **Last updated:** 2026-12-30
 
 ---
 
@@ -137,7 +137,8 @@
 - Token ကို secure storage မှာ သိမ်း; sign out ချိန် server logout + local clear။
 - Sync token က ၆ လ ရှည်တာမို့ ဖုန်းပျောက်ရင် device lock + server revoke (logout/refresh) ကို အသုံးပြုပါ။
 - Backup မလုပ်ရင် ဖုန်းပျက်ရင် data ပျက် — cloud sync ကို အမြဲဖွင့်ထားရန်။
-- Atlas credentials, `JWT_SECRET`, `ADMIN_PASSWORD` ကို git/chat/log မှာ မပေါ်စေရ။
+- Atlas credentials, `JWT_SECRET`, `ADMIN_PASSWORD`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` ကို git/chat/log မှာ မပေါ်စေရ။
+- **Cloudflare R2 (slip/QR images):** R2 API token ကို bucket တစ်ခုတည်းအတွက် Object Read & Write သာ scope လုပ်ပါ; bucket listing မဖွင့်ပါနှင့်။ Object key တွင် random UUID ပါသော်လည်း public bucket URL ရသူ ကြည့်နိုင်သဖြင့် slip URL များကို အများသို့ မမျှဝေရ။ Upload မအောင်မြင်ရင် `502 IMAGE_UPLOAD_FAILED` ပြန်ပြီး DB မပြောင်းပါ; R2 env တစ်ပိုင်းတစ်စပ်ရှိရင် server boot မတက်ပါ။
 
 ---
 
@@ -158,4 +159,5 @@
 | 2026-12-20 | Expired/suspended = read-only; write guard `403 SUBSCRIPTION_EXPIRED`/`ACCOUNT_SUSPENDED`; reads ဆက် |
 | 2026-12-20 | Payment amount = server-derived from `platformSettings`; pricing ၀ → `PRICING_NOT_SET`; admin review တစ်ခါပဲ |
 | 2026-12-20 | Admin = env credentials + JWT role `admin`; static `/admin` panel; token in `sessionStorage` |
+| 2026-12-30 | Slip/QR images = Cloudflare R2 (https URL in DB); R2 keys env-only; legacy base64 migrated only after backup + confirmation |
 | 2026-12-20 | Public schedule per owner `/schedule/:publicId`; platform info `/api/v1/public/platform` |

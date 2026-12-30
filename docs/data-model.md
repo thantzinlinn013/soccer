@@ -73,7 +73,7 @@ Owner တစ်ဦးစီအတွက် document တစ်ခု (`_id = owne
 | `onlineBookingEnabled` | boolean | ✅ | `false` | public online booking/MMQR ဖွင့်/ပိတ် (owner active ဖြစ်ရမည်) |
 | `onlineBookingPrice` | int | ❌ | `null` | စိတ်ကြိုက် online booking ဈေးနှုန်း; `null` ဆိုရင် `defaultPrice` ပြီးရင် `15000` fallback |
 | `paymentAccountName` / `paymentAccountPhone` | string | ❌ | `null` | hold ရသူ client ကိုသာ ပြမည့် MMQR/အကောင့်အချက်အလက် |
-| `paymentQrImage` | string | ❌ | `null` | PNG/JPEG/WebP data URL (≤600k chars) သို့မဟုတ် https URL |
+| `paymentQrImage` | string | ❌ | `null` | Client က PNG/JPEG/WebP data URL (≤600k chars) သို့မဟုတ် https URL ပို့နိုင်; R2 configured ဆိုရင် server က R2 တင်၍ https URL ကို သိမ်း (legacy data URL များကို migration မလုပ်မချင်း ဆက်ပံ့ပိုး) |
 | `paymentInstructions` | string | ❌ | `null` | QR အောက်က ညွှန်ကြားချက် |
 | `schemaVersion` | int | ✅ | `1` | migration |
 | `createdAt` | Date | ✅ | — | |
@@ -220,7 +220,7 @@ Admin က `DELETE /admin/owners/:id` လုပ်ရင် ထို owner ၏ `
 | `price` | int | ✅ | — | effective online price (MMK int; default 15000) |
 | `status` | string | ✅ | `awaiting_payment` | `awaiting_payment` \| `pending_review` \| `confirmed` \| `rejected` \| `cancelled` \| `expired` |
 | `holdExpiresAt` | Date | ✅ | +10 min | payment မတင်မီ hold deadline (ယခု **10 minutes**) |
-| `payment` | object \| null | ❌ | `null` | `{ senderName, senderPhone, transactionRef, slipImage, submittedAt }` (`senderPhone` = မြန်မာ mobile ဖုန်း; `transactionRef` = ဂဏန်း ၁၅–၂၅ လုံး; slip data URL/https, ≤600k chars) |
+| `payment` | object \| null | ❌ | `null` | `{ senderName, senderPhone, transactionRef, slipImage, submittedAt }` (`senderPhone` = မြန်မာ mobile ဖုန်း; `transactionRef` = ဂဏန်း ၁၅–၂၅ လုံး; `slipImage` = client ပို့သော data URL/https ≤600k chars ကို R2 configured ဆိုရင် R2 https URL အဖြစ် သိမ်း; legacy data URL များ migration အထိ ဆက်ရှိနိုင်) |
 | `reviewNote` | string | ❌ | `null` | owner approve/reject note |
 | `reviewedAt` | Date | ❌ | `null` | owner review/reject timestamp |
 | `bookingId` | string \| null | ❌ | `null` | approve လုပ်ရင် ဖန်တီးသော linked `Booking._id` (paid pending cancel တွင် retained cancelled Booking id) |
@@ -418,6 +418,8 @@ Flutter App (SQLite)  ←→  Sync Queue  ←→  Node.js API  ←→  MongoDB A
 > Schema version 4 (Phase 9) မှာ `settings.ownerPhone` ထည့်သည်။
 > Schema version 5 (Phase 10) မှာ `settings` ထဲ account profile/subscription cache columns (`accountPhone`, `ownerName`, `fieldName`, `publicId`, `subscriptionPlan`, `subscriptionExpiresAt`, `accessMode`) ထည့်ပြီး `credentials` outbox rows ကို ဖျက်သည်။
 > Schema version 6 (Requirements ၄–၇) မှာ `expense_categories` table (`id`, `name`, `deletedAt`, timestamps, `syncStatus`, `lastError`) နှင့် `settings.themeMode`, `settings.subscriptionMonths` columns ထည့်သည်။
+> **Image storage (2026-12-30):** MongoDB collection များဖြစ်သော `settings.paymentQrImage` နှင့် `onlinebookings.payment.slipImage` (Mongoose model `OnlineBooking`) တွင် image data URL အစား Cloudflare R2 public https URL ကို သိမ်းသည်။ Object key များ — `soccer/qr/<ownerId>/<uuid>.<ext>` နှင့် `soccer/slips/<ownerId>/<uuid>.<ext>`; Model `maxlength: 600_000` ကို ဆက်ထားသည် (legacy data URL များ အတွက်)။
+>
 > Schema version 7 မှာ online booking/MMQR settings columns (`onlineBookingEnabled`, `onlineBookingPrice`, `paymentAccountName`, `paymentAccountPhone`, `paymentQrImage`, `paymentInstructions`) နှင့် `bookings.source/paymentStatus/paidAmount/cancelledBy/onlineBookingId` ထည့်သည်။
 > Schema version 8 မှာ `online_bookings` cache table (owner view + full payment/slip) ထည့်သည်။
 > Schema version 9 (owner Delete + auto-delete) မှာ `online_booking_notices` (`id`, `teamName`, `date`, `startTime`, `endTime`, `deleteReason`, `deletedAt`, `dismissedAt`; auto-delete in-app notice) နှင့် `online_booking_alerts` (`bookingId`, `notifiedAt`; pending-review phone notification dedupe) table နှစ်ခုထည့်သည်။ Sign-out cleanup တွင် ဖျက်သည်။
