@@ -43,8 +43,10 @@ Admin password ကို ယခင်က chat မှာ မျှဝေခဲ့
 
 အသေးစိတ်ကို **`docs/device-testing.md`** မှာ အဆင့်ဆင့်ရေးထားပါတယ်။ အကျဉ်းချုပ်:
 
-1. APK ကို ဖုန်းဆီ ပို့ပါ — Mac ပေါ်မှာ **`~/Desktop/SoccerFieldLedger-v1.0.0-release.apk`**
-   (Google Drive/Telegram သို့ USB)။
+1. APK ကို ဖုန်းဆီ ရယူပါ — ဖုန်း browser မှာ
+   **`https://soccer-7do8.onrender.com/public/downloads/SoccerFieldLedger-v1.0.0-release.apk`**
+   ဖွင့်ပြီး download လုပ်ပါ (သို့မဟုတ် Mac ပေါ်မှာ `~/Desktop/soccer field ledger/SoccerFieldLedger-v1.0.0-release.apk`
+   ကို Telegram/USB ဖြင့် ပို့ပါ)။
 2. ဖုန်းမှာ APK install လုပ်ပါ (Allow from this source → Install → Play Protect ဆို Install anyway)။
 3. App ဖွင့် → Create account (၇ ရက် trial) → PIN ၆ လုံး → recovery code မှတ်ထား → Home။
 4. Booking/expense/report, public link, Billing, Admin reject/suspend/activate, Airplane mode,
@@ -221,8 +223,10 @@ Code (`c70e776`) က Render ပေါ် deploy ပြီးသားဖြစ�
 
 **လက်ရှိနည်းလမ်း:** Signed release APK ကို တိုက်ရိုက်ပို့ခြင်း (sideload)။
 
-- APK file: **`~/Desktop/SoccerFieldLedger-v1.0.0-release.apk`** (62 MB)
-- SHA-256: `61b8d46157a5ebace28c119561787238621676786a4a07c42a5af5ce4f1e1a32`
+- APK file (phone direct download): **`https://soccer-7do8.onrender.com/public/downloads/SoccerFieldLedger-v1.0.0-release.apk`** (72,285,974 bytes ≈ 69 MB; Render live verified SHA-256 match)
+  - Local copy: `~/Desktop/soccer field ledger/SoccerFieldLedger-v1.0.0-release.apk`
+- SHA-256: `f26d4a326b8605629224636934594448cc6377ae66cb4697ef7e3386b3722489` (build at `1ce9378`)
+- **မှတ်ချက်:** 72 MB APK ကို repo ထဲ `server/public/downloads/` တွင် ယာယီ host ထားသည်; R2/Play Store စတင်တဲ့အခါ ရွှေ့/ဖယ်ရှားနိုင်သည် (repo history တွင် ကျန်နိုင်သည်)။
 - Build အသစ်ပြန်ထုတ်ရင် (code ပြင်ပြီး) — ကျွန်တော်တို့က signed AAB/APK ပြန် build ပေးမည်;
   APK version ကို `app/pubspec.yaml` (`version: 1.0.0+1`) မှာ build တိုင်း +1 တင်ပါ။
 - Owner တစ်ဦးကို ပို့ရင် — APK + `docs/device-testing.md` (သို့ short install instructions) ကို ပို့ပါ။
